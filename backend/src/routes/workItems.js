@@ -237,7 +237,7 @@ router.patch('/:id', itemAccess, (req, res, next) => {
       }
       if (status === 'In Progress') {
         const assignee = nextData.assignee || nextData.assigneeId || null;
-        const hasAssignee = typeof assignee === 'object'
+        const hasAssignee = assignee && typeof assignee === 'object'
           ? Boolean(assignee.id || assignee.email || assignee.name || assignee.fullName)
           : Boolean(assignee);
         if (!hasAssignee) return res.status(400).json({ error: 'Select an Assignee before starting this Work Item.' });
