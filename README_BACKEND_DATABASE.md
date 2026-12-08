@@ -179,7 +179,8 @@ Access (`dashboards.visibility`), chosen when a dashboard is created and changed
 | Public | `public` | every signed-in user |
 | Share to | `shared` | the owner and the users in `dashboard_shares` (at least one) |
 
-- Only the owner changes the access, the share list, the status (active / inactive), or deletes the dashboard. Others with access edit the name, description and layout.
+- **Edit** (everyone who can open the dashboard) changes only its widgets (`layout`).
+- **Setting** (name, description, permission / share list, status) and deletion: only the creator, or a system administrator for a dashboard the administrator can open. Private dashboards and dashboards not shared with the administrator stay hidden from them.
 - Others never see an inactive dashboard.
 - Opening a dashboard (`GET /api/dashboards/:id`) records the visit in `dashboard_visits`. The builder passes `?visit=0`.
 - Stars are per user (`dashboard_favorites`).
@@ -191,11 +192,11 @@ Tables: `dashboards`, `dashboard_shares (dashboard_id, user_id)`, `dashboard_vis
 | GET | `/api/dashboards` | every dashboard the user may open; each has `visibility`, `sharedWith`, `starred`, `lastVisitedAt`, `canEdit`, `canManage` |
 | POST | `/api/dashboards` | `{ name, description?, visibility, sharedWith?: [userId], layout? }` |
 | GET | `/api/dashboards/:id` | opens it (records the visit) |
-| PATCH | `/api/dashboards/:id` | name / description / layout; owner only: `visibility`, `sharedWith`, `status` |
-| DELETE | `/api/dashboards/:id` | owner only |
+| PATCH | `/api/dashboards/:id` | `layout`: anyone who can open it; creator / admin only: `name`, `code`, `description`, `visibility`, `sharedWith`, `status` |
+| DELETE | `/api/dashboards/:id` | creator / admin only |
 | PUT | `/api/dashboards/:id/star` | `{ starred }` |
 
 Interface:
 - Sidebar: the Dashboard group starts collapsed on every page load and opens only when the user clicks it. It lists the 5 dashboards opened most recently; dashboards never opened fill any empty places, newest first. A **More dashboard** link appears when the user can open more than 5.
-- **Create dashboard** (sidebar **+** or **New dashboard**): a right-side drawer with only Name, Description and Permission (Private / Public / Share to; Public is preselected; Share to adds a user picker). After **Save** the new, empty dashboard opens, showing only its name and an **Edit** button at the top right. Edit opens the builder, where widgets are added.
-- **View all dashboard**: search by name, filter by access, **New dashboard** and stars. Favourites are pinned on top in A–Z order, followed by the others in A–Z order. The owner's **Edit details** action reopens the drawer to change name, description and permission.
+- **Create dashboard** (sidebar **+** or **New dashboard**): a right-side drawer with only Name, Description and Permission (Private / Public / Share to; Public is preselected; Share to adds a user picker). After **Save** the new, empty dashboard opens, showing only its name, **Setting** (creator / admin) and **Edit** at the top right. **Edit** opens the builder, which only lets users drag in configured widgets; **Setting** opens the same drawer with Name, Description, Permission and Status.
+- **View all dashboard**: search by name, filter by access, **New dashboard** and stars. Favourites are pinned on top in A–Z order, followed by the others in A–Z order. The row menu has **Edit** (widgets) and, for the creator / admin, **Setting**, Activate / Deactivate and Delete.

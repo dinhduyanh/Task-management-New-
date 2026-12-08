@@ -2286,6 +2286,12 @@
   "en": "Create Team"
  },
  {
+  "name": "ui.create_the_dashboard_first_then_use_edit_to_add",
+  "defaultValue": "Create the dashboard first, then use Edit to add widgets.",
+  "vi": "Hãy tạo dashboard trước, sau đó dùng Sửa để thêm widget.",
+  "en": "Create the dashboard first, then use Edit to add widgets."
+ },
+ {
   "name": "ui.create_the_task_in_the_project",
   "defaultValue": "Tạo task vào Project",
   "vi": "Tạo task vào Project",
@@ -2494,6 +2500,12 @@
   "defaultValue": "Dashboard not found",
   "vi": "Không tìm thấy dashboard",
   "en": "Dashboard not found"
+ },
+ {
+  "name": "ui.dashboard_settings",
+  "defaultValue": "Dashboard settings",
+  "vi": "Cài đặt dashboard",
+  "en": "Dashboard settings"
  },
  {
   "name": "ui.dashboards",
@@ -3796,6 +3808,12 @@
   "defaultValue": "Inactive accounts cannot sign in and are signed out immediately.",
   "vi": "Tài khoản ngừng hoạt động không thể đăng nhập và bị đăng xuất ngay.",
   "en": "Inactive accounts cannot sign in and are signed out immediately."
+ },
+ {
+  "name": "ui.inactive_dashboards_are_hidden_from_everyone_exc",
+  "defaultValue": "Inactive dashboards are hidden from everyone except their creator.",
+  "vi": "Dashboard ngừng hoạt động sẽ bị ẩn với mọi người, trừ người tạo.",
+  "en": "Inactive dashboards are hidden from everyone except their creator."
  },
  {
   "name": "ui.inactive_widgets_are_kept_but_hidden",
@@ -5362,6 +5380,18 @@
   "defaultValue": "Only project admins can change these rules.",
   "vi": "Chỉ quản trị dự án mới có thể thay đổi các quy tắc này.",
   "en": "Only project admins can change these rules."
+ },
+ {
+  "name": "ui.only_the_creator_of_the_dashboard_or_an_administ",
+  "defaultValue": "Only the creator of the dashboard or an administrator can change its settings.",
+  "vi": "Chỉ người tạo dashboard hoặc quản trị viên mới có thể thay đổi cài đặt.",
+  "en": "Only the creator of the dashboard or an administrator can change its settings."
+ },
+ {
+  "name": "ui.only_the_creator_of_the_dashboard_or_an_administ_2",
+  "defaultValue": "Only the creator of the dashboard or an administrator can delete it.",
+  "vi": "Chỉ người tạo dashboard hoặc quản trị viên mới có thể xoá dashboard.",
+  "en": "Only the creator of the dashboard or an administrator can delete it."
  },
  {
   "name": "ui.only_the_owner_can_change_who_can_access_this_da",
@@ -7594,6 +7624,12 @@
   "defaultValue": "Set password",
   "vi": "Đặt mật khẩu",
   "en": "Set password"
+ },
+ {
+  "name": "ui.setting",
+  "defaultValue": "Setting",
+  "vi": "Cài đặt",
+  "en": "Setting"
  },
  {
   "name": "ui.share_to",

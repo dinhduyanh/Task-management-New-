@@ -3,12 +3,14 @@
 //   private -> only the owner can view and edit it
 //   public  -> every signed-in user can view and edit it
 //   shared  -> the owner and the users it is shared to (dashboard_shares) can view and edit it
-// Others never see an inactive dashboard. Only the owner changes the access, the status
-// or deletes it. Users star dashboards (favourites) and each opening is remembered
+// Others never see an inactive dashboard. "Edit" (everyone with access) changes the widget
+// layout only; the settings (name, code, description, access, status) and deletion belong to
+// the creator and system administrators. Users star dashboards (favourites) and each opening is remembered
 // (the sidebar lists the 5 most recently opened).
 import { Router } from 'express';
 import { db, createId, nowIso, parseJson } from '../db.js';
 import { visibleWidgets } from './catalog.js';
+import { isAdmin } from '../access.js';
 
 const router = Router();
 const STATUSES = new Set(['active', 'inactive']);
@@ -34,8 +36,9 @@ function canView(user, row) {
 
 const canEdit = canView;
 
-/** Access, status and deletion belong to the owner. */
-const canManage = isOwner;
+/** Dashboard settings and deletion: the creator, or an administrator who can open it. */
+const canManage = (user, row) => isOwner(user, row) || (isAdmin(user) && canView(user, row));
+const SETTING_FIELDS = ['name', 'code', 'description', 'visibility', 'sharedWith', 'status'];
 
 function sharedUsers(dashboardId) {
   return db.prepare(`SELECT u.id, u.full_name, u.username, u.email, u.avatar_url FROM dashboard_shares s
@@ -212,8 +215,8 @@ router.patch('/:id', (req, res) => {
   if (!canView(req.user, row)) return res.status(404).json({ error: 'Dashboard not found.' });
   if (!canEdit(req.user, row)) return res.status(403).json({ error: 'You cannot change this dashboard.' });
   const body = req.body || {};
-  if (!canManage(req.user, row) && ['visibility', 'sharedWith', 'status'].some((field) => body[field] !== undefined)) {
-    return res.status(403).json({ error: 'Only the owner can change who can access this dashboard or its status.' });
+  if (!canManage(req.user, row) && SETTING_FIELDS.some((field) => body[field] !== undefined)) {
+    return res.status(403).json({ error: 'Only the creator of the dashboard or an administrator can change its settings.' });
   }
   const { values, error, status } = readDashboard(body, req.user, row);
   if (error) return res.status(status || 400).json({ error });
@@ -232,7 +235,7 @@ router.patch('/:id', (req, res) => {
 router.delete('/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM dashboards WHERE id = ?').get(req.params.id);
   if (!canView(req.user, row)) return res.status(404).json({ error: 'Dashboard not found.' });
-  if (!canManage(req.user, row)) return res.status(403).json({ error: 'Only the owner can delete this dashboard.' });
+  if (!canManage(req.user, row)) return res.status(403).json({ error: 'Only the creator of the dashboard or an administrator can delete it.' });
   db.prepare('DELETE FROM dashboards WHERE id = ?').run(row.id);
   res.status(204).end();
 });

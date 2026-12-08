@@ -7,6 +7,7 @@ import { useAppShell } from '../../context/appShellContext';
 import { api } from '../../services/api';
 import WidgetCard from './WidgetCard';
 import { accessLabel } from '../../services/dashboards';
+import DashboardFormModal from './DashboardFormModal';
 import './Dashboards.css';
 import { tr } from '../../i18n';
 
@@ -28,6 +29,7 @@ export default function DashboardView({
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -42,6 +44,15 @@ export default function DashboardView({
     // upsertDashboard changes every render of App; the dashboard only loads per id.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dashboardId]);
+
+  // Dashboard settings (name, description, permission, status): creator and administrators.
+  async function saveSettings(values) {
+    const saved = await api.updateDashboard(dashboard.id, values);
+    setDashboard(saved);
+    upsertDashboard(saved);
+    setSettingsOpen(false);
+    setToast({ type: 'success', message: tr('$0 updated.', saved.name) });
+  }
 
   async function toggleStar() {
     const next = !dashboard.starred;
@@ -59,6 +70,7 @@ export default function DashboardView({
       <Header spaces={spaces} tasks={tasks} onGlobalCreate={onGlobalCreate} onOpenTask={onOpenTask} />
       <Sidebar activeSection="Dashboard" activeDashboardId={dashboardId} spaces={spaces} onNavigate={onNavigate} onCreateSpace={onCreateSpace} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
       <main className="main-content dbx-main">{content}</main>
+      {settingsOpen && dashboard && <DashboardFormModal dashboard={dashboard} onClose={() => setSettingsOpen(false)} onSubmit={saveSettings} />}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
@@ -75,6 +87,10 @@ export default function DashboardView({
   }
   if (!dashboard) return shell(<div className="dbx-state">{tr('Loading dashboard…')}</div>);
 
+  const settingsButton = dashboard.canManage && (
+    <button type="button" className="dbx-button dbx-settings-button" onClick={() => setSettingsOpen(true)} aria-label={tr('Dashboard settings')} title={tr('Dashboard settings')}>
+      <Icon name="settings" size={14} />{' '}{tr('Setting')}</button>
+  );
   const editButton = dashboard.canEdit && (
     <button type="button" className="dbx-button is-primary dbx-edit" onClick={() => onNavigate('dashboardBuilder', { id: dashboard.id })}>
       <Icon name="edit" size={14} />{' '}{tr('Edit')}</button>
@@ -85,7 +101,7 @@ export default function DashboardView({
     return shell(
       <div className="dbx-heading is-empty-dashboard">
         <h1>{dashboard.name}</h1>
-        <div className="dbx-head-actions">{editButton}</div>
+        <div className="dbx-head-actions">{settingsButton}{editButton}</div>
       </div>
     );
   }
@@ -112,6 +128,7 @@ export default function DashboardView({
         </div>
         <div className="dbx-head-actions">
           <button type="button" className="dbx-button" onClick={() => setRefreshKey((value) => value + 1)}><Icon name="refresh" size={14} />{' '}{tr('Refresh')}</button>
+          {settingsButton}
           {editButton}
         </div>
       </div>

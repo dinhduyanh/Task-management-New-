@@ -6,7 +6,6 @@ import { CHART_TYPE_LABELS } from '../../components/widgets/chartTypes';
 import { useAppShell } from '../../context/appShellContext';
 import { api } from '../../services/api';
 import WidgetCard from './WidgetCard';
-import DashboardAccessField from './DashboardAccessField';
 import './Dashboards.css';
 import { tr } from '../../i18n';
 
@@ -21,14 +20,14 @@ let slotSeed = 0;
 const newSlot = (widgetId, size = 1) => ({ key: `slot-${Date.now()}-${(slotSeed += 1)}`, widgetId, size });
 
 /**
- * Create or edit a dashboard: drag SQL widgets from the palette onto a 3-column grid,
+ * Edit a dashboard's widgets: drag SQL widgets from the palette onto a 3-column grid,
  * reorder them by dragging (or with the arrow buttons), set their width and save.
+ * Only the layout changes here; name, description, permission… are in Dashboard settings.
  */
 export default function DashboardBuilder({ dashboardId = null, spaces = [], tasks = [], onGlobalCreate = () => {}, onOpenTask = () => {}, onCancel = () => {}, onSaved = () => {} }) {
   const { upsertDashboard } = useAppShell();
   const [widgets, setWidgets] = useState(null); // widgets the user may add
   const [current, setCurrent] = useState(null); // the stored dashboard (edit)
-  const [form, setForm] = useState({ name: '', code: '', description: '', status: 'active', visibility: 'private', sharedWith: [] });
   const [layout, setLayout] = useState([]);
   const [query, setQuery] = useState('');
   const [drop, setDrop] = useState(null); // { index, position: 'before' | 'after' } | { index: 'end' }
@@ -44,30 +43,19 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
       .then(([widgetRows, dashboard]) => {
         if (!active) return;
         setWidgets(widgetRows);
-        if (dashboard) {
-          if (!dashboard.canEdit) { setLoadError(tr('You cannot edit this dashboard.')); return; }
-          setCurrent(dashboard);
-          setForm({
-            name: dashboard.name,
-            code: dashboard.code,
-            description: dashboard.description,
-            status: dashboard.status,
-            visibility: dashboard.visibility,
-            sharedWith: (dashboard.sharedWith || []).map((person) => person.id)
-          });
-          setLayout(dashboard.layout.map((slot) => ({ ...newSlot(slot.widgetId, slot.size), widget: slot.widget, available: slot.available })));
-        }
+        if (!dashboard) { setLoadError(tr('Create the dashboard first, then use Edit to add widgets.')); return; }
+        if (!dashboard.canEdit) { setLoadError(tr('You cannot edit this dashboard.')); return; }
+        setCurrent(dashboard);
+        setLayout(dashboard.layout.map((slot) => ({ ...newSlot(slot.widgetId, slot.size), widget: slot.widget, available: slot.available })));
       })
       .catch((error_) => { if (active) setLoadError(error_.message); });
     return () => { active = false; };
   }, [dashboardId]);
 
-  const canManage = !current || current.canManage;
   const widgetById = new Map((widgets || []).map((widget) => [widget.id, widget]));
   const usedIds = new Set(layout.map((slot) => slot.widgetId));
   const needle = query.trim().toLowerCase();
   const palette = (widgets || []).filter((widget) => !needle || `${widget.name} ${widget.description}`.toLowerCase().includes(needle));
-  const setField = (name, value) => { setForm((values) => ({ ...values, [name]: value })); setError(''); };
 
   function slotWidget(slot) {
     const widget = widgetById.get(slot.widgetId);
@@ -144,20 +132,12 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
   }
 
   async function save() {
-    if (!form.name.trim()) { setError(tr('Dashboard name is required.')); return; }
-    if (canManage && form.visibility === 'shared' && !form.sharedWith.length) { setError(tr('Choose at least one user to share the dashboard with.')); return; }
+    if (!current) return;
     setSaving(true);
     setError('');
-    const values = {
-      name: form.name.trim(),
-      description: form.description.trim(),
-      layout: layout.map(({ widgetId, size }) => ({ widgetId, size }))
-    };
-    // Access and status belong to the owner; people it is shared with edit the rest.
-    if (canManage) Object.assign(values, { status: form.status, visibility: form.visibility, sharedWith: form.visibility === 'shared' ? form.sharedWith : [] });
-    if (form.code.trim()) values.code = form.code.trim();
     try {
-      const saved = current ? await api.updateDashboard(current.id, values) : await api.createDashboard(values);
+      // Widgets only: the dashboard's other information is changed in its settings.
+      const saved = await api.updateDashboard(current.id, { layout: layout.map(({ widgetId, size }) => ({ widgetId, size })) });
       upsertDashboard(saved);
       onSaved(saved);
     } catch (saveError) {
@@ -173,14 +153,14 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
         <div className="dbx-title">
           <button type="button" className="dbx-icon-button" onClick={onCancel} aria-label={tr('Back')} title={tr('Back')}><Icon name="arrowLeft" size={17} /></button>
           <div>
-            <h1>{current ? tr('Edit $0', current.name) : tr('New dashboard')}</h1>
+            <h1>{current ? tr('Edit $0', current.name) : tr('Edit dashboard')}</h1>
             <small>{tr('Drag widgets from the left onto the grid. Drag cards to reorder them.')}</small>
           </div>
         </div>
         <div className="dbx-head-actions">
           {error && <span className="dbx-error" role="alert">{error}</span>}
           <button type="button" className="dbx-button" onClick={onCancel}>{tr('Cancel')}</button>
-          <button type="button" className="dbx-button is-primary" onClick={save} disabled={saving || Boolean(loadError) || widgets === null}>
+          <button type="button" className="dbx-button is-primary" onClick={save} disabled={saving || Boolean(loadError) || widgets === null || !current}>
             <Icon name="check" size={14} /> {saving ? tr('Saving…') : tr('Save dashboard')}
           </button>
         </div>
@@ -223,37 +203,6 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
           </aside>
 
           <div className="dbx-canvas-wrap">
-            <section className="dbx-settings" aria-label={tr('Dashboard details')}>
-              <label className="dbx-field dbx-span-2">
-                <span>{tr('Name')}{' '}<b>*</b></span>
-                <input value={form.name} maxLength={80} onChange={(event) => setField('name', event.target.value)} placeholder={tr('e.g. Sprint health')} autoFocus={!dashboardId} />
-              </label>
-              <label className="dbx-field">
-                <span>{tr('Code')}</span>
-                <input value={form.code} maxLength={20} onChange={(event) => setField('code', event.target.value.toUpperCase())} placeholder={tr('Generated (DB-001)')} />
-              </label>
-              <label className="dbx-field">
-                <span>{tr('Status')}</span>
-                <select value={form.status} onChange={(event) => setField('status', event.target.value)} disabled={!canManage}>
-                  <option value="active">{tr('Active')}</option>
-                  <option value="inactive">{tr('Inactive')}</option>
-                </select>
-              </label>
-              <label className="dbx-field dbx-span-all">
-                <span>{tr('Description')}</span>
-                <input value={form.description} maxLength={300} onChange={(event) => setField('description', event.target.value)} placeholder={tr('What is this dashboard for?')} />
-              </label>
-              <div className="dbx-span-all">
-                <DashboardAccessField
-                  value={{ visibility: form.visibility, sharedWith: form.sharedWith }}
-                  onChange={(next) => { setForm((values) => ({ ...values, ...next })); setError(''); }}
-                  disabled={!canManage}
-                  ownerId={current?.owner?.id}
-                  idPrefix="dbx-builder-access"
-                />
-                {!canManage && <small className="dbx-hint">{tr('Only the owner can change who can access this dashboard.')}</small>}
-              </div>
-            </section>
 
             <div className="db-grid dbx-canvas" aria-label={tr('Dashboard layout')} onDragOver={(event) => { if (dragRef.current) event.preventDefault(); }} onDrop={(event) => dropAt(event, layout.length)}>
               {layout.map((slot, index) => {

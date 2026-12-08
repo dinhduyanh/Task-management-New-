@@ -6,8 +6,9 @@ import './Dashboards.css';
 
 /**
  * "Create dashboard" drawer (right side): Name, Description and Permission only. The new
- * dashboard starts empty; widgets are added later with Edit. With `dashboard` it edits
- * those same fields (owner only). onSubmit(values) resolves when saved, rejects on error.
+ * dashboard starts empty; widgets are added later with Edit.
+ * With `dashboard` it is the dashboard's settings (creator and administrators only): the same
+ * fields plus Status. onSubmit(values) resolves when saved, rejects on error.
  */
 export default function DashboardFormModal({ dashboard = null, onClose, onSubmit }) {
   const titleId = useId();
@@ -18,6 +19,7 @@ export default function DashboardFormModal({ dashboard = null, onClose, onSubmit
     visibility: dashboard?.visibility || 'public',
     sharedWith: (dashboard?.sharedWith || []).map((person) => person.id)
   });
+  const [status, setStatus] = useState(dashboard?.status || 'active');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -38,7 +40,8 @@ export default function DashboardFormModal({ dashboard = null, onClose, onSubmit
         name: name.trim(),
         description: description.trim(),
         visibility: access.visibility,
-        sharedWith: access.visibility === 'shared' ? access.sharedWith : []
+        sharedWith: access.visibility === 'shared' ? access.sharedWith : [],
+        ...(editing ? { status } : {})
       });
     } catch (submitError) {
       setError(submitError.message);
@@ -50,7 +53,7 @@ export default function DashboardFormModal({ dashboard = null, onClose, onSubmit
     <div className="dbx-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <form className="dbx-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={submit} noValidate>
         <div className="dbx-drawer-head">
-          <h2 id={titleId}>{editing ? tr('Edit dashboard') : tr('Create dashboard')}</h2>
+          <h2 id={titleId}>{editing ? tr('Dashboard settings') : tr('Create dashboard')}</h2>
           <button type="button" className="dbx-icon-button" onClick={onClose} aria-label={tr('Close')}><Icon name="close" size={16} /></button>
         </div>
         <div className="dbx-drawer-body">
@@ -69,6 +72,17 @@ export default function DashboardFormModal({ dashboard = null, onClose, onSubmit
             idPrefix="dbx-drawer-access"
             ownerId={dashboard?.owner?.id}
           />
+          {editing && (
+            <label className="dbx-ofield dbx-ofield-select">
+              <span className="dbx-ofield-label">{tr('Status')}</span>
+              <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label={tr('Status')}>
+                <option value="active">{tr('Active')}</option>
+                <option value="inactive">{tr('Inactive')}</option>
+              </select>
+              <Icon name="chevron" size={15} className="dbx-ofield-chevron" />
+            </label>
+          )}
+          {editing && <small className="dbx-hint dbx-ofield-hint">{tr('Inactive dashboards are hidden from everyone except their creator.')}</small>}
           {error && <p className="dbx-error" role="alert">{error}</p>}
         </div>
         <div className="dbx-drawer-foot">
