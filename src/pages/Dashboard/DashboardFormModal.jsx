@@ -2,10 +2,12 @@ import { useEffect, useId, useState } from 'react';
 import Icon from '../../components/common/Icon';
 import DashboardAccessField from './DashboardAccessField';
 import { tr } from '../../i18n';
+import './Dashboards.css';
 
 /**
- * New dashboard (name, description, access) or, with `dashboard`, its access settings.
- * onSubmit(values) resolves when saved and rejects with the server's error.
+ * "Create dashboard" drawer (right side): Name, Description and Permission only. The new
+ * dashboard starts empty; widgets are added later with Edit. With `dashboard` it edits
+ * those same fields (owner only). onSubmit(values) resolves when saved, rejects on error.
  */
 export default function DashboardFormModal({ dashboard = null, onClose, onSubmit }) {
   const titleId = useId();
@@ -13,7 +15,7 @@ export default function DashboardFormModal({ dashboard = null, onClose, onSubmit
   const [name, setName] = useState(dashboard?.name || '');
   const [description, setDescription] = useState(dashboard?.description || '');
   const [access, setAccess] = useState({
-    visibility: dashboard?.visibility || 'private',
+    visibility: dashboard?.visibility || 'public',
     sharedWith: (dashboard?.sharedWith || []).map((person) => person.id)
   });
   const [error, setError] = useState('');
@@ -45,29 +47,33 @@ export default function DashboardFormModal({ dashboard = null, onClose, onSubmit
   }
 
   return (
-    <div className="dbx-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <form className="dbx-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={submit} noValidate>
-        <div className="dbx-modal-head">
-          <h2 id={titleId}>{editing ? tr('Edit $0', dashboard.name) : tr('New dashboard')}</h2>
-          <button type="button" className="dbx-icon-button" onClick={onClose} aria-label={tr('Close')}><Icon name="close" size={15} /></button>
+    <div className="dbx-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <form className="dbx-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={submit} noValidate>
+        <div className="dbx-drawer-head">
+          <h2 id={titleId}>{editing ? tr('Edit dashboard') : tr('Create dashboard')}</h2>
+          <button type="button" className="dbx-icon-button" onClick={onClose} aria-label={tr('Close')}><Icon name="close" size={16} /></button>
         </div>
-        <div className="dbx-modal-body">
-          <label className="dbx-field">
-            <span>{tr('Name')}{' '}<b>*</b></span>
-            <input value={name} maxLength={80} onChange={(event) => { setName(event.target.value); setError(''); }} placeholder={tr('e.g. Sprint health')} autoFocus />
+        <div className="dbx-drawer-body">
+          <label className="dbx-ofield">
+            <span className="dbx-ofield-label">{tr('Name')}{' '}<b>*</b></span>
+            <input value={name} maxLength={80} onChange={(event) => { setName(event.target.value); setError(''); }} placeholder="..." aria-label={tr('Name')} autoFocus />
           </label>
-          <label className="dbx-field">
-            <span>{tr('Description')}</span>
-            <input value={description} maxLength={300} onChange={(event) => setDescription(event.target.value)} placeholder={tr('What is this dashboard for?')} />
+          <label className="dbx-ofield">
+            <span className="dbx-ofield-label">{tr('Description')}</span>
+            <textarea value={description} maxLength={300} rows={3} onChange={(event) => setDescription(event.target.value)} placeholder="..." aria-label={tr('Description')} />
           </label>
-          <DashboardAccessField value={access} onChange={(next) => { setAccess(next); setError(''); }} idPrefix="dbx-modal-access" ownerId={dashboard?.owner?.id} />
+          <DashboardAccessField
+            variant="select"
+            value={access}
+            onChange={(next) => { setAccess(next); setError(''); }}
+            idPrefix="dbx-drawer-access"
+            ownerId={dashboard?.owner?.id}
+          />
           {error && <p className="dbx-error" role="alert">{error}</p>}
         </div>
-        <div className="dbx-modal-foot">
+        <div className="dbx-drawer-foot">
           <button type="button" className="dbx-button" onClick={onClose}>{tr('Cancel')}</button>
-          <button type="submit" className="dbx-button is-primary" disabled={saving}>
-            <Icon name="check" size={14} />{' '}{saving ? tr('Saving…') : editing ? tr('Save') : tr('Create')}
-          </button>
+          <button type="submit" className="dbx-button is-primary" disabled={saving}>{saving ? tr('Saving…') : tr('Save')}</button>
         </div>
       </form>
     </div>

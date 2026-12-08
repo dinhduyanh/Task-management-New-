@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { useAppShell } from '../../context/appShellContext';
 import { SidebarSlotContext } from '../../context/sidebarSlot';
 import { SIDEBAR_DASHBOARD_LIMIT, recentDashboards } from '../../services/dashboards';
+import { api } from '../../services/api';
+import DashboardFormModal from '../../pages/Dashboard/DashboardFormModal';
 import { canInSpace } from '../../services/projectPermissions';
 import Icon from '../common/Icon';
 import './Sidebar.css';
@@ -72,7 +74,8 @@ export function SidebarPanel({
     setLastSection(activeSection);
     if (activeSection === 'Filters') setFiltersExpanded(true);
   }
-  const { dashboards, sidebarCollapsed, toggleSidebar } = useAppShell();
+  const { dashboards, upsertDashboard, sidebarCollapsed, toggleSidebar } = useAppShell();
+  const [creatingDashboard, setCreatingDashboard] = useState(false);
   const shortcutDashboards = recentDashboards(dashboards);
   const sidebarSpaces = sidebarSpaceList(spaces, activeSpaceId);
   const [openMenuId, setOpenMenuId] = useState(null);
@@ -118,6 +121,15 @@ export function SidebarPanel({
     const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8);
     setMenuPosition({ top, left });
     setOpenMenuId(space.id);
+  }
+
+  // New dashboards start empty and open right away (name + Edit).
+  async function createDashboard(values) {
+    const saved = await api.createDashboard(values);
+    upsertDashboard(saved);
+    setCreatingDashboard(false);
+    setDashboardsExpanded(true);
+    navigate('dashboard', { id: saved.id });
   }
 
   function confirmDelete() {
@@ -186,7 +198,7 @@ export function SidebarPanel({
             <button
               type="button"
               className="spaces-add-button"
-              onClick={() => navigate('dashboardBuilder')}
+              onClick={() => setCreatingDashboard(true)}
               aria-label={tr('New dashboard')}
               title={tr('New dashboard')}
             >
@@ -222,7 +234,7 @@ export function SidebarPanel({
               </div>
             ))}
             {!shortcutDashboards.length && (
-              <button type="button" className="sidebar-more-link" onClick={() => navigate('dashboardBuilder')}>
+              <button type="button" className="sidebar-more-link" onClick={() => setCreatingDashboard(true)}>
                 <Icon name="plus" size={13} />{' '}{tr('Create a dashboard')}</button>
             )}
             {dashboards.length > SIDEBAR_DASHBOARD_LIMIT && (
@@ -450,6 +462,10 @@ export function SidebarPanel({
             </div>
           </section>
         </div>
+      )}
+      {creatingDashboard && createPortal(
+        <DashboardFormModal onClose={() => setCreatingDashboard(false)} onSubmit={createDashboard} />,
+        document.body
       )}
     </aside>
   );

@@ -81,9 +81,12 @@ export default function DashboardsList({
       upsertDashboard(saved);
       setToast({ type: 'success', message: tr('$0 updated.', saved.name) });
     } else {
+      // A new dashboard is empty: open it (name + Edit); widgets are added with Edit.
       const saved = await api.createDashboard(values);
       upsertDashboard(saved);
-      setToast({ type: 'success', message: tr('$0 created. Open it and choose "Edit in builder" to add widgets.', saved.name) });
+      setForm(null);
+      onNavigate('dashboard', { id: saved.id });
+      return;
     }
     setForm(null);
   }
@@ -195,7 +198,7 @@ export default function DashboardsList({
                         items={[
                           { label: tr('Open'), onSelect: () => onNavigate('dashboard', { id: dashboard.id }) },
                           dashboard.canEdit ? { label: tr('Edit layout'), onSelect: () => onNavigate('dashboardBuilder', { id: dashboard.id }) } : null,
-                          dashboard.canManage ? { label: tr('Edit access'), onSelect: () => setForm({ dashboard }) } : null,
+                          dashboard.canManage ? { label: tr('Edit details'), onSelect: () => setForm({ dashboard }) } : null,
                           dashboard.canManage ? (dashboard.status === 'active'
                             ? { label: tr('Deactivate'), onSelect: () => setDashboardStatus(dashboard, 'inactive') }
                             : { label: tr('Activate'), onSelect: () => setDashboardStatus(dashboard, 'active') }) : null,

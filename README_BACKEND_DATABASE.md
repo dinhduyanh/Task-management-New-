@@ -197,4 +197,5 @@ Tables: `dashboards`, `dashboard_shares (dashboard_id, user_id)`, `dashboard_vis
 
 Interface:
 - Sidebar: the Dashboard group starts collapsed on every page load and opens only when the user clicks it. It lists the 5 dashboards opened most recently; dashboards never opened fill any empty places, newest first. A **More dashboard** link appears when the user can open more than 5.
-- **View all dashboard**: search by name, filter by access, **New dashboard** (dialog with Private / Public / Share to) and stars. Favourites are pinned on top in A–Z order, followed by the others in A–Z order.
+- **Create dashboard** (sidebar **+** or **New dashboard**): a right-side drawer with only Name, Description and Permission (Private / Public / Share to; Public is preselected; Share to adds a user picker). After **Save** the new, empty dashboard opens, showing only its name and an **Edit** button at the top right. Edit opens the builder, where widgets are added.
+- **View all dashboard**: search by name, filter by access, **New dashboard** and stars. Favourites are pinned on top in A–Z order, followed by the others in A–Z order. The owner's **Edit details** action reopens the drawer to change name, description and permission.

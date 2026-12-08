@@ -2202,6 +2202,12 @@
   "en": "Create child: $0"
  },
  {
+  "name": "ui.create_dashboard",
+  "defaultValue": "Create dashboard",
+  "vi": "Tạo dashboard",
+  "en": "Create dashboard"
+ },
+ {
   "name": "ui.create_date",
   "defaultValue": "Create Date",
   "vi": "Ngày tạo",
@@ -2922,10 +2928,22 @@
   "en": "Edit access"
  },
  {
+  "name": "ui.edit_dashboard",
+  "defaultValue": "Edit dashboard",
+  "vi": "Sửa dashboard",
+  "en": "Edit dashboard"
+ },
+ {
   "name": "ui.edit_description",
   "defaultValue": "Edit description",
   "vi": "Sửa mô tả",
   "en": "Edit description"
+ },
+ {
+  "name": "ui.edit_details",
+  "defaultValue": "Edit details",
+  "vi": "Sửa thông tin",
+  "en": "Edit details"
  },
  {
   "name": "ui.edit_filter",

@@ -75,6 +75,21 @@ export default function DashboardView({
   }
   if (!dashboard) return shell(<div className="dbx-state">{tr('Loading dashboard…')}</div>);
 
+  const editButton = dashboard.canEdit && (
+    <button type="button" className="dbx-button is-primary dbx-edit" onClick={() => onNavigate('dashboardBuilder', { id: dashboard.id })}>
+      <Icon name="edit" size={14} />{' '}{tr('Edit')}</button>
+  );
+
+  // A new (empty) dashboard shows only its name and Edit.
+  if (!dashboard.layout.length) {
+    return shell(
+      <div className="dbx-heading is-empty-dashboard">
+        <h1>{dashboard.name}</h1>
+        <div className="dbx-head-actions">{editButton}</div>
+      </div>
+    );
+  }
+
   return shell(
     <>
       <div className="dbx-heading">
@@ -97,28 +112,15 @@ export default function DashboardView({
         </div>
         <div className="dbx-head-actions">
           <button type="button" className="dbx-button" onClick={() => setRefreshKey((value) => value + 1)}><Icon name="refresh" size={14} />{' '}{tr('Refresh')}</button>
-          {dashboard.canEdit && (
-            <button type="button" className="dbx-button is-primary" onClick={() => onNavigate('dashboardBuilder', { id: dashboard.id })}>
-              <Icon name="edit" size={14} />{' '}{tr('Edit in builder')}</button>
-          )}
+          {editButton}
         </div>
       </div>
       {dashboard.description && <p className="dbx-description">{tr(dashboard.description)}</p>}
-
-      {dashboard.layout.length ? (
-        <div className="db-grid dbx-grid">
-          {dashboard.layout.map((slot, index) => (
-            <WidgetCard key={`${slot.widgetId}-${index}`} widget={slot.widget} available={slot.available} size={slot.size} refreshKey={refreshKey} />
-          ))}
-        </div>
-      ) : (
-        <div className="dbx-state">
-          <Icon name="layout" size={30} />
-          <strong>{tr('This dashboard has no widgets yet')}</strong>
-          <span>{dashboard.canEdit ? tr('Open the builder and drag widgets onto the dashboard.') : tr('Its owner has not added widgets yet.')}</span>
-          {dashboard.canEdit && <button type="button" className="dbx-button is-primary" onClick={() => onNavigate('dashboardBuilder', { id: dashboard.id })}><Icon name="edit" size={14} />{' '}{tr('Edit in builder')}</button>}
-        </div>
-      )}
+      <div className="db-grid dbx-grid">
+        {dashboard.layout.map((slot, index) => (
+          <WidgetCard key={`${slot.widgetId}-${index}`} widget={slot.widget} available={slot.available} size={slot.size} refreshKey={refreshKey} />
+        ))}
+      </div>
     </>
   );
 }

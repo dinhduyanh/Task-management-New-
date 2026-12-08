@@ -822,56 +822,159 @@
   font-size: 11px;
 }
 
-/* ---- New dashboard / Edit access dialog -------------------------------------------- */
-.dbx-modal-backdrop {
+/* ---- Create dashboard drawer (right side) ---------------------------------------- */
+.dbx-drawer-backdrop {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  display: grid;
-  place-items: center;
-  padding: 16px;
+  display: flex;
+  justify-content: flex-end;
   background: rgba(9, 30, 66, 0.45);
 }
 
-.dbx-modal {
+.dbx-drawer {
   display: flex;
-  width: min(620px, 100%);
-  max-height: calc(100vh - 32px);
+  width: min(1240px, max(520px, 68vw));
+  max-width: 100%;
+  height: 100%;
   flex-direction: column;
-  border-radius: 12px;
+  border-top: 3px solid var(--tf-fg-42526e);
   background: var(--tf-bg-ffffff);
-  box-shadow: 0 18px 50px rgba(9, 30, 66, 0.3);
+  box-shadow: -12px 0 40px rgba(9, 30, 66, 0.25);
+  animation: dbx-drawer-in 0.18s ease-out;
 }
 
-.dbx-modal-head,
-.dbx-modal-foot {
+@keyframes dbx-drawer-in {
+  from { transform: translateX(40px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.dbx-drawer-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 14px 18px;
-}
-
-.dbx-modal-head {
+  padding: 18px 20px;
   border-bottom: 1px solid var(--tf-bd-ebecf0);
 }
 
-.dbx-modal-head h2 {
+.dbx-drawer-head h2 {
   margin: 0;
   color: var(--tf-fg-172b4d);
-  font-size: 17px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.dbx-modal-body {
+.dbx-drawer-body {
   display: grid;
-  gap: 14px;
+  gap: 18px;
   overflow: auto;
-  padding: 16px 18px;
+  padding: 24px 20px 20px;
 }
 
-.dbx-modal-foot {
+.dbx-drawer-foot {
+  display: flex;
   justify-content: flex-end;
+  gap: 10px;
+  padding: 18px 20px;
   border-top: 1px solid var(--tf-bd-ebecf0);
+}
+
+/* Outlined field: the label sits on the top border. */
+.dbx-ofield {
+  position: relative;
+  display: block;
+  border: 1px solid var(--tf-bd-dfe1e6);
+  border-radius: 6px;
+  background: var(--tf-bg-ffffff);
+}
+
+.dbx-ofield:focus-within {
+  border-color: var(--tf-bd-4c9aff);
+  box-shadow: 0 0 0 2px var(--tf-bd-deebff);
+}
+
+.dbx-ofield-label {
+  position: absolute;
+  top: -8px;
+  left: 12px;
+  padding: 0 5px;
+  background: var(--tf-bg-ffffff);
+  color: var(--tf-fg-42526e);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+}
+
+.dbx-ofield-label b {
+  color: var(--tf-fg-de350b);
+  font-weight: 500;
+}
+
+.dbx-ofield input,
+.dbx-ofield textarea,
+.dbx-ofield select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px 12px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--tf-fg-172b4d);
+  font: inherit;
+  font-size: 14px;
+}
+
+.dbx-ofield textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.dbx-ofield select {
+  padding-right: 40px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.dbx-ofield-chevron {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  color: var(--tf-fg-42526e);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.dbx-ofield-hint {
+  margin-top: -12px;
+  padding-left: 4px;
+}
+
+.dbx-ofield-share {
+  padding: 12px 10px 8px;
+}
+
+.dbx-ofield-share .cs-field,
+.dbx-ofield-share .cs-field.is-open,
+.dbx-ofield-share .cs-field:focus-within {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dbx-drawer .dbx-error {
+  margin: 0;
+}
+
+/* ---- Empty dashboard: only its name and Edit ---------------------------------------- */
+.dbx-heading.is-empty-dashboard h1 {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .dbx-drawer { width: 100%; }
 }
 
 /* ---- View all dashboard: favourites column ------------------------------------------ */
