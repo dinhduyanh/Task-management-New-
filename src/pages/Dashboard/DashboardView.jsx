@@ -6,6 +6,7 @@ import Toast from '../../components/common/Toast';
 import { useAppShell } from '../../context/appShellContext';
 import { api } from '../../services/api';
 import WidgetCard from './WidgetCard';
+import { accessLabel } from '../../services/dashboards';
 import './Dashboards.css';
 import { tr } from '../../i18n';
 
@@ -67,7 +68,7 @@ export default function DashboardView({
       <div className="dbx-state" role="alert">
         <Icon name="dashboard" size={30} />
         <strong>{error === 'not-found' ? tr('Dashboard not found') : tr('The dashboard could not be loaded')}</strong>
-        <span>{error === 'not-found' ? tr('It was deleted, made private or deactivated by its owner.') : error}</span>
+        <span>{error === 'not-found' ? tr('It was deleted, is no longer shared with you or was deactivated by its owner.') : error}</span>
         <button type="button" className="dbx-button" onClick={() => onNavigate('dashboards')}>{tr('All dashboards')}</button>
       </div>
     );
@@ -91,7 +92,7 @@ export default function DashboardView({
             <Icon name={dashboard.starred ? 'starFilled' : 'star'} size={18} />
           </button>
           <span className="dbx-code-pill">{dashboard.code}</span>
-          <span className={`dbx-pill is-${dashboard.visibility}`}>{dashboard.visibility === 'public' ? tr('Public') : tr('Private')}</span>
+          <span className={`dbx-pill is-${dashboard.visibility}`} title={dashboard.visibility === 'shared' ? dashboard.sharedWith.map((person) => person.name).join(', ') : undefined}>{accessLabel(dashboard.visibility)}</span>
           {dashboard.status === 'inactive' && <span className="dbx-status is-inactive">{tr('Inactive')}</span>}
         </div>
         <div className="dbx-head-actions">

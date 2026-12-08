@@ -768,6 +768,12 @@
   "en": "Access denied"
  },
  {
+  "name": "ui.access_must_be_private_public_or_shared",
+  "defaultValue": "Access must be private, public or shared.",
+  "vi": "Quyền truy cập phải là riêng tư, công khai hoặc chia sẻ.",
+  "en": "Access must be private, public or shared."
+ },
+ {
   "name": "ui.access_rules",
   "defaultValue": "Access Rules",
   "vi": "Quy tắc truy cập",
@@ -928,6 +934,12 @@
   "defaultValue": "Add rule",
   "vi": "Thêm quy tắc",
   "en": "Add rule"
+ },
+ {
+  "name": "ui.add_to_favorites_pinned_to_the_top",
+  "defaultValue": "Add to favorites (pinned to the top)",
+  "vi": "Thêm vào yêu thích (ghim lên đầu)",
+  "en": "Add to favorites (pinned to the top)"
  },
  {
   "name": "ui.add_to_the_dashboard",
@@ -1606,6 +1618,12 @@
   "defaultValue": "Choose at least one project role.",
   "vi": "Hãy chọn ít nhất một vai trò dự án.",
   "en": "Choose at least one project role."
+ },
+ {
+  "name": "ui.choose_at_least_one_user_to_share_the_dashboard",
+  "defaultValue": "Choose at least one user to share the dashboard with.",
+  "vi": "Chọn ít nhất một người dùng để chia sẻ dashboard.",
+  "en": "Choose at least one user to share the dashboard with."
  },
  {
   "name": "ui.choose_both_dates",
@@ -2898,6 +2916,12 @@
   "en": "Edit"
  },
  {
+  "name": "ui.edit_access",
+  "defaultValue": "Edit access",
+  "vi": "Sửa quyền truy cập",
+  "en": "Edit access"
+ },
+ {
   "name": "ui.edit_description",
   "defaultValue": "Edit description",
   "vi": "Sửa mô tả",
@@ -3180,6 +3204,12 @@
   "en": "Everyone"
  },
  {
+  "name": "ui.everyone_in_the_system_can_view_and_edit_it",
+  "defaultValue": "Everyone in the system can view and edit it.",
+  "vi": "Mọi người trong hệ thống đều có thể xem và sửa.",
+  "en": "Everyone in the system can view and edit it."
+ },
+ {
   "name": "ui.everyone_is_already_in_this_project",
   "defaultValue": "Everyone is already in this project.",
   "vi": "Mọi người đều đã ở trong dự án này.",
@@ -3292,6 +3322,12 @@
   "defaultValue": "Exported $0/$1 files.",
   "vi": "Đã xuất $0/$1 tệp.",
   "en": "Exported $0/$1 files."
+ },
+ {
+  "name": "ui.favorite",
+  "defaultValue": "Favorite",
+  "vi": "Yêu thích",
+  "en": "Favorite"
  },
  {
   "name": "ui.features",
@@ -3822,6 +3858,12 @@
   "en": "Issues"
  },
  {
+  "name": "ui.it_was_deleted_is_no_longer_shared_with_you_or_w",
+  "defaultValue": "It was deleted, is no longer shared with you or was deactivated by its owner.",
+  "vi": "Dashboard đã bị xoá, không còn được chia sẻ với bạn hoặc đã bị chủ sở hữu ngừng kích hoạt.",
+  "en": "It was deleted, is no longer shared with you or was deactivated by its owner."
+ },
+ {
   "name": "ui.it_was_deleted_made_private_or_deactivated_by_it",
   "defaultValue": "It was deleted, made private or deactivated by its owner.",
   "vi": "Nó đã bị xóa, chuyển sang riêng tư hoặc bị chủ sở hữu ngừng kích hoạt.",
@@ -4312,6 +4354,12 @@
   "defaultValue": "More backlog actions",
   "vi": "Thêm thao tác backlog",
   "en": "More backlog actions"
+ },
+ {
+  "name": "ui.more_dashboard",
+  "defaultValue": "More dashboard",
+  "vi": "Xem thêm dashboard",
+  "en": "More dashboard"
  },
  {
   "name": "ui.more_filter",
@@ -5244,6 +5292,12 @@
   "en": " · on dashboard"
  },
  {
+  "name": "ui.one_of_the_users_to_share_with_was_not_found",
+  "defaultValue": "One of the users to share with was not found.",
+  "vi": "Không tìm thấy một trong những người dùng được chia sẻ.",
+  "en": "One of the users to share with was not found."
+ },
+ {
   "name": "ui.one_read_only_select_or_with_select_the_first_co",
   "defaultValue": "One read-only SELECT (or WITH … SELECT). The first column is the label; numeric columns become chart series. Up to 500 rows. Sign-in data (sessions, password hashes) cannot be queried. Use",
   "vi": "Một câu SELECT chỉ đọc (hoặc WITH … SELECT). Cột đầu tiên là nhãn; các cột số trở thành chuỗi dữ liệu của biểu đồ. Tối đa 500 dòng. Không thể truy vấn dữ liệu đăng nhập (phiên, mã băm mật khẩu). Dùng",
@@ -5292,6 +5346,24 @@
   "en": "Only project admins can change these rules."
  },
  {
+  "name": "ui.only_the_owner_can_change_who_can_access_this_da",
+  "defaultValue": "Only the owner can change who can access this dashboard.",
+  "vi": "Chỉ chủ sở hữu mới có thể thay đổi quyền truy cập dashboard này.",
+  "en": "Only the owner can change who can access this dashboard."
+ },
+ {
+  "name": "ui.only_the_owner_can_change_who_can_access_this_da_2",
+  "defaultValue": "Only the owner can change who can access this dashboard or its status.",
+  "vi": "Chỉ chủ sở hữu mới có thể thay đổi quyền truy cập hoặc trạng thái của dashboard này.",
+  "en": "Only the owner can change who can access this dashboard or its status."
+ },
+ {
+  "name": "ui.only_the_owner_can_delete_this_dashboard",
+  "defaultValue": "Only the owner can delete this dashboard.",
+  "vi": "Chỉ chủ sở hữu mới có thể xoá dashboard này.",
+  "en": "Only the owner can delete this dashboard."
+ },
+ {
   "name": "ui.only_the_owner_can_edit",
   "defaultValue": "Only the owner can edit",
   "vi": "Chỉ chủ sở hữu được sửa",
@@ -5302,6 +5374,12 @@
   "defaultValue": "Only the owner or an administrator can edit this dashboard.",
   "vi": "Chỉ chủ sở hữu hoặc quản trị viên mới có thể sửa dashboard này.",
   "en": "Only the owner or an administrator can edit this dashboard."
+ },
+ {
+  "name": "ui.only_you_can_view_and_edit_it",
+  "defaultValue": "Only you can view and edit it.",
+  "vi": "Chỉ bạn có thể xem và sửa.",
+  "en": "Only you can view and edit it."
  },
  {
   "name": "ui.open",
@@ -5554,6 +5632,12 @@
   "defaultValue": "$0 created in $1.",
   "vi": "Đã tạo $0 trong $1.",
   "en": "$0 created in $1."
+ },
+ {
+  "name": "ui.p0_created_open_it_and_choose_edit_in_builder_to",
+  "defaultValue": "$0 created. Open it and choose \"Edit in builder\" to add widgets.",
+  "vi": "Đã tạo $0. Mở dashboard và chọn \"Sửa trong trình dựng\" để thêm widget.",
+  "en": "$0 created. Open it and choose \"Edit in builder\" to add widgets."
  },
  {
   "name": "ui.p0_current_user",
@@ -6642,6 +6726,12 @@
   "en": "Remove attachment"
  },
  {
+  "name": "ui.remove_from_favorites",
+  "defaultValue": "Remove from favorites",
+  "vi": "Bỏ khỏi yêu thích",
+  "en": "Remove from favorites"
+ },
+ {
   "name": "ui.remove_from_project",
   "defaultValue": "Remove from project",
   "vi": "Gỡ khỏi dự án",
@@ -7014,6 +7104,12 @@
   "en": "Search code"
  },
  {
+  "name": "ui.search_dashboards_by_name",
+  "defaultValue": "Search dashboards by name",
+  "vi": "Tìm dashboard theo tên",
+  "en": "Search dashboards by name"
+ },
+ {
   "name": "ui.search_english",
   "defaultValue": "Search English",
   "vi": "Tìm tiếng Anh",
@@ -7138,6 +7234,12 @@
   "defaultValue": "Search users",
   "vi": "Tìm người dùng",
   "en": "Search users"
+ },
+ {
+  "name": "ui.search_users_by_name_or_email",
+  "defaultValue": "Search users by name or email",
+  "vi": "Tìm người dùng theo tên hoặc email",
+  "en": "Search users by name or email"
  },
  {
   "name": "ui.search_users_by_name_username_or_email",
@@ -7474,6 +7576,18 @@
   "defaultValue": "Set password",
   "vi": "Đặt mật khẩu",
   "en": "Set password"
+ },
+ {
+  "name": "ui.share_to",
+  "defaultValue": "Share to",
+  "vi": "Chia sẻ cho",
+  "en": "Share to"
+ },
+ {
+  "name": "ui.share_to_must_be_a_list_of_users",
+  "defaultValue": "Share to must be a list of users.",
+  "vi": "Danh sách chia sẻ phải là danh sách người dùng.",
+  "en": "Share to must be a list of users."
  },
  {
   "name": "ui.shared_with_me",
@@ -8376,6 +8490,12 @@
   "en": "There is no other project where you can create work items."
  },
  {
+  "name": "ui.these_people_can_view_and_edit_the_dashboard",
+  "defaultValue": "These people can view and edit the dashboard.",
+  "vi": "Những người này có thể xem và sửa dashboard.",
+  "en": "These people can view and edit the dashboard."
+ },
+ {
   "name": "ui.they_will_lose_access_to_this_project_and_its_wo",
   "defaultValue": "They will lose access to this project and its work items.",
   "vi": "Họ sẽ mất quyền truy cập dự án này và các công việc của dự án.",
@@ -8658,6 +8778,12 @@
   "en": "Total logged"
  },
  {
+  "name": "ui.total_p0",
+  "defaultValue": "Total · $0",
+  "vi": "Tổng · $0",
+  "en": "Total · $0"
+ },
+ {
   "name": "ui.tql",
   "defaultValue": "TQL",
   "vi": "TQL",
@@ -8722,6 +8848,12 @@
   "defaultValue": "Try another code, name or status.",
   "vi": "Thử mã, tên hoặc trạng thái khác.",
   "en": "Try another code, name or status."
+ },
+ {
+  "name": "ui.try_another_name_or_access",
+  "defaultValue": "Try another name or access.",
+  "vi": "Thử tên hoặc quyền truy cập khác.",
+  "en": "Try another name or access."
  },
  {
   "name": "ui.try_another_name_or_project_lead",
@@ -9180,6 +9312,12 @@
   "en": "View All"
  },
  {
+  "name": "ui.view_all_dashboard",
+  "defaultValue": "View all dashboard",
+  "vi": "Tất cả dashboard",
+  "en": "View all dashboard"
+ },
+ {
   "name": "ui.view_all_filters",
   "defaultValue": "View all filters",
   "vi": "Xem tất cả bộ lọc",
@@ -9606,6 +9744,12 @@
   "en": "You already logged $0 on this day · $1 left."
  },
  {
+  "name": "ui.you_and_the_people_you_choose_can_view_and_edit",
+  "defaultValue": "You and the people you choose can view and edit it.",
+  "vi": "Bạn và những người được chọn có thể xem và sửa.",
+  "en": "You and the people you choose can view and edit it."
+ },
+ {
   "name": "ui.you_are_a_project_admin",
   "defaultValue": "You are a project admin.",
   "vi": "Bạn là quản trị dự án.",
@@ -9654,6 +9798,12 @@
   "en": "You can save up to $0 projects. Unstar a saved project first."
  },
  {
+  "name": "ui.you_cannot_change_this_dashboard",
+  "defaultValue": "You cannot change this dashboard.",
+  "vi": "Bạn không thể thay đổi dashboard này.",
+  "en": "You cannot change this dashboard."
+ },
+ {
   "name": "ui.you_cannot_change_your_own_role",
   "defaultValue": "You cannot change your own role.",
   "vi": "Bạn không thể đổi vai trò của chính mình.",
@@ -9670,6 +9820,12 @@
   "defaultValue": "You cannot delete this filter",
   "vi": "Bạn không thể xóa bộ lọc này",
   "en": "You cannot delete this filter"
+ },
+ {
+  "name": "ui.you_cannot_edit_this_dashboard",
+  "defaultValue": "You cannot edit this dashboard.",
+  "vi": "Bạn không thể sửa dashboard này.",
+  "en": "You cannot edit this dashboard."
  },
  {
   "name": "ui.you_do_not_have_permission_to_move_this_work_ite",

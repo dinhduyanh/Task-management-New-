@@ -2,7 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { useAppShell } from '../../context/appShellContext';
 import { SidebarSlotContext } from '../../context/sidebarSlot';
-import { SIDEBAR_DASHBOARD_LIMIT, sidebarDashboards } from '../../services/dashboards';
+import { SIDEBAR_DASHBOARD_LIMIT, recentDashboards } from '../../services/dashboards';
 import { canInSpace } from '../../services/projectPermissions';
 import Icon from '../common/Icon';
 import './Sidebar.css';
@@ -43,6 +43,9 @@ export default function Sidebar(props) {
   return setSlot ? null : <SidebarPanel {...props} />;
 }
 
+// Dashboard group expanded? Not stored anywhere, so every page load starts collapsed.
+let dashboardsExpandedMemory = false;
+
 export function SidebarPanel({
   activeSection = 'My Tasks',
   activeSpaceId = null,
@@ -55,7 +58,13 @@ export function SidebarPanel({
   onDeleteSpace = () => {}
 }) {
   const [spacesExpanded, setSpacesExpanded] = useState(true);
-  const [dashboardsExpanded, setDashboardsExpanded] = useState(true);
+  // Collapsed whenever the app opens or reloads; only the user expands it. The choice is kept
+  // in memory while the app runs, so pages without the sidebar (the builder) do not reset it.
+  const [dashboardsExpanded, setDashboardsExpandedState] = useState(() => dashboardsExpandedMemory);
+  const setDashboardsExpanded = (next) => setDashboardsExpandedState((current) => {
+    dashboardsExpandedMemory = typeof next === 'function' ? next(current) : next;
+    return dashboardsExpandedMemory;
+  });
   const [filtersExpanded, setFiltersExpanded] = useState(activeSection === 'Filters');
   // Opening a Filters page (e.g. from a link) shows its submenu.
   const [lastSection, setLastSection] = useState(activeSection);
@@ -64,7 +73,7 @@ export function SidebarPanel({
     if (activeSection === 'Filters') setFiltersExpanded(true);
   }
   const { dashboards, sidebarCollapsed, toggleSidebar } = useAppShell();
-  const shortcutDashboards = sidebarDashboards(dashboards);
+  const shortcutDashboards = recentDashboards(dashboards);
   const sidebarSpaces = sidebarSpaceList(spaces, activeSpaceId);
   const [openMenuId, setOpenMenuId] = useState(null);
   const [spaceToDelete, setSpaceToDelete] = useState(null);
@@ -157,14 +166,17 @@ export function SidebarPanel({
 
         <div className="sidebar-divider" role="separator" />
 
-        {/* Dashboards: up to 5 shortcuts (starred first, then recently opened). */}
+        {/* Dashboards: collapsed by default; the 5 most recently opened, then "More dashboard". */}
         <div className={`spaces-nav-row ${activeSection === 'Dashboard' && !activeDashboardId ? 'spaces-nav-row-active' : ''}`}>
           <button
             type="button"
-            className="spaces-main-toggle"
-            onClick={() => navigate('dashboards')}
-            aria-current={activeSection === 'Dashboard' && !activeDashboardId ? 'page' : undefined}
-            title={tr('All dashboards')}
+            className="spaces-main-toggle sidebar-dashboard-toggle"
+            onClick={() => {
+              // Collapsed sidebar: open it on the dashboard list instead of toggling a hidden list.
+              if (sidebarCollapsed) { toggleSidebar(false); setDashboardsExpanded(true); return; }
+              setDashboardsExpanded((current) => !current);
+            }}
+            aria-expanded={dashboardsExpanded && !sidebarCollapsed}
             data-tip={tr('Dashboard')}
           >
             <Icon name="dashboard" />
@@ -214,8 +226,8 @@ export function SidebarPanel({
                 <Icon name="plus" size={13} />{' '}{tr('Create a dashboard')}</button>
             )}
             {dashboards.length > SIDEBAR_DASHBOARD_LIMIT && (
-              <button type="button" className="sidebar-more-link" onClick={() => navigate('dashboards')}>
-                <span>{tr('Show more dashboard')}</span>
+              <button type="button" className="sidebar-more-link sidebar-more-dashboards" onClick={() => navigate('dashboards')}>
+                <span>{tr('More dashboard')}</span>
                 <Icon name="chevronsRight" size={14} />
               </button>
             )}

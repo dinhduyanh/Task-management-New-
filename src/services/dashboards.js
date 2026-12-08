@@ -1,17 +1,38 @@
-// Ordering of dashboards for the sidebar: starred first, then the most recently opened,
-// then the most recently updated. Shared by the sidebar and the All dashboards page.
+import { tr } from '../i18n';
+
+// Sidebar: the dashboards the user opened most recently (at most 5). Dashboards the user has
+// not opened yet fill the remaining places, newest first. "More dashboard" appears when the
+// user can open more than SIDEBAR_DASHBOARD_LIMIT dashboards.
 export const SIDEBAR_DASHBOARD_LIMIT = 5;
+
+/** Access options for a dashboard (create and edit). */
+export const DASHBOARD_ACCESS = [
+  { value: 'private', label: 'Private', hint: 'Only you can view and edit it.', icon: 'lock' },
+  { value: 'public', label: 'Public', hint: 'Everyone in the system can view and edit it.', icon: 'users' },
+  { value: 'shared', label: 'Share to', hint: 'You and the people you choose can view and edit it.', icon: 'user' }
+];
+
+export function accessLabel(visibility) {
+  const option = DASHBOARD_ACCESS.find((item) => item.value === visibility) || DASHBOARD_ACCESS[0];
+  return tr(option.label);
+}
 
 function time(value) {
   const parsed = value ? new Date(value).getTime() : 0;
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-export function sidebarDashboards(dashboards, limit = SIDEBAR_DASHBOARD_LIMIT) {
+export function recentDashboards(dashboards, limit = SIDEBAR_DASHBOARD_LIMIT) {
   return [...(Array.isArray(dashboards) ? dashboards : [])]
-    .filter((dashboard) => dashboard.status !== 'inactive' || dashboard.starred)
-    .sort((left, right) => (Number(right.starred) - Number(left.starred))
-      || (time(right.lastVisitedAt) - time(left.lastVisitedAt))
-      || (time(right.updatedAt) - time(left.updatedAt)))
+    .sort((left, right) => (time(right.lastVisitedAt) - time(left.lastVisitedAt))
+      || (time(right.createdAt) - time(left.createdAt))
+      || left.name.localeCompare(right.name))
     .slice(0, limit);
+}
+
+/** View all dashboard: favourites pinned on top (A–Z), then the others (A–Z). */
+export function sortWithFavoritesFirst(dashboards) {
+  return [...dashboards].sort((left, right) => (Number(right.starred) - Number(left.starred))
+    || left.name.localeCompare(right.name, undefined, { sensitivity: 'base' })
+    || left.code.localeCompare(right.code));
 }

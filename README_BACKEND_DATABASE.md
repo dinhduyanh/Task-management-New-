@@ -168,3 +168,33 @@ API:
 | PATCH | `/api/users/me` | signed in | `{ language: "en" \| "vi" }` saves the user's language |
 
 Frontend: `src/i18n/index.js` — `tr(text, ...params)` returns the text in the current language. `text` is the English source text (or a translation `name`); `$0`, `$1`, … are replaced by the parameters, e.g. `tr('Exported $0/$1 files.', 3, 5)` → `Đã xuất 3/5 tệp.` Unknown text is shown as is. `useI18n()` re-renders a component when the language or the strings change (App uses it, so the whole UI follows).
+
+## 11. Dashboards: access, recent list and favourites
+
+Access (`dashboards.visibility`), chosen when a dashboard is created and changed later by its owner:
+
+| Access | Value | Who can view **and** edit |
+|---|---|---|
+| Private | `private` | only the creator (owner) |
+| Public | `public` | every signed-in user |
+| Share to | `shared` | the owner and the users in `dashboard_shares` (at least one) |
+
+- Only the owner changes the access, the share list, the status (active / inactive), or deletes the dashboard. Others with access edit the name, description and layout.
+- Others never see an inactive dashboard.
+- Opening a dashboard (`GET /api/dashboards/:id`) records the visit in `dashboard_visits`. The builder passes `?visit=0`.
+- Stars are per user (`dashboard_favorites`).
+
+Tables: `dashboards`, `dashboard_shares (dashboard_id, user_id)`, `dashboard_visits`, `dashboard_favorites`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/dashboards` | every dashboard the user may open; each has `visibility`, `sharedWith`, `starred`, `lastVisitedAt`, `canEdit`, `canManage` |
+| POST | `/api/dashboards` | `{ name, description?, visibility, sharedWith?: [userId], layout? }` |
+| GET | `/api/dashboards/:id` | opens it (records the visit) |
+| PATCH | `/api/dashboards/:id` | name / description / layout; owner only: `visibility`, `sharedWith`, `status` |
+| DELETE | `/api/dashboards/:id` | owner only |
+| PUT | `/api/dashboards/:id/star` | `{ starred }` |
+
+Interface:
+- Sidebar: the Dashboard group starts collapsed on every page load and opens only when the user clicks it. It lists the 5 dashboards opened most recently; dashboards never opened fill any empty places, newest first. A **More dashboard** link appears when the user can open more than 5.
+- **View all dashboard**: search by name, filter by access, **New dashboard** (dialog with Private / Public / Share to) and stars. Favourites are pinned on top in A–Z order, followed by the others in A–Z order.

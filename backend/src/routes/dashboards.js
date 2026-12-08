@@ -1,27 +1,46 @@
 // User dashboards: a named layout of SQL widgets (widgets are managed by admins).
-//   private -> only the owner (and system administrators) can open it
-//   public  -> every signed-in user can open it while it is active
-// Only the owner or an administrator may change or delete a dashboard. Users star
-// dashboards (favourites) and each opening is remembered (sidebar "recent" list).
+// Access (`visibility`):
+//   private -> only the owner can view and edit it
+//   public  -> every signed-in user can view and edit it
+//   shared  -> the owner and the users it is shared to (dashboard_shares) can view and edit it
+// Others never see an inactive dashboard. Only the owner changes the access, the status
+// or deletes it. Users star dashboards (favourites) and each opening is remembered
+// (the sidebar lists the 5 most recently opened).
 import { Router } from 'express';
 import { db, createId, nowIso, parseJson } from '../db.js';
-import { isAdmin } from '../access.js';
 import { visibleWidgets } from './catalog.js';
 
 const router = Router();
 const STATUSES = new Set(['active', 'inactive']);
-const VISIBILITIES = new Set(['private', 'public']);
+const VISIBILITIES = new Set(['private', 'public', 'shared']);
+const MAX_SHARES = 200;
 const CODE_RE = /^[A-Za-z0-9_-]{2,20}$/;
 const MAX_WIDGETS = 24;
 
-function canView(user, row) {
-  if (!row) return false;
-  if (isAdmin(user) || row.owner_id === user.id) return true;
-  return row.visibility === 'public' && row.status === 'active';
+const isOwner = (user, row) => Boolean(row) && row.owner_id === user.id;
+
+function isSharedWith(user, row) {
+  return Boolean(db.prepare('SELECT 1 FROM dashboard_shares WHERE dashboard_id = ? AND user_id = ?').get(row.id, user.id));
 }
 
-function canEdit(user, row) {
-  return Boolean(row) && (isAdmin(user) || row.owner_id === user.id);
+/** Viewing and editing go together: whoever may open a dashboard may also change it. */
+function canView(user, row) {
+  if (!row) return false;
+  if (isOwner(user, row)) return true;
+  if (row.status !== 'active') return false;
+  if (row.visibility === 'public') return true;
+  return row.visibility === 'shared' && isSharedWith(user, row);
+}
+
+const canEdit = canView;
+
+/** Access, status and deletion belong to the owner. */
+const canManage = isOwner;
+
+function sharedUsers(dashboardId) {
+  return db.prepare(`SELECT u.id, u.full_name, u.username, u.email, u.avatar_url FROM dashboard_shares s
+    JOIN users u ON u.id = s.user_id WHERE s.dashboard_id = ? ORDER BY lower(u.full_name), lower(u.username)`).all(dashboardId)
+    .map((user) => ({ id: user.id, name: user.full_name || user.username, username: user.username, email: user.email, avatarUrl: user.avatar_url }));
 }
 
 function layoutOf(row) {
@@ -42,11 +61,13 @@ function toObject(row, user, { withLayout = false } = {}) {
     status: row.status,
     visibility: row.visibility,
     owner: owner ? { id: owner.id, name: owner.full_name || owner.username } : null,
+    sharedWith: row.visibility === 'shared' ? sharedUsers(row.id) : [],
     widgetCount: layout.length,
     starred: Boolean(star),
     starredAt: star?.created_at || null,
     lastVisitedAt: visit?.visited_at || null,
     canEdit: canEdit(user, row),
+    canManage: canManage(user, row),
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -102,8 +123,22 @@ function readDashboard(body, user, current = null) {
     values.status = body.status;
   }
   if (body.visibility !== undefined) {
-    if (!VISIBILITIES.has(body.visibility)) return { error: 'Publish must be private or public.' };
+    if (!VISIBILITIES.has(body.visibility)) return { error: 'Access must be private, public or shared.' };
     values.visibility = body.visibility;
+  }
+  if (body.sharedWith !== undefined) {
+    if (!Array.isArray(body.sharedWith)) return { error: 'Share to must be a list of users.' };
+    const ids = [...new Set(body.sharedWith.map((id) => String(id || '')).filter(Boolean))]
+      .filter((id) => id !== (current?.owner_id || user.id));
+    if (ids.length > MAX_SHARES) return { error: `A dashboard can be shared with at most ${MAX_SHARES} users.` };
+    const known = new Set(ids.length ? db.prepare(`SELECT id FROM users WHERE is_active = 1 AND id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((row) => row.id) : []);
+    if (ids.some((id) => !known.has(id))) return { error: 'One of the users to share with was not found.' };
+    values.sharedWith = ids;
+  }
+  const visibility = values.visibility ?? current?.visibility ?? 'private';
+  if (visibility === 'shared') {
+    const people = values.sharedWith ?? (current ? sharedUsers(current.id).map((person) => person.id) : []);
+    if (!people.length) return { error: 'Choose at least one user to share the dashboard with.' };
   }
   if (body.layout !== undefined) {
     if (!Array.isArray(body.layout)) return { error: 'Layout must be a list of widgets.' };
@@ -124,10 +159,25 @@ function readDashboard(body, user, current = null) {
   return { values };
 }
 
+/** Stores the "Share to" list (cleared when the dashboard is no longer shared). */
+function saveShares(dashboardId, visibility, userIds) {
+  if (visibility !== 'shared') {
+    db.prepare('DELETE FROM dashboard_shares WHERE dashboard_id = ?').run(dashboardId);
+    return;
+  }
+  if (!userIds) return;
+  const now = nowIso();
+  db.prepare('DELETE FROM dashboard_shares WHERE dashboard_id = ?').run(dashboardId);
+  const insert = db.prepare('INSERT INTO dashboard_shares (dashboard_id, user_id, created_at) VALUES (?, ?, ?)');
+  userIds.forEach((userId) => insert.run(dashboardId, userId, now));
+}
+
+// Every dashboard the signed-in user may open (see canView).
 router.get('/', (req, res) => {
-  const rows = isAdmin(req.user)
-    ? db.prepare('SELECT * FROM dashboards ORDER BY lower(name)').all()
-    : db.prepare("SELECT * FROM dashboards WHERE owner_id = ? OR (visibility = 'public' AND status = 'active') ORDER BY lower(name)").all(req.user.id);
+  const rows = db.prepare(`SELECT * FROM dashboards d WHERE d.owner_id = ?
+      OR (d.status = 'active' AND (d.visibility = 'public'
+        OR (d.visibility = 'shared' AND EXISTS (SELECT 1 FROM dashboard_shares s WHERE s.dashboard_id = d.id AND s.user_id = ?))))
+    ORDER BY lower(d.name)`).all(req.user.id, req.user.id);
   res.json(rows.map((row) => toObject(row, req.user)));
 });
 
@@ -136,10 +186,13 @@ router.post('/', (req, res) => {
   if (error) return res.status(status || 400).json({ error });
   const id = createId('dash');
   const now = nowIso();
-  db.prepare(`INSERT INTO dashboards (id, code, name, description, status, visibility, owner_id, layout_json, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(id, values.code, values.name, values.description || '', values.status || 'active', values.visibility || 'private',
-      req.user.id, values.layout_json || '[]', now, now);
+  db.transaction(() => {
+    db.prepare(`INSERT INTO dashboards (id, code, name, description, status, visibility, owner_id, layout_json, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, values.code, values.name, values.description || '', values.status || 'active', values.visibility || 'private',
+        req.user.id, values.layout_json || '[]', now, now);
+    saveShares(id, values.visibility || 'private', values.sharedWith || []);
+  })();
   res.status(201).json(toObject(db.prepare('SELECT * FROM dashboards WHERE id = ?').get(id), req.user, { withLayout: true }));
 });
 
@@ -157,21 +210,29 @@ router.get('/:id', (req, res) => {
 router.patch('/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM dashboards WHERE id = ?').get(req.params.id);
   if (!canView(req.user, row)) return res.status(404).json({ error: 'Dashboard not found.' });
-  if (!canEdit(req.user, row)) return res.status(403).json({ error: 'Only the owner or an administrator can change this dashboard.' });
-  const { values, error, status } = readDashboard(req.body || {}, req.user, row);
-  if (error) return res.status(status || 400).json({ error });
-  const fields = Object.keys(values);
-  if (fields.length) {
-    db.prepare(`UPDATE dashboards SET ${fields.map((field) => `${field} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
-      .run(...fields.map((field) => values[field]), nowIso(), row.id);
+  if (!canEdit(req.user, row)) return res.status(403).json({ error: 'You cannot change this dashboard.' });
+  const body = req.body || {};
+  if (!canManage(req.user, row) && ['visibility', 'sharedWith', 'status'].some((field) => body[field] !== undefined)) {
+    return res.status(403).json({ error: 'Only the owner can change who can access this dashboard or its status.' });
   }
+  const { values, error, status } = readDashboard(body, req.user, row);
+  if (error) return res.status(status || 400).json({ error });
+  const { sharedWith, ...columns } = values;
+  const fields = Object.keys(columns);
+  db.transaction(() => {
+    if (fields.length || sharedWith) {
+      db.prepare(`UPDATE dashboards SET ${[...fields.map((field) => `${field} = ?`), 'updated_at = ?'].join(', ')} WHERE id = ?`)
+        .run(...fields.map((field) => columns[field]), nowIso(), row.id);
+    }
+    if (columns.visibility !== undefined || sharedWith) saveShares(row.id, columns.visibility ?? row.visibility, sharedWith);
+  })();
   res.json(toObject(db.prepare('SELECT * FROM dashboards WHERE id = ?').get(row.id), req.user, { withLayout: true }));
 });
 
 router.delete('/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM dashboards WHERE id = ?').get(req.params.id);
   if (!canView(req.user, row)) return res.status(404).json({ error: 'Dashboard not found.' });
-  if (!canEdit(req.user, row)) return res.status(403).json({ error: 'Only the owner or an administrator can delete this dashboard.' });
+  if (!canManage(req.user, row)) return res.status(403).json({ error: 'Only the owner can delete this dashboard.' });
   db.prepare('DELETE FROM dashboards WHERE id = ?').run(row.id);
   res.status(204).end();
 });

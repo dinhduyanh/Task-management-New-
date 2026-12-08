@@ -246,7 +246,7 @@ CREATE TABLE IF NOT EXISTS dashboards (
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'active',      -- active | inactive
-  visibility TEXT NOT NULL DEFAULT 'private', -- private (owner only) | public (everyone)
+  visibility TEXT NOT NULL DEFAULT 'private', -- private (owner only) | public (everyone) | shared (owner + dashboard_shares)
   owner_id TEXT,
   layout_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL,
@@ -260,6 +260,17 @@ CREATE TABLE IF NOT EXISTS dashboard_favorites (
   PRIMARY KEY (user_id, dashboard_id),
   FOREIGN KEY (dashboard_id) REFERENCES dashboards(id) ON DELETE CASCADE
 );
+
+-- "Share to": users who may view and edit a dashboard whose visibility is 'shared'.
+CREATE TABLE IF NOT EXISTS dashboard_shares (
+  dashboard_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (dashboard_id, user_id),
+  FOREIGN KEY (dashboard_id) REFERENCES dashboards(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_dashboard_shares_user ON dashboard_shares(user_id);
 
 CREATE TABLE IF NOT EXISTS dashboard_visits (
   user_id TEXT NOT NULL,

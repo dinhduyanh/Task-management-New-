@@ -8,7 +8,10 @@ import { useAppShell } from '../../context/appShellContext';
 import { api } from '../../services/api';
 import MenuButton from '../SpaceBacklog/MenuButton';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
+import DashboardFormModal from './DashboardFormModal';
+import { accessLabel, sortWithFavoritesFirst } from '../../services/dashboards';
 import './Dashboards.css';
+import { searchText } from '../../services/searchText';
 import { tr } from '../../i18n';
 
 function formatDate(value) {
@@ -18,7 +21,10 @@ function formatDate(value) {
   return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`;
 }
 
-/** All dashboards the user can open: search by code / name, filter by status and publish, star. */
+/**
+ * View all dashboard: every dashboard the user may open. Search by name, filter by access,
+ * create one in place (Private / Public / Share to) and star favourites, which stay on top.
+ */
 export default function DashboardsList({
   spaces = [],
   tasks = [],
@@ -30,28 +36,21 @@ export default function DashboardsList({
   onOpenTask = () => {}
 }) {
   const { dashboards, upsertDashboard, removeDashboard, reloadDashboards } = useAppShell();
-  const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const [status, setStatus] = useState('all');
   const [visibility, setVisibility] = useState('all');
-  const [starredOnly, setStarredOnly] = useState(false);
+  const [form, setForm] = useState(null); // { dashboard: null } to create, { dashboard } to edit access
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [confirm, setConfirm] = useState(null);
   const [toast, setToast] = useState(null);
 
   const filtered = useMemo(() => {
-    const codeNeedle = code.trim().toLowerCase();
-    const nameNeedle = name.trim().toLowerCase();
-    return dashboards
-      .filter((item) => !codeNeedle || item.code.toLowerCase().includes(codeNeedle))
-      .filter((item) => !nameNeedle || item.name.toLowerCase().includes(nameNeedle))
-      .filter((item) => status === 'all' || item.status === status)
-      .filter((item) => visibility === 'all' || item.visibility === visibility)
-      .filter((item) => !starredOnly || item.starred)
-      .sort((left, right) => (Number(right.starred) - Number(left.starred)) || left.name.localeCompare(right.name));
-  }, [dashboards, code, name, status, visibility, starredOnly]);
-  const hasFilters = Boolean(code || name || status !== 'all' || visibility !== 'all' || starredOnly);
+    const needle = searchText(name).trim();
+    return sortWithFavoritesFirst(dashboards
+      .filter((item) => !needle || searchText(item.name).includes(needle))
+      .filter((item) => visibility === 'all' || item.visibility === visibility));
+  }, [dashboards, name, visibility]);
+  const hasFilters = Boolean(name || visibility !== 'all');
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const rows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -76,9 +75,22 @@ export default function DashboardsList({
     }
   }
 
+  async function submitForm(values) {
+    if (form?.dashboard) {
+      const saved = await api.updateDashboard(form.dashboard.id, values);
+      upsertDashboard(saved);
+      setToast({ type: 'success', message: tr('$0 updated.', saved.name) });
+    } else {
+      const saved = await api.createDashboard(values);
+      upsertDashboard(saved);
+      setToast({ type: 'success', message: tr('$0 created. Open it and choose "Edit in builder" to add widgets.', saved.name) });
+    }
+    setForm(null);
+  }
+
   function confirmDelete(dashboard) {
     setConfirm({
-      title: `Delete ${dashboard.name}?`,
+      title: tr('Delete $0?', dashboard.name),
       message: tr('The dashboard is deleted for everyone. Its widgets stay available in System settings.'),
       onConfirm: async () => {
         try {
@@ -100,40 +112,27 @@ export default function DashboardsList({
 
       <main className="main-content dbx-main">
         <div className="dbx-heading">
-          <h1>{tr('Dashboard')}{' '}<span className="dbx-total">( {dashboards.length} )</span></h1>
-          <button type="button" className="dbx-button is-primary" onClick={() => onNavigate('dashboardBuilder')}>
+          <h1>{tr('View all dashboard')}{' '}<span className="dbx-total">( {dashboards.length} )</span></h1>
+          <button type="button" className="dbx-button is-primary dbx-new" onClick={() => setForm({ dashboard: null })}>
             <Icon name="plus" size={15} />{' '}{tr('New dashboard')}</button>
         </div>
 
         <div className="dbx-toolbar" role="search">
-          <label className="dbx-input">
+          <label className="dbx-input dbx-search">
             <Icon name="search" size={14} />
-            <input value={code} onChange={(event) => filterSetter(setCode)(event.target.value)} placeholder={tr('Search code')} aria-label={tr('Search code')} />
-          </label>
-          <label className="dbx-input">
-            <Icon name="search" size={14} />
-            <input value={name} onChange={(event) => filterSetter(setName)(event.target.value)} placeholder={tr('Search name')} aria-label={tr('Search name')} />
+            <input type="search" value={name} onChange={(event) => filterSetter(setName)(event.target.value)} placeholder={tr('Search')} aria-label={tr('Search dashboards by name')} />
           </label>
           <label className="dbx-select">
-            <span>{tr('Status')}</span>
-            <select value={status} onChange={(event) => filterSetter(setStatus)(event.target.value)} aria-label={tr('Status')}>
+            <span>{tr('Access')}</span>
+            <select value={visibility} onChange={(event) => filterSetter(setVisibility)(event.target.value)} aria-label={tr('Access')}>
               <option value="all">{tr('All')}</option>
-              <option value="active">{tr('Active')}</option>
-              <option value="inactive">{tr('Inactive')}</option>
-            </select>
-          </label>
-          <label className="dbx-select">
-            <span>{tr('Publish')}</span>
-            <select value={visibility} onChange={(event) => filterSetter(setVisibility)(event.target.value)} aria-label={tr('Publish')}>
-              <option value="all">{tr('All')}</option>
-              <option value="public">{tr('Public')}</option>
               <option value="private">{tr('Private')}</option>
+              <option value="public">{tr('Public')}</option>
+              <option value="shared">{tr('Share to')}</option>
             </select>
           </label>
-          <button type="button" className={`dbx-chip ${starredOnly ? 'is-on' : ''}`} aria-pressed={starredOnly} onClick={() => filterSetter(setStarredOnly)(!starredOnly)}>
-            <Icon name={starredOnly ? 'starFilled' : 'star'} size={14} />{' '}{tr('Starred')}</button>
           {hasFilters && (
-            <button type="button" className="dbx-clear" onClick={() => { setCode(''); setName(''); setStatus('all'); setVisibility('all'); setStarredOnly(false); setPage(1); }}>
+            <button type="button" className="dbx-clear" onClick={() => { setName(''); setVisibility('all'); setPage(1); }}>
               <Icon name="close" size={13} />{' '}{tr('Clear')}</button>
           )}
         </div>
@@ -143,9 +142,10 @@ export default function DashboardsList({
             <table className="dbx-table">
               <thead>
                 <tr>
+                  <th className="dbx-fav"><span className="dbx-visually-hidden">{tr('Favorite')}</span><Icon name="star" size={14} /></th>
                   <th className="dbx-code">{tr('Code')}</th>
                   <th>{tr('Name')}</th>
-                  <th>{tr('Publish')}</th>
+                  <th>{tr('Access')}</th>
                   <th>{tr('Status')}</th>
                   <th>{tr('Owner')}</th>
                   <th>{tr('Widgets')}</th>
@@ -155,7 +155,19 @@ export default function DashboardsList({
               </thead>
               <tbody>
                 {rows.map((dashboard) => (
-                  <tr key={dashboard.id} className={dashboard.status === 'inactive' ? 'is-inactive' : ''}>
+                  <tr key={dashboard.id} className={`${dashboard.status === 'inactive' ? 'is-inactive' : ''} ${dashboard.starred ? 'is-favorite' : ''}`} data-dashboard={dashboard.name}>
+                    <td className="dbx-fav">
+                      <button
+                        type="button"
+                        className={`dbx-star ${dashboard.starred ? 'is-starred' : ''}`}
+                        onClick={() => toggleStar(dashboard)}
+                        aria-pressed={dashboard.starred}
+                        aria-label={dashboard.starred ? tr('Unstar $0', dashboard.name) : tr('Star $0', dashboard.name)}
+                        title={dashboard.starred ? tr('Remove from favorites') : tr('Add to favorites (pinned to the top)')}
+                      >
+                        <Icon name={dashboard.starred ? 'starFilled' : 'star'} size={16} />
+                      </button>
+                    </td>
                     <td className="dbx-code"><span>{dashboard.code}</span></td>
                     <td>
                       <button type="button" className="dbx-name" onClick={() => onNavigate('dashboard', { id: dashboard.id })}>
@@ -164,32 +176,30 @@ export default function DashboardsList({
                       </button>
                       {dashboard.description && <small className="dbx-desc">{tr(dashboard.description)}</small>}
                     </td>
-                    <td><span className={`dbx-pill is-${dashboard.visibility}`}>{dashboard.visibility === 'public' ? tr('Public') : tr('Private')}</span></td>
+                    <td>
+                      <span
+                        className={`dbx-pill is-${dashboard.visibility}`}
+                        title={dashboard.visibility === 'shared' ? dashboard.sharedWith.map((person) => person.name).join(', ') : undefined}
+                      >
+                        {accessLabel(dashboard.visibility)}{dashboard.visibility === 'shared' ? ` (${dashboard.sharedWith.length})` : ''}
+                      </span>
+                    </td>
                     <td><span className={`dbx-status is-${dashboard.status}`}>{dashboard.status === 'active' ? tr('Active') : tr('Inactive')}</span></td>
                     <td className="dbx-owner">{dashboard.owner?.name || '—'}</td>
                     <td className="dbx-num">{dashboard.widgetCount}</td>
                     <td className="dbx-date">{formatDate(dashboard.updatedAt)}</td>
                     <td className="dbx-actions">
-                      <button
-                        type="button"
-                        className={`dbx-star ${dashboard.starred ? 'is-starred' : ''}`}
-                        onClick={() => toggleStar(dashboard)}
-                        aria-pressed={dashboard.starred}
-                        aria-label={dashboard.starred ? tr('Unstar $0', dashboard.name) : tr('Star $0', dashboard.name)}
-                        title={dashboard.starred ? tr('Remove from starred') : tr('Star (pin to the sidebar)')}
-                      >
-                        <Icon name={dashboard.starred ? 'starFilled' : 'star'} size={16} />
-                      </button>
-                      <MenuButton
+<MenuButton
                         label={tr('Actions for $0', dashboard.name)}
                         icon="moreVertical"
                         items={[
                           { label: tr('Open'), onSelect: () => onNavigate('dashboard', { id: dashboard.id }) },
                           dashboard.canEdit ? { label: tr('Edit layout'), onSelect: () => onNavigate('dashboardBuilder', { id: dashboard.id }) } : null,
-                          dashboard.canEdit ? (dashboard.status === 'active'
+                          dashboard.canManage ? { label: tr('Edit access'), onSelect: () => setForm({ dashboard }) } : null,
+                          dashboard.canManage ? (dashboard.status === 'active'
                             ? { label: tr('Deactivate'), onSelect: () => setDashboardStatus(dashboard, 'inactive') }
                             : { label: tr('Activate'), onSelect: () => setDashboardStatus(dashboard, 'active') }) : null,
-                          dashboard.canEdit ? { label: tr('Delete'), danger: true, onSelect: () => confirmDelete(dashboard) } : null
+                          dashboard.canManage ? { label: tr('Delete'), danger: true, onSelect: () => confirmDelete(dashboard) } : null
                         ]}
                       />
                     </td>
@@ -197,11 +207,11 @@ export default function DashboardsList({
                 ))}
                 {!rows.length && (
                   <tr>
-                    <td colSpan={8} className="dbx-empty">
+                    <td colSpan={9} className="dbx-empty">
                       <Icon name="dashboard" size={28} />
                       <strong>{dashboards.length ? tr('No dashboards match your filters') : tr('No dashboards yet')}</strong>
-                      <span>{dashboards.length ? tr('Try another code, name or status.') : tr('Create a dashboard and arrange the SQL widgets you need.')}</span>
-                      {!dashboards.length && <button type="button" className="dbx-button is-primary" onClick={() => onNavigate('dashboardBuilder')}><Icon name="plus" size={14} />{' '}{tr('New dashboard')}</button>}
+                      <span>{dashboards.length ? tr('Try another name or access.') : tr('Create a dashboard and arrange the SQL widgets you need.')}</span>
+                      {!dashboards.length && <button type="button" className="dbx-button is-primary" onClick={() => setForm({ dashboard: null })}><Icon name="plus" size={14} />{' '}{tr('New dashboard')}</button>}
                     </td>
                   </tr>
                 )}
@@ -220,6 +230,7 @@ export default function DashboardsList({
         </section>
       </main>
 
+      {form && <DashboardFormModal dashboard={form.dashboard} onClose={() => setForm(null)} onSubmit={submitForm} />}
       {confirm && <ConfirmModal title={confirm.title} message={confirm.message} onClose={() => setConfirm(null)} onConfirm={() => { confirm.onConfirm(); setConfirm(null); }} />}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
