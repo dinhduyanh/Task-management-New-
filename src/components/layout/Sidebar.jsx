@@ -74,8 +74,12 @@ export function SidebarPanel({
     setLastSection(activeSection);
     if (activeSection === 'Filters') setFiltersExpanded(true);
   }
-  const { dashboards, upsertDashboard, sidebarCollapsed, toggleSidebar } = useAppShell();
+  const { dashboards, upsertDashboard, removeDashboard, sidebarCollapsed, toggleSidebar } = useAppShell();
   const [creatingDashboard, setCreatingDashboard] = useState(false);
+  // "⋮" on a dashboard (creator / admin): Dashboard setting and Delete dashboard, like Spaces.
+  const [dashboardSettings, setDashboardSettings] = useState(null);
+  const [dashboardToDelete, setDashboardToDelete] = useState(null);
+  const [dashboardError, setDashboardError] = useState('');
   const shortcutDashboards = recentDashboards(dashboards);
   const sidebarSpaces = sidebarSpaceList(spaces, activeSpaceId);
   const [openMenuId, setOpenMenuId] = useState(null);
@@ -84,13 +88,14 @@ export function SidebarPanel({
   // never stretches or scrolls the sidebar.
   const [menuPosition, setMenuPosition] = useState(null);
   const menuAreaRef = useRef(null);
+  const dashboardMenuAreaRef = useRef(null);
   const menuRef = useRef(null);
 
   useEffect(() => {
     if (!openMenuId) return undefined;
     const close = () => setOpenMenuId(null);
     function handlePointerDown(event) {
-      if (menuRef.current?.contains(event.target) || menuAreaRef.current?.contains(event.target)) return;
+      if (menuRef.current?.contains(event.target) || menuAreaRef.current?.contains(event.target) || dashboardMenuAreaRef.current?.contains(event.target)) return;
       close();
     }
     const onKey = (event) => { if (event.key === 'Escape') close(); };
@@ -109,18 +114,42 @@ export function SidebarPanel({
 
   const navigate = (page, data = null) => onNavigate(page, data);
 
-  function openSpaceMenu(event, space) {
+  /** Opens a row's "⋮" menu next to its button (spaces and dashboards share one menu slot). */
+  function openRowMenu(event, menuId, items) {
     event.stopPropagation();
-    if (openMenuId === space.id) { setOpenMenuId(null); return; }
+    if (openMenuId === menuId) { setOpenMenuId(null); return; }
     const rect = event.currentTarget.getBoundingClientRect();
-    const items = (canInSpace(space, 'project.setting') ? 1 : 0) + (space.permissions?.manage ? 1 : 0);
     const height = items * 36 + 12;
     const width = 176;
     // Below the button, or above it when there is no room at the bottom of the window.
     const top = rect.bottom + 4 + height > window.innerHeight - 8 ? Math.max(8, rect.top - height - 4) : rect.bottom + 4;
     const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8);
     setMenuPosition({ top, left });
-    setOpenMenuId(space.id);
+    setOpenMenuId(menuId);
+  }
+
+  function openSpaceMenu(event, space) {
+    openRowMenu(event, space.id, (canInSpace(space, 'project.setting') ? 1 : 0) + (space.permissions?.manage ? 1 : 0));
+  }
+
+  async function saveDashboardSettings(values) {
+    const saved = await api.updateDashboard(dashboardSettings.id, values);
+    upsertDashboard(saved);
+    setDashboardSettings(null);
+  }
+
+  async function confirmDeleteDashboard() {
+    const target = dashboardToDelete;
+    if (!target) return;
+    try {
+      await api.deleteDashboard(target.id);
+      removeDashboard(target.id);
+      setDashboardToDelete(null);
+      // The open dashboard is gone: show the list instead.
+      if (activeDashboardId === target.id) navigate('dashboards');
+    } catch (error) {
+      setDashboardError(error.message);
+    }
   }
 
   // New dashboards start empty and open right away (name + Edit).
@@ -140,7 +169,7 @@ export function SidebarPanel({
   }
 
   return (
-    <aside className={`sidebar ${spaceToDelete ? 'sidebar-with-dialog' : ''}`}>
+    <aside className={`sidebar ${spaceToDelete || dashboardToDelete ? 'sidebar-with-dialog' : ''}`}>
 
       <nav className="sidebar-nav" aria-label={tr('Main navigation')}>
         <button
@@ -217,7 +246,7 @@ export function SidebarPanel({
         </div>
 
         {dashboardsExpanded && !sidebarCollapsed && (
-          <div className="spaces-submenu sidebar-dashboards" aria-label={tr('Dashboards')}>
+          <div className="spaces-submenu sidebar-dashboards" aria-label={tr('Dashboards')} ref={dashboardMenuAreaRef}>
             {shortcutDashboards.map((dashboard) => (
               <div className={`space-item-row ${activeDashboardId === dashboard.id ? 'space-item-row-active' : ''}`} key={dashboard.id}>
                 <button
@@ -231,6 +260,32 @@ export function SidebarPanel({
                   <span className="space-item-name">{dashboard.name}</span>
                   {dashboard.starred && <span className="sidebar-dashboard-star" aria-label={tr('Starred')}><Icon name="starFilled" size={13} /></span>}
                 </button>
+                {dashboard.canManage ? (
+                  <button
+                    type="button"
+                    className={`space-more-button ${openMenuId === `dashboard:${dashboard.id}` ? 'is-open' : ''}`}
+                    onClick={(event) => openRowMenu(event, `dashboard:${dashboard.id}`, 2)}
+                    aria-label={tr('More options for $0', dashboard.name)}
+                    aria-haspopup="menu"
+                    aria-expanded={openMenuId === `dashboard:${dashboard.id}`}
+                    title={tr('More options')}
+                  >
+                    <Icon name="moreVertical" size={16} />
+                  </button>
+                ) : <span className="space-more-spacer" aria-hidden="true" />}
+                {openMenuId === `dashboard:${dashboard.id}` && menuPosition && createPortal(
+                  <div className="space-context-menu" role="menu" ref={menuRef} style={{ top: menuPosition.top, left: menuPosition.left }}>
+                    <button type="button" role="menuitem" onClick={() => { setOpenMenuId(null); setDashboardSettings(dashboard); }}>
+                      <Icon name="settings" size={15} />
+                      <span>{tr('Dashboard setting')}</span>
+                    </button>
+                    <button type="button" role="menuitem" className="space-context-delete" onClick={() => { setOpenMenuId(null); setDashboardError(''); setDashboardToDelete(dashboard); }}>
+                      <Icon name="trash" size={15} />
+                      <span>{tr('Delete dashboard')}</span>
+                    </button>
+                  </div>,
+                  document.body
+                )}
               </div>
             ))}
             {!shortcutDashboards.length && (
@@ -462,6 +517,31 @@ export function SidebarPanel({
             </div>
           </section>
         </div>
+      )}
+      {dashboardToDelete && (
+        <div className="space-delete-overlay" role="presentation" onMouseDown={() => setDashboardToDelete(null)}>
+          <section
+            className="space-delete-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-dashboard-title"
+            aria-describedby="delete-dashboard-description"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="space-delete-icon"><Icon name="trash" size={21} /></div>
+            <h2 id="delete-dashboard-title">{tr('Delete dashboard?')}</h2>
+            <p id="delete-dashboard-description">{tr('Are you sure you want to delete')}{' '}<strong>{dashboardToDelete.name}</strong>{tr('? This action cannot be undone.')}</p>
+            {dashboardError && <p className="dbx-error" role="alert">{dashboardError}</p>}
+            <div className="space-delete-actions">
+              <button type="button" className="space-delete-cancel" onClick={() => setDashboardToDelete(null)}>{tr('Cancel')}</button>
+              <button type="button" className="space-delete-confirm" onClick={confirmDeleteDashboard}>{tr('Delete dashboard')}</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {dashboardSettings && createPortal(
+        <DashboardFormModal dashboard={dashboardSettings} onClose={() => setDashboardSettings(null)} onSubmit={saveDashboardSettings} />,
+        document.body
       )}
       {creatingDashboard && createPortal(
         <DashboardFormModal onClose={() => setCreatingDashboard(false)} onSubmit={createDashboard} />,

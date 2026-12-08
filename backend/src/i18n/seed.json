@@ -2502,6 +2502,12 @@
   "en": "Dashboard not found"
  },
  {
+  "name": "ui.dashboard_setting",
+  "defaultValue": "Dashboard setting",
+  "vi": "Cài đặt dashboard",
+  "en": "Dashboard setting"
+ },
+ {
   "name": "ui.dashboard_settings",
   "defaultValue": "Dashboard settings",
   "vi": "Cài đặt dashboard",
@@ -2596,6 +2602,18 @@
   "defaultValue": "Delete column $0",
   "vi": "Xóa cột $0",
   "en": "Delete column $0"
+ },
+ {
+  "name": "ui.delete_dashboard",
+  "defaultValue": "Delete dashboard",
+  "vi": "Xóa dashboard",
+  "en": "Delete dashboard"
+ },
+ {
+  "name": "ui.delete_dashboard_2",
+  "defaultValue": "Delete dashboard?",
+  "vi": "Xóa dashboard?",
+  "en": "Delete dashboard?"
  },
  {
   "name": "ui.delete_my_work_log",
