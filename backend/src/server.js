@@ -17,6 +17,9 @@ import notificationsRouter from './routes/notifications.js';
 import filtersRouter from './routes/filters.js';
 import worklogsRouter from './routes/worklogs.js';
 import timesheetRouter from './routes/timesheet.js';
+import i18nRouter from './routes/i18n.js';
+import adminTranslationsRouter from './routes/adminTranslations.js';
+import { seedTranslations } from './i18n/translations.js';
 import { mailQueue, startMailQueue } from './notifications.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
 import { db } from './db.js';
@@ -34,11 +37,13 @@ app.use(express.json({ limit: '4mb' }));
 // Public endpoints.
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', database: 'connected' }));
 app.use('/api/auth', authRouter);
+app.use('/api/i18n', i18nRouter);
 
 // Everything below requires a signed-in user. Project-level access (which Spaces a user
 // may see) is checked inside each router with the helpers in access.js.
 app.use('/api', requireAuth);
 app.use('/api/users', usersRouter);
+app.use('/api/admin/translations', requireAdmin, adminTranslationsRouter);
 app.use('/api/admin', requireAdmin, adminRouter);
 app.use('/api/spaces', spacesRouter);
 app.use('/api/work-items', workItemsRouter);
@@ -61,12 +66,15 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: 'Internal server error.' });
 });
 
+const seededTranslations = seedTranslations();
+
 const server = app.listen(port, () => {
   console.log(`TASKFLOW API is running at http://localhost:${port}`);
   console.log('SQLite database: backend/data/taskflow.sqlite');
   describeAiConfiguration().forEach((line) => console.log(line));
   describeGoogleConfiguration().forEach((line) => console.log(line));
   console.log(startMailQueue());
+  if (seededTranslations) console.log(`Multilingual: ${seededTranslations} new strings loaded.`);
 });
 function shutdown() {
   mailQueue.stopped = true;

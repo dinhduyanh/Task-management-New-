@@ -17,6 +17,7 @@ import {
 } from './timesheetModel';
 import '../Filters/Filters.css';
 import './Timesheet.css';
+import { tr } from '../../i18n';
 
 const EMPTY_FILTERS = { projects: [], users: [], teams: [], types: [], statuses: [] };
 const DAY_TARGET_MINUTES = 8 * 60; // full bar = 8h a day
@@ -52,14 +53,14 @@ function CellPopover({ detail, unit, onClose, onOpenTask, onDelete }) {
   const total = detail.entries.reduce((sum, entry) => sum + entry.minutes, 0);
   const byDate = [...detail.entries].sort((a, b) => b.date.localeCompare(a.date) || a.workItem.key.localeCompare(b.workItem.key));
   return createPortal(
-    <section ref={ref} className="ts-popover" role="dialog" aria-label={`Logged work: ${detail.title}`} style={position ? { left: position.left, top: position.top } : { visibility: 'hidden' }}>
+    <section ref={ref} className="ts-popover" role="dialog" aria-label={tr('Logged work: $0', detail.title)} style={position ? { left: position.left, top: position.top } : { visibility: 'hidden' }}>
       <header className="ts-popover-head">
         <div>
           <strong>{detail.title}</strong>
           <small>{detail.columnLabel}</small>
         </div>
         <span className="ts-popover-total">{formatTime(total, unit)}</span>
-        <button type="button" onClick={onClose} aria-label="Close"><Icon name="close" size={13} /></button>
+        <button type="button" onClick={onClose} aria-label={tr('Close')}><Icon name="close" size={13} /></button>
       </header>
       {byDate.length ? (
         <ul className="ts-popover-list">
@@ -67,12 +68,12 @@ function CellPopover({ detail, unit, onClose, onOpenTask, onDelete }) {
             <li key={entry.id}>
               <div className="ts-entry-top">
                 <span className={`slv-type-icon type-${String(entry.workItem.type || 'task').toLowerCase().replace(/[^a-z]+/g, '-')}`}><Icon name={iconForType(entry.workItem.type)} size={12} /></span>
-                <button type="button" className="ts-entry-task" onClick={() => onOpenTask(entry.workItem.id)} title={`Open ${entry.workItem.key}`}>
+                <button type="button" className="ts-entry-task" onClick={() => onOpenTask(entry.workItem.id)} title={tr('Open $0', entry.workItem.key)}>
                   <strong>{entry.workItem.key}</strong> {entry.workItem.title}
                 </button>
                 <span className="ts-entry-time">{formatTime(entry.minutes, unit)}</span>
               </div>
-              {entry.description && <p className="ts-entry-desc">{entry.description}</p>}
+              {entry.description && <p className="ts-entry-desc">{tr(entry.description)}</p>}
               <div className="ts-entry-meta">
                 <PersonAvatar person={entry.user} className="ts-entry-avatar" />
                 <span>{entry.user.fullName}</span>
@@ -80,12 +81,12 @@ function CellPopover({ detail, unit, onClose, onOpenTask, onDelete }) {
                 <span>{entry.project.name}</span>
                 <span>·</span>
                 <time dateTime={entry.date}>{entry.date.split('-').reverse().join('/')}</time>
-                {entry.own && <button type="button" className="ts-entry-delete" onClick={() => onDelete(entry)} aria-label={`Delete work log of ${entry.date}`} title="Delete my work log"><Icon name="trash" size={12} /></button>}
+                {entry.own && <button type="button" className="ts-entry-delete" onClick={() => onDelete(entry)} aria-label={tr('Delete work log of $0', entry.date)} title={tr('Delete my work log')}><Icon name="trash" size={12} /></button>}
               </div>
             </li>
           ))}
         </ul>
-      ) : <p className="ts-popover-empty">No work logged.</p>}
+      ) : <p className="ts-popover-empty">{tr('No work logged.')}</p>}
     </section>,
     document.body
   );
@@ -106,9 +107,9 @@ function Panel({ label, icon, children, className = '', testId, buttonClass = 'f
   return (
     <div className={`ts-panel-wrap ${className}`} ref={ref}>
       <button type="button" className={`${buttonClass} ${open ? 'is-open' : ''}`} onClick={() => setOpen((value) => !value)} aria-expanded={open} data-testid={testId}>
-        {icon && <Icon name={icon} size={14} />}<span>{label}</span><Icon name="chevron" size={13} />
+        {icon && <Icon name={icon} size={14} />}<span>{tr(label)}</span><Icon name="chevron" size={13} />
       </button>
-      {open && <div className="ts-panel" role="dialog" aria-label={label}>{typeof children === 'function' ? children(() => setOpen(false)) : children}</div>}
+      {open && <div className="ts-panel" role="dialog" aria-label={tr(label)}>{typeof children === 'function' ? children(() => setOpen(false)) : children}</div>}
     </div>
   );
 }
@@ -142,7 +143,7 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
     let active = true;
     api.getTimesheet({ ...range, ...applied })
       .then((result) => { if (active) { setData(result); setError(''); setLoadedKey(requestKey); } })
-      .catch((loadError) => { if (active) { setError(loadError.message || 'Could not load the timesheet.'); setLoadedKey(requestKey); } });
+      .catch((loadError) => { if (active) { setError(loadError.message || tr('Could not load the timesheet.')); setLoadedKey(requestKey); } });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestKey]);
@@ -178,7 +179,7 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
   function openCell(event, row, column) {
     const days = new Set(column ? column.days : []);
     const entries = column ? row.entries.filter((entry) => days.has(entry.date)) : row.entries;
-    setDetail({ rect: event.currentTarget.getBoundingClientRect(), title: row.label, columnLabel: column ? `${column.label}${column.sub ? ` (${column.sub})` : ''}` : `Total · ${rangeLabel(range)}`, entries });
+    setDetail({ rect: event.currentTarget.getBoundingClientRect(), title: row.label, columnLabel: column ? `${column.label}${column.sub ? ` (${column.sub})` : ''}` : tr('Total · $0', rangeLabel(range)), entries });
   }
 
   async function deleteEntry(entry) {
@@ -186,8 +187,8 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
       await api.deleteWorkLog(entry.id);
       setDetail((current) => (current ? { ...current, entries: current.entries.filter((item) => item.id !== entry.id) } : current));
       setRefresh((value) => value + 1);
-      setToast({ type: 'success', message: 'Work log deleted.' });
-    } catch (deleteError) { setToast({ type: 'error', message: deleteError.message || 'Could not delete the work log.' }); }
+      setToast({ type: 'success', message: tr('Work log deleted.') });
+    } catch (deleteError) { setToast({ type: 'error', message: deleteError.message || tr('Could not delete the work log.') }); }
   }
 
   function exportRows() {
@@ -202,7 +203,7 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
   function exportXlsx() {
     const rows = exportRows();
     downloadBlob(buildXlsx(rows, { sheetName: 'Timesheet', bold: [0, 1], widths: [42, 12, 10, ...columns.map(() => 13)] }), `timesheet_${range.from}_${range.to}.xlsx`);
-    setToast({ type: 'success', message: 'Timesheet exported to Excel.' });
+    setToast({ type: 'success', message: tr('Timesheet exported to Excel.') });
   }
   function exportCsv() {
     const quote = (value) => (typeof value === 'number' ? String(value) : `"${String(value).replace(/"/g, '""')}"`);
@@ -211,7 +212,7 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
   }
 
   const customDays = daysBetween(customRange.from, customRange.to).length;
-  const customError = !customRange.from || !customRange.to ? 'Choose both dates.' : customDays === 0 ? 'The end date must be on or after the start date.' : customDays > MAX_DAY_COLUMNS ? `Choose at most ${MAX_DAY_COLUMNS} days.` : '';
+  const customError = !customRange.from || !customRange.to ? tr('Choose both dates.') : customDays === 0 ? tr('The end date must be on or after the start date.') : customDays > MAX_DAY_COLUMNS ? `Choose at most ${MAX_DAY_COLUMNS} days.` : '';
   const cellBox = (minutes, extra = '') => (
     <span className={`ts-box ${minutes ? 'has-time' : ''} ${extra}`}>
       <span>{formatTime(minutes, options.unit)}</span>
@@ -225,69 +226,69 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
       <Sidebar activeSection="Timesheet" spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
       <main className="main-content fs-page ts-page">
         <div className="fs-head">
-          <div className="fs-title"><h1>Timesheet</h1></div>
+          <div className="fs-title"><h1>{tr('Timesheet')}</h1></div>
           <div className="fs-head-actions">
-            <Panel label="Export excel" icon="download" testId="ts-export" buttonClass="fs-all-filters">
+            <Panel label={tr('Export excel')} icon="download" testId="ts-export" buttonClass="fs-all-filters">
               {(close) => (
                 <div className="ts-menu">
-                  <button type="button" onClick={() => { exportXlsx(); close(); }}><Icon name="download" size={14} /> Excel (.xlsx)</button>
-                  <button type="button" onClick={() => { exportCsv(); close(); }}><Icon name="file" size={14} /> CSV (.csv)</button>
+                  <button type="button" onClick={() => { exportXlsx(); close(); }}><Icon name="download" size={14} />{' '}{tr('Excel (.xlsx)')}</button>
+                  <button type="button" onClick={() => { exportCsv(); close(); }}><Icon name="file" size={14} />{' '}{tr('CSV (.csv)')}</button>
                 </div>
               )}
             </Panel>
           </div>
         </div>
 
-        <div className="fs-toolbar ts-toolbar" role="search" aria-label="Timesheet filters">
-          <FilterDropdown label="Project" options={options$.projects} value={draft.projects} onChange={(values) => setDraft({ ...draft, projects: values })} testId="ts-project" />
-          <FilterDropdown label="User" people options={options$.users} value={draft.users} onChange={(values) => setDraft({ ...draft, users: values })} testId="ts-user" />
-          <FilterDropdown label="Team" options={options$.teams} value={draft.teams} onChange={(values) => setDraft({ ...draft, teams: values })} emptyText="No teams" testId="ts-team" />
-          <FilterDropdown label="Issue Type" options={options$.types} value={draft.types} onChange={(values) => setDraft({ ...draft, types: values })} testId="ts-type" />
-          <FilterDropdown label="Status" options={options$.statuses} value={draft.statuses} onChange={(values) => setDraft({ ...draft, statuses: values })} testId="ts-status" />
+        <div className="fs-toolbar ts-toolbar" role="search" aria-label={tr('Timesheet filters')}>
+          <FilterDropdown label={tr('Project')} options={options$.projects} value={draft.projects} onChange={(values) => setDraft({ ...draft, projects: values })} testId="ts-project" />
+          <FilterDropdown label={tr('User')} people options={options$.users} value={draft.users} onChange={(values) => setDraft({ ...draft, users: values })} testId="ts-user" />
+          <FilterDropdown label={tr('Team')} options={options$.teams} value={draft.teams} onChange={(values) => setDraft({ ...draft, teams: values })} emptyText={tr('No teams')} testId="ts-team" />
+          <FilterDropdown label={tr('Issue Type')} options={options$.types} value={draft.types} onChange={(values) => setDraft({ ...draft, types: values })} testId="ts-type" />
+          <FilterDropdown label={tr('Status')} options={options$.statuses} value={draft.statuses} onChange={(values) => setDraft({ ...draft, statuses: values })} testId="ts-status" />
         </div>
         <div className="fs-toolbar ts-toolbar">
-          <FilterDropdown label="Period" single searchable={false} options={PERIODS.map((item) => ({ value: item.id, label: item.label }))} value={period} onChange={changePeriod} testId="ts-period" />
-          <FilterDropdown label="Categorize By" single searchable={false} options={CATEGORIES.map((item) => ({ value: item.id, label: item.label }))} value={category} onChange={(value) => { setCategory(value); if (value === subGroup) setSubGroup(value === 'user' ? 'project' : 'user'); }} testId="ts-category" />
-          <FilterDropdown label="Group by" single searchable={false} options={SUB_GROUPS.filter((item) => item.id !== category).map((item) => ({ value: item.id, label: item.label }))} value={subGroup} onChange={setSubGroup} testId="ts-group" />
-          <button type="button" className={`tql-run ts-apply ${pending ? 'is-pending' : ''}`} onClick={() => setApplied(draft)} aria-label="Apply filters" title={pending ? 'Apply the changed filters' : 'Search'}><Icon name="search" size={15} /></button>
+          <FilterDropdown label={tr('Period')} single searchable={false} options={PERIODS.map((item) => ({ value: item.id, label: item.label }))} value={period} onChange={changePeriod} testId="ts-period" />
+          <FilterDropdown label={tr('Categorize By')} single searchable={false} options={CATEGORIES.map((item) => ({ value: item.id, label: item.label }))} value={category} onChange={(value) => { setCategory(value); if (value === subGroup) setSubGroup(value === 'user' ? 'project' : 'user'); }} testId="ts-category" />
+          <FilterDropdown label={tr('Group by')} single searchable={false} options={SUB_GROUPS.filter((item) => item.id !== category).map((item) => ({ value: item.id, label: item.label }))} value={subGroup} onChange={setSubGroup} testId="ts-group" />
+          <button type="button" className={`tql-run ts-apply ${pending ? 'is-pending' : ''}`} onClick={() => setApplied(draft)} aria-label={tr('Apply filters')} title={pending ? tr('Apply the changed filters') : tr('Search')}><Icon name="search" size={15} /></button>
           {(pending || JSON.stringify(applied) !== JSON.stringify(EMPTY_FILTERS)) && (
-            <button type="button" className="fs-clear" onClick={() => { setDraft(EMPTY_FILTERS); setApplied(EMPTY_FILTERS); }} title="Clear filters" aria-label="Clear filters"><Icon name="filter" size={14} /><Icon name="close" size={9} className="fs-clear-x" /></button>
+            <button type="button" className="fs-clear" onClick={() => { setDraft(EMPTY_FILTERS); setApplied(EMPTY_FILTERS); }} title={tr('Clear filters')} aria-label={tr('Clear filters')}><Icon name="filter" size={14} /><Icon name="close" size={9} className="fs-clear-x" /></button>
           )}
           <span className="ts-spacer" />
-          <Panel label="Options" icon="sliders" testId="ts-options">
+          <Panel label={tr('Options')} icon="sliders" testId="ts-options">
             <div className="ts-options">
-              <span className="ts-options-title">Show time as</span>
+              <span className="ts-options-title">{tr('Show time as')}</span>
               {[['hours', 'Hours (1.5h)'], ['hm', 'Hours and minutes (1h 30m)']].map(([value, label]) => (
-                <label key={value}><input type="radio" name="ts-unit" checked={options.unit === value} onChange={() => setOptions({ ...options, unit: value })} /> {label}</label>
+                <label key={value}><input type="radio" name="ts-unit" checked={options.unit === value} onChange={() => setOptions({ ...options, unit: value })} /> {tr(label)}</label>
               ))}
-              <span className="ts-options-title">Columns</span>
-              <label><input type="checkbox" checked={options.weekends} onChange={(event) => setOptions({ ...options, weekends: event.target.checked })} /> Show weekends</label>
-              <label><input type="checkbox" checked={options.bars} onChange={(event) => setOptions({ ...options, bars: event.target.checked })} /> Show progress bars (8h a day)</label>
+              <span className="ts-options-title">{tr('Columns')}</span>
+              <label><input type="checkbox" checked={options.weekends} onChange={(event) => setOptions({ ...options, weekends: event.target.checked })} />{' '}{tr('Show weekends')}</label>
+              <label><input type="checkbox" checked={options.bars} onChange={(event) => setOptions({ ...options, bars: event.target.checked })} />{' '}{tr('Show progress bars (8h a day)')}</label>
             </div>
           </Panel>
         </div>
 
-        <section className="ts-card" aria-label="Timesheet">
+        <section className="ts-card" aria-label={tr('Timesheet')}>
           <div className="ts-card-head">
-            <button type="button" className="ts-icon-button" onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(grid.rows.map((row) => row.id)))} title={allCollapsed ? 'Expand all' : 'Collapse all'} aria-label={allCollapsed ? 'Expand all' : 'Collapse all'}><Icon name="list" size={15} /></button>
+            <button type="button" className="ts-icon-button" onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(grid.rows.map((row) => row.id)))} title={allCollapsed ? tr('Expand all') : tr('Collapse all')} aria-label={allCollapsed ? tr('Expand all') : tr('Collapse all')}><Icon name="list" size={15} /></button>
             <h2>{rangeTitle(range, period)}</h2>
-            {loading && <span className="ts-loading">Loading…</span>}
+            {loading && <span className="ts-loading">{tr('Loading…')}</span>}
             <span className="ts-spacer" />
-            <button type="button" className="ts-link" onClick={thisPeriod}><Icon name="calendar" size={14} /> {period === 'month' ? 'This Year' : 'This Month'}</button>
+            <button type="button" className="ts-link" onClick={thisPeriod}><Icon name="calendar" size={14} /> {period === 'month' ? tr('This Year') : tr('This Month')}</button>
             {period !== 'month' ? (
               <Panel label={rangeLabel(range)} buttonClass="ts-range-button" testId="ts-range">
                 {(close) => (
                   <form className="ts-range-form" onSubmit={(event) => { event.preventDefault(); if (!customError) { setRange(customRange); close(); } }}>
-                    <label>From<DatePicker value={customRange.from} onChange={(value) => setCustomRange({ ...customRange, from: value || '' })} ariaLabel="Timesheet from" clearable={false} /></label>
-                    <label>To<DatePicker value={customRange.to} min={customRange.from} onChange={(value) => setCustomRange({ ...customRange, to: value || '' })} ariaLabel="Timesheet to" clearable={false} /></label>
+                    <label>{tr('From')}<DatePicker value={customRange.from} onChange={(value) => setCustomRange({ ...customRange, from: value || '' })} ariaLabel={tr('Timesheet from')} clearable={false} /></label>
+                    <label>{tr('To')}<DatePicker value={customRange.to} min={customRange.from} onChange={(value) => setCustomRange({ ...customRange, to: value || '' })} ariaLabel={tr('Timesheet to')} clearable={false} /></label>
                     {customError && <p className="lw-error">{customError}</p>}
-                    <button type="submit" className="slv-btn primary" disabled={Boolean(customError)}>Apply</button>
+                    <button type="submit" className="slv-btn primary" disabled={Boolean(customError)}>{tr('Apply')}</button>
                   </form>
                 )}
               </Panel>
-            ) : <span className="ts-range-static">Jan - Dec</span>}
-            <button type="button" className="ts-icon-button" onClick={() => moveRange(-1)} aria-label="Previous period"><Icon name="chevron" size={15} className="ts-chevron-left" /></button>
-            <button type="button" className="ts-icon-button" onClick={() => moveRange(1)} aria-label="Next period"><Icon name="chevron" size={15} className="ts-chevron-right" /></button>
+            ) : <span className="ts-range-static">{tr('Jan - Dec')}</span>}
+            <button type="button" className="ts-icon-button" onClick={() => moveRange(-1)} aria-label={tr('Previous period')}><Icon name="chevron" size={15} className="ts-chevron-left" /></button>
+            <button type="button" className="ts-icon-button" onClick={() => moveRange(1)} aria-label={tr('Next period')}><Icon name="chevron" size={15} className="ts-chevron-right" /></button>
           </div>
 
           {error ? <p className="ts-error" role="alert">{error}</p> : (
@@ -295,15 +296,15 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
               <table className="ts-table" aria-busy={loading || undefined}>
                 <thead>
                   <tr>
-                    <th className="ts-name-col">{category === 'user' ? 'User/Project' : 'Project/User'}</th>
-                    <th className="ts-total-col">Total</th>
-                    {columns.map((column) => <th key={column.key} className={`${column.weekend ? 'is-weekend' : ''} ${column.today ? 'is-today' : ''}`} title={column.sub}>{column.label}{column.sub && <small>{column.sub}</small>}</th>)}
+                    <th className="ts-name-col">{category === 'user' ? tr('User/Project') : tr('Project/User')}</th>
+                    <th className="ts-total-col">{tr('Total')}</th>
+                    {columns.map((column) => <th key={column.key} className={`${column.weekend ? 'is-weekend' : ''} ${column.today ? 'is-today' : ''}`} title={column.sub}>{tr(column.label)}{column.sub && <small>{column.sub}</small>}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="ts-total-row">
-                    <th className="ts-name-col" scope="row">Total</th>
-                    <td className="ts-total-col"><button type="button" className="ts-cell-button" onClick={(event) => openCell(event, { label: 'Everyone', entries: data?.entries || [] }, null)}>{formatTime(grid.total.total, options.unit)}</button></td>
+                    <th className="ts-name-col" scope="row">{tr('Total')}</th>
+                    <td className="ts-total-col"><button type="button" className="ts-cell-button" onClick={(event) => openCell(event, { label: tr('Everyone'), entries: data?.entries || [] }, null)}>{formatTime(grid.total.total, options.unit)}</button></td>
                     {columns.map((column) => <td key={column.key} className={column.weekend ? 'is-weekend' : ''}>{formatTime(grid.total.cells[column.key] || 0, options.unit)}</td>)}
                   </tr>
                   {grid.rows.map((row) => {
@@ -313,10 +314,10 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
                         <tr className="ts-group-row">
                           <th className="ts-name-col" scope="row">
                             <div className="ts-name">
-                              {row.children.length > 0 ? <button type="button" className={`ts-toggle ${open ? 'is-open' : ''}`} onClick={() => toggleRow(row.id)} aria-expanded={open} aria-label={`${open ? 'Collapse' : 'Expand'} ${row.label}`}><Icon name="chevron" size={13} /></button> : <span className="ts-toggle-space" />}
+                              {row.children.length > 0 ? <button type="button" className={`ts-toggle ${open ? 'is-open' : ''}`} onClick={() => toggleRow(row.id)} aria-expanded={open} aria-label={open ? tr('Collapse $0', row.label) : tr('Expand $0', row.label)}><Icon name="chevron" size={13} /></button> : <span className="ts-toggle-space" />}
                               {row.kind === 'user' ? <PersonAvatar person={row.person} className="ts-avatar" /> : <span className="ts-project-icon"><Icon name="spaces" size={14} /></span>}
                               <span className="ts-name-text">
-                                <strong title={row.label}>{row.label}</strong>
+                                <strong title={tr(row.label)}>{tr(row.label)}</strong>
                                 <small>{row.childCount} {CHILD_LABEL[row.childKind]}{row.childCount === 1 ? '' : 's'}</small>
                               </span>
                             </div>
@@ -340,7 +341,7 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
                                 {child.kind === 'workItem' && <span className={`slv-type-icon type-${String(child.workItem.type || 'task').toLowerCase().replace(/[^a-z]+/g, '-')}`}><Icon name={iconForType(child.workItem.type)} size={12} /></span>}
                                 {child.kind === 'workItem'
                                   ? <button type="button" className="ts-child-link" onClick={() => openTaskById?.(child.workItem.id)} title={`${child.key} ${child.title}`}><strong>{child.key}</strong> {child.title}</button>
-                                  : <span className="ts-child-label" title={child.label}>{child.label}</span>}
+                                  : <span className="ts-child-label" title={tr(child.label)}>{tr(child.label)}</span>}
                               </div>
                             </th>
                             <td className="ts-total-col">{formatTime(child.total, options.unit)}</td>
@@ -358,7 +359,7 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
                     );
                   })}
                   {!loading && !grid.rows.length && (
-                    <tr><td colSpan={columns.length + 2} className="ts-empty"><Icon name="clock" size={26} /><strong>No work logged in this period</strong><span>Log work from a task (Work log tab) or change the filters.</span></td></tr>
+                    <tr><td colSpan={columns.length + 2} className="ts-empty"><Icon name="clock" size={26} /><strong>{tr('No work logged in this period')}</strong><span>{tr('Log work from a task (Work log tab) or change the filters.')}</span></td></tr>
                   )}
                 </tbody>
               </table>

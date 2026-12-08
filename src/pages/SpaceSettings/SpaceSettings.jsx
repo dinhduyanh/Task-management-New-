@@ -10,6 +10,7 @@ import { PROJECT_FEATURES, isFeatureVisible } from '../SpacesList/projectNavigat
 import WorkflowSettings from './SpaceWorkflows';
 import WorkItemsSettings from './SpaceWorkItems';
 import './SpaceSettings.css';
+import { tr } from '../../i18n';
 
 const SETTINGS_ITEMS = [
   { label: 'Summary', icon: 'file' },
@@ -56,7 +57,7 @@ function SettingsDateField({ id, label, value, onChange, required = false, error
   return (
     <div className="settings-form-field">
       <label className="settings-field-label" htmlFor={`${id}-text`}>
-        {label}{required && <span className="settings-required"> *</span>}
+        {tr(label)}{required && <span className="settings-required"> *</span>}
       </label>
       <div ref={setControlEl} className={`settings-date-control ${error ? 'has-error' : ''}`}>
         <input
@@ -77,9 +78,9 @@ function SettingsDateField({ id, label, value, onChange, required = false, error
           autoComplete="off"
         />
         {value && (
-          <button type="button" className="settings-date-clear" onClick={() => onChange('')} aria-label={`Clear ${label}`}>×</button>
+          <button type="button" className="settings-date-clear" onClick={() => onChange('')} aria-label={tr('Clear $0', label)}>×</button>
         )}
-        <button type="button" className="settings-date-picker-button" onClick={() => setCalendarOpen((open) => !open)} aria-label={`Choose ${label}`} aria-haspopup="dialog" aria-expanded={calendarOpen}>
+        <button type="button" className="settings-date-picker-button" onClick={() => setCalendarOpen((open) => !open)} aria-label={tr('Choose $0', label)} aria-haspopup="dialog" aria-expanded={calendarOpen}>
           <Icon name="calendar" size={16} />
         </button>
         {calendarOpen && (
@@ -99,20 +100,20 @@ function SettingsDateField({ id, label, value, onChange, required = false, error
 function SettingsSidebar({ space, activeTab, onTabChange, onBack }) {
   return (
     <aside className="space-settings-sidebar">
-      <button type="button" className="settings-back-link" onClick={onBack} title="Back">
+      <button type="button" className="settings-back-link" onClick={onBack} title={tr('Back')}>
         <Icon name="arrowLeft" size={17} />
-        <span>Space settings</span>
+        <span>{tr('Space settings')}</span>
       </button>
 
       <div className="settings-space-identity" title={space.name || space.code || ''}>
         {space.icon ? <img src={space.icon} alt="" /> : <span>{(space.name || space.code || 'S').charAt(0).toUpperCase()}</span>}
         <div>
-          <strong>{space.name || 'Untitled Space'}</strong>
-          <small>{space.code || 'No code'}</small>
+          <strong>{space.name || tr('Untitled Space')}</strong>
+          <small>{space.code || tr('No code')}</small>
         </div>
       </div>
 
-      <nav className="settings-nav" aria-label="Space settings sections">
+      <nav className="settings-nav" aria-label={tr('Space settings sections')}>
         {SETTINGS_ITEMS.map((item) => (
           <button
             type="button"
@@ -120,10 +121,10 @@ function SettingsSidebar({ space, activeTab, onTabChange, onBack }) {
             className={`settings-nav-item ${activeTab === item.label ? 'active' : ''}`}
             onClick={() => onTabChange(item.label)}
             aria-current={activeTab === item.label ? 'page' : undefined}
-            title={item.label}
+            title={tr(item.label)}
           >
             <Icon name={item.icon} size={16} />
-            <span>{item.label}</span>
+            <span>{tr(item.label)}</span>
           </button>
         ))}
       </nav>
@@ -149,12 +150,12 @@ function SummarySettings({ space, onSave }) {
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setErrors((current) => ({ ...current, icon: 'Please select an image file.' }));
+      setErrors((current) => ({ ...current, icon: tr('Please select an image file.') }));
       event.target.value = '';
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setErrors((current) => ({ ...current, icon: 'Image size must not exceed 2 MB.' }));
+      setErrors((current) => ({ ...current, icon: tr('Image size must not exceed 2 MB.') }));
       event.target.value = '';
       return;
     }
@@ -163,7 +164,7 @@ function SummarySettings({ space, onSave }) {
       setSpaceIcon(String(reader.result || ''));
       setErrors((current) => ({ ...current, icon: '' }));
     };
-    reader.onerror = () => setErrors((current) => ({ ...current, icon: 'Could not read this image.' }));
+    reader.onerror = () => setErrors((current) => ({ ...current, icon: tr('Could not read this image.') }));
     reader.readAsDataURL(file);
   }
 
@@ -172,15 +173,15 @@ function SummarySettings({ space, onSave }) {
     const nextErrors = {};
     const normalizedPrefix = taskKeyPrefix.trim().toUpperCase();
 
-    if (!name.trim()) nextErrors.name = 'Name is required.';
-    if (!startDate.trim()) nextErrors.startDate = 'Start Date is required.';
-    else if (!parseDate(startDate)) nextErrors.startDate = 'Enter a valid date in dd-mm-yyyy format.';
-    if (dueDate.trim() && !parseDate(dueDate)) nextErrors.dueDate = 'Enter a valid date in dd-mm-yyyy format.';
+    if (!name.trim()) nextErrors.name = tr('Name is required.');
+    if (!startDate.trim()) nextErrors.startDate = tr('Start Date is required.');
+    else if (!parseDate(startDate)) nextErrors.startDate = tr('Enter a valid date in dd-mm-yyyy format.');
+    if (dueDate.trim() && !parseDate(dueDate)) nextErrors.dueDate = tr('Enter a valid date in dd-mm-yyyy format.');
     if (normalizedPrefix && !/^[A-Z][A-Z0-9]{1,9}$/.test(normalizedPrefix)) {
-      nextErrors.taskKeyPrefix = 'Use 2–10 uppercase letters or digits, starting with a letter.';
+      nextErrors.taskKeyPrefix = tr('Use 2–10 uppercase letters or digits, starting with a letter.');
     }
     if (parseDate(startDate) && parseDate(dueDate) && parseDate(dueDate) < parseDate(startDate)) {
-      nextErrors.dueDate = 'Due Date cannot be earlier than Start Date.';
+      nextErrors.dueDate = tr('Due Date cannot be earlier than Start Date.');
     }
 
     setErrors(nextErrors);
@@ -197,36 +198,34 @@ function SummarySettings({ space, onSave }) {
       endDate: dueDate || null,
       icon: spaceIcon || null
     });
-    setSaveMessage('Space settings saved in this session.');
+    setSaveMessage(tr('Space settings saved in this session.'));
   }
 
   return (
     <form className="settings-summary-form" onSubmit={handleSubmit} noValidate>
       <div className="settings-content-heading">
-        <h1>Summary</h1>
-        <p>Required fields are marked with an asterisk <span className="settings-required">*</span></p>
+        <h1>{tr('Summary')}</h1>
+        <p>{tr('Required fields are marked with an asterisk')}{' '}<span className="settings-required">*</span></p>
       </div>
 
       <div className="settings-form-card">
         <div className="settings-space-avatar-area">
           <div className="settings-space-avatar-preview">
-            {spaceIcon ? <img src={spaceIcon} alt="Space icon" /> : <span>{projectInitial}</span>}
+            {spaceIcon ? <img src={spaceIcon} alt={tr('Space icon')} /> : <span>{projectInitial}</span>}
           </div>
-          <button type="button" className="settings-change-icon" onClick={() => fileInputRef.current?.click()}>
-            Change icon
-          </button>
+          <button type="button" className="settings-change-icon" onClick={() => fileInputRef.current?.click()}>{tr('Change icon')}</button>
           <input ref={fileInputRef} className="settings-hidden-file" type="file" accept="image/*" onChange={handleIconFile} />
           {errors.icon && <span className="settings-field-error">{errors.icon}</span>}
         </div>
 
         <div className="settings-form-grid">
           <div className="settings-form-field">
-            <label className="settings-field-label" htmlFor="settings-code">Code <span className="settings-required">*</span></label>
+            <label className="settings-field-label" htmlFor="settings-code">{tr('Code')}{' '}<span className="settings-required">*</span></label>
             <input id="settings-code" className="settings-text-input is-readonly" value={space.code || ''} readOnly disabled />
           </div>
 
           <div className="settings-form-field">
-            <label className="settings-field-label" htmlFor="settings-prefix">Task key prefix</label>
+            <label className="settings-field-label" htmlFor="settings-prefix">{tr('Task key prefix')}</label>
             <input
               id="settings-prefix"
               className={`settings-text-input ${errors.taskKeyPrefix ? 'has-error' : ''}`}
@@ -237,12 +236,12 @@ function SummarySettings({ space, onSave }) {
                 setErrors((current) => ({ ...current, taskKeyPrefix: '' }));
               }}
             />
-            <span className="settings-field-hint">2–10 uppercase letters or digits, starting with a letter. Changing it does not rename keys already issued.</span>
+            <span className="settings-field-hint">{tr('2–10 uppercase letters or digits, starting with a letter. Changing it does not rename keys already issued.')}</span>
             {errors.taskKeyPrefix && <span className="settings-field-error">{errors.taskKeyPrefix}</span>}
           </div>
 
           <div className="settings-form-field settings-full-width">
-            <label className="settings-field-label" htmlFor="settings-name">Name <span className="settings-required">*</span></label>
+            <label className="settings-field-label" htmlFor="settings-name">{tr('Name')}{' '}<span className="settings-required">*</span></label>
             <input
               id="settings-name"
               className={`settings-text-input ${errors.name ? 'has-error' : ''}`}
@@ -254,35 +253,35 @@ function SummarySettings({ space, onSave }) {
           </div>
 
           <div className="settings-form-field settings-full-width">
-            <label className="settings-field-label" htmlFor="settings-manager">Project Manager</label>
+            <label className="settings-field-label" htmlFor="settings-manager">{tr('Project Manager')}</label>
             <select id="settings-manager" className="settings-select-input" value={projectManager} onChange={(event) => setProjectManager(event.target.value)}>
-              <option value="">Select Project Manager</option>
+              <option value="">{tr('Select Project Manager')}</option>
               {projectManager && <option value={projectManager}>{projectManager}</option>}
-              <option value="__none__" disabled>No users available yet</option>
+              <option value="__none__" disabled>{tr('No users available yet')}</option>
             </select>
-            <span className="settings-field-hint">User options will be available when user management is connected.</span>
+            <span className="settings-field-hint">{tr('User options will be available when user management is connected.')}</span>
           </div>
 
           <div className="settings-form-field settings-full-width">
-            <label className="settings-field-label" htmlFor="settings-description">Description</label>
+            <label className="settings-field-label" htmlFor="settings-description">{tr('Description')}</label>
             <textarea
               id="settings-description"
               className="settings-textarea"
               rows={4}
-              placeholder="Enter value for Description"
+              placeholder={tr('Enter value for Description')}
               value={description}
               maxLength={1000}
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
 
-          <SettingsDateField id="settings-start-date" label="Start Date" value={startDate} onChange={(value) => { setStartDate(value); setErrors((current) => ({ ...current, startDate: '', dueDate: '' })); }} required error={errors.startDate} />
-          <SettingsDateField id="settings-due-date" label="Due Date" value={dueDate} onChange={(value) => { setDueDate(value); setErrors((current) => ({ ...current, dueDate: '' })); }} error={errors.dueDate} />
+          <SettingsDateField id="settings-start-date" label={tr('Start Date')} value={startDate} onChange={(value) => { setStartDate(value); setErrors((current) => ({ ...current, startDate: '', dueDate: '' })); }} required error={errors.startDate} />
+          <SettingsDateField id="settings-due-date" label={tr('Due Date')} value={dueDate} onChange={(value) => { setDueDate(value); setErrors((current) => ({ ...current, dueDate: '' })); }} error={errors.dueDate} />
         </div>
 
         <div className="settings-form-footer">
           {saveMessage && <span className="settings-save-message" role="status">{saveMessage}</span>}
-          <button type="submit" className="settings-save-button">Save</button>
+          <button type="submit" className="settings-save-button">{tr('Save')}</button>
         </div>
       </div>
     </form>
@@ -308,19 +307,19 @@ function FeaturesSettings({ space = {}, onSetFeatures = async () => '' }) {
     });
     setToast(message
       ? { type: 'error', message }
-      : { type: 'success', message: enabled ? `${feature.key} is shown in this project.` : `${feature.key} is hidden from this project.` });
+      : { type: 'success', message: enabled ? tr('$0 is shown in this project.', feature.key) : tr('$0 is hidden from this project.', feature.key) });
   }
 
   return (
     <section className="settings-secondary-content">
       <div className="settings-content-heading">
-        <h1>Features</h1>
-        <p>Choose which features appear in this project&apos;s tab bar. Unticked features are hidden for everyone in the project.</p>
+        <h1>{tr('Features')}</h1>
+        <p>{tr('Choose which features appear in this project\'s tab bar. Unticked features are hidden for everyone in the project.')}</p>
       </div>
       <div className="settings-section-card">
         <div className="settings-section-card-header">
-          <strong>Project features</strong>
-          <span>{visibleCount} of {PROJECT_FEATURES.length} shown</span>
+          <strong>{tr('Project features')}</strong>
+          <span>{tr('$0 of $1 shown', visibleCount, PROJECT_FEATURES.length)}</span>
         </div>
         <ul className="settings-feature-list">
           {PROJECT_FEATURES.map((feature) => {
@@ -333,11 +332,11 @@ function FeaturesSettings({ space = {}, onSetFeatures = async () => '' }) {
                   <span className={`settings-feature-icon tone-${feature.tone}`} aria-hidden="true"><Icon name={feature.icon} size={18} /></span>
                   <span className="settings-feature-text">
                     <strong>{feature.key}</strong>
-                    <span>{feature.description}</span>
+                    <span>{tr(feature.description)}</span>
                   </span>
                 </label>
                 <span className={`settings-feature-state ${feature.locked ? 'is-locked' : checked ? 'is-on' : 'is-off'}`}>
-                  {feature.locked ? <><Icon name="lock" size={11} /> Always on</> : checked ? 'Visible' : 'Hidden'}
+                  {feature.locked ? <><Icon name="lock" size={11} />{' '}{tr('Always on')}</> : checked ? tr('Visible') : tr('Hidden')}
                 </span>
                 <input
                   id={id}
@@ -346,8 +345,8 @@ function FeaturesSettings({ space = {}, onSetFeatures = async () => '' }) {
                   checked={checked}
                   disabled={disabled}
                   onChange={(event) => toggle(feature, event.target.checked)}
-                  aria-label={`Show ${feature.key} in this project`}
-                  title={feature.locked ? 'Summary is the project home and is always shown.' : !canEdit ? 'You need the Project Setting permission to change features.' : checked ? `Hide ${feature.key}` : `Show ${feature.key}`}
+                  aria-label={tr('Show $0 in this project', feature.key)}
+                  title={feature.locked ? tr('Summary is the project home and is always shown.') : !canEdit ? tr('You need the Project Setting permission to change features.') : checked ? tr('Hide $0', feature.key) : tr('Show $0', feature.key)}
                 />
               </li>
             );
@@ -356,7 +355,7 @@ function FeaturesSettings({ space = {}, onSetFeatures = async () => '' }) {
         <p className="settings-note">
           {canEdit
             ? 'Hidden features disappear from the project tab bar; their data is kept and comes back when you tick them again.'
-            : 'Only members with the Project Setting permission can show or hide features.'}
+            : tr('Only members with the Project Setting permission can show or hide features.')}
         </p>
       </div>
       <Toast toast={toast} onClose={() => setToast(null)} />

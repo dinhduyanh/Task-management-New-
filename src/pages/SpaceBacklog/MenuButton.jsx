@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../../components/common/Icon';
+import { tr } from '../../i18n';
 
 /**
  * Icon button with a dropdown menu. `items`: [{ label, onSelect, danger?, disabled?, title? }
@@ -26,8 +27,8 @@ export default function MenuButton({ label, icon = 'more', items, className = ''
       <button
         type="button"
         className={`bl-icon-button ${className}`}
-        aria-label={label}
-        title={label}
+        aria-label={tr(label)}
+        title={tr(label)}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -37,7 +38,7 @@ export default function MenuButton({ label, icon = 'more', items, className = ''
       {open && (
         <div className={`bl-menu align-${align}`} role="menu">
           {items.filter(Boolean).map((item, index) => item.heading
-            ? <div key={`h-${index}`} className="bl-menu-heading">{item.heading}</div>
+            ? <div key={`h-${index}`} className="bl-menu-heading">{tr(item.heading)}</div>
             : (
               <button
                 key={`${item.label}-${index}`}
@@ -48,7 +49,7 @@ export default function MenuButton({ label, icon = 'more', items, className = ''
                 title={item.title}
                 onClick={() => { setOpen(false); item.onSelect(); }}
               >
-                {item.label}
+                {tr(item.label)}
               </button>
             ))}
         </div>

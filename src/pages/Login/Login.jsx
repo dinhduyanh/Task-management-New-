@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '../../components/common/Icon';
 import { GOOGLE_ERROR_MESSAGES, authService } from '../../services/authService';
 import './Login.css';
+import { tr } from '../../i18n';
 
 const PASSWORD_CHECKS = [
   ['6+ characters', (value) => value.length >= 6],
@@ -76,7 +77,7 @@ export default function Login({ onLogin, notice = '' }) {
   async function handleSignIn(event) {
     event.preventDefault();
     setError('');
-    if (!username.trim() || !password) return setError('Vui lòng nhập Username/Email và Password.');
+    if (!username.trim() || !password) return setError(tr('Vui lòng nhập Username/Email và Password.'));
     setBusy('password');
     try {
       const user = await authService.login(username.trim(), password);
@@ -87,9 +88,9 @@ export default function Login({ onLogin, notice = '' }) {
   async function handleSignUp(event) {
     event.preventDefault();
     setError('');
-    if (!fullName.trim() || !email.trim() || !password) return setError('Please fill in your name, email and password.');
-    if (!PASSWORD_CHECKS.every(([, test]) => test(password))) return setError('Your password does not meet all the requirements below.');
-    if (password !== confirm) return setError('The two passwords do not match.');
+    if (!fullName.trim() || !email.trim() || !password) return setError(tr('Please fill in your name, email and password.'));
+    if (!PASSWORD_CHECKS.every(([, test]) => test(password))) return setError(tr('Your password does not meet all the requirements below.'));
+    if (password !== confirm) return setError(tr('The two passwords do not match.'));
     setBusy('password');
     try {
       const user = await authService.register({ fullName, email, password });
@@ -114,13 +115,13 @@ export default function Login({ onLogin, notice = '' }) {
       <input
         type={showPassword ? 'text' : 'password'}
         name="password"
-        aria-label="Password"
+        aria-label={tr('Password')}
         autoComplete={signingUp ? 'new-password' : 'current-password'}
-        placeholder="Password"
+        placeholder={tr('Password')}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
-      <button type="button" className="password-toggle" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}>
+      <button type="button" className="password-toggle" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? tr('Ẩn mật khẩu') : tr('Hiển thị mật khẩu')}>
         <Icon name={showPassword ? 'eyeOff' : 'eye'} size={17} />
       </button>
     </div>
@@ -129,55 +130,54 @@ export default function Login({ onLogin, notice = '' }) {
   return (
     <main className="login-page">
       <section className="login-card" aria-labelledby="login-title">
-        <div className="login-logo" id="login-title">TASK<span>FLOW</span></div>
+        <div className="login-logo" id="login-title">{tr('TASK')}<span>{tr('FLOW')}</span></div>
         <div className="login-heading">
-          <h1>{signingUp ? 'Create your account' : 'Sign in to continue'}</h1>
-          <p>{signingUp ? 'Start planning and tracking work with your team.' : 'Welcome back! Choose how you want to sign in.'}</p>
+          <h1>{signingUp ? tr('Create your account') : tr('Sign in to continue')}</h1>
+          <p>{signingUp ? tr('Start planning and tracking work with your team.') : tr('Welcome back! Choose how you want to sign in.')}</p>
         </div>
 
         {busy === 'google' && googleResult.success ? (
           <div className="login-google-progress" role="status">
-            <span className="login-spinner" aria-hidden="true" /> Signing you in with Google…
-          </div>
+            <span className="login-spinner" aria-hidden="true" />{' '}{tr('Signing you in with Google…')}</div>
         ) : (
           <>
             {signingUp ? (
               <form className="login-form" onSubmit={handleSignUp} onChange={() => error && setError('')} noValidate>
                 <div className="login-input-group">
                   <span className="login-input-icon"><Icon name="user" size={16} /></span>
-                  <input type="text" name="fullName" aria-label="Full name" autoComplete="name" placeholder="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                  <input type="text" name="fullName" aria-label={tr('Full name')} autoComplete="name" placeholder={tr('Full name')} value={fullName} onChange={(e) => setFullName(e.target.value)} />
                 </div>
                 <div className="login-input-group">
                   <span className="login-input-icon"><Icon name="mail" size={16} /></span>
-                  <input type="email" name="email" aria-label="Email" autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input type="email" name="email" aria-label={tr('Email')} autoComplete="email" placeholder={tr('Email')} value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 {passwordField}
                 <div className="login-input-group">
                   <span className="login-input-icon"><Icon name="lock" size={16} /></span>
-                  <input type={showPassword ? 'text' : 'password'} name="confirmPassword" aria-label="Confirm password" autoComplete="new-password" placeholder="Confirm password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                  <input type={showPassword ? 'text' : 'password'} name="confirmPassword" aria-label={tr('Confirm password')} autoComplete="new-password" placeholder={tr('Confirm password')} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
                 </div>
-                <ul className="login-password-rules" aria-label="Password requirements">
+                <ul className="login-password-rules" aria-label={tr('Password requirements')}>
                   {PASSWORD_CHECKS.map(([label, test]) => (
-                    <li key={label} className={test(password) ? 'is-met' : ''}><Icon name={test(password) ? 'check' : 'close'} size={11} /> {label}</li>
+                    <li key={label} className={test(password) ? 'is-met' : ''}><Icon name={test(password) ? 'check' : 'close'} size={11} /> {tr(label)}</li>
                   ))}
                 </ul>
                 {error && <p className="login-feedback login-error" role="alert">{error}</p>}
-                <button className="login-submit" type="submit" disabled={Boolean(busy)}>{busy === 'password' ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'}</button>
+                <button className="login-submit" type="submit" disabled={Boolean(busy)}>{busy === 'password' ? tr('CREATING ACCOUNT...') : tr('CREATE ACCOUNT')}</button>
               </form>
             ) : (
               <form className="login-form" onSubmit={handleSignIn} onChange={() => error && setError('')}>
                 <div className="login-input-group">
                   <span className="login-input-icon"><Icon name="mail" size={16} /></span>
-                  <input type="text" name="username" aria-label="Username or Email" autoComplete="username" placeholder="Username / Email" value={username} onChange={(e) => setUsername(e.target.value)} />
+                  <input type="text" name="username" aria-label={tr('Username or Email')} autoComplete="username" placeholder={tr('Username / Email')} value={username} onChange={(e) => setUsername(e.target.value)} />
                 </div>
                 {passwordField}
                 {notice && !error && <p className="login-feedback login-info" role="status">{notice}</p>}
                 {error && <p className="login-feedback login-error" role="alert">{error}</p>}
-                <button className="login-submit" type="submit" disabled={Boolean(busy)}>{busy === 'password' ? 'SIGNING IN...' : 'SIGN IN WITH EMAIL'}</button>
+                <button className="login-submit" type="submit" disabled={Boolean(busy)}>{busy === 'password' ? tr('SIGNING IN...') : tr('SIGN IN WITH EMAIL')}</button>
               </form>
             )}
 
-            <div className="login-divider" role="separator"><span>Or continue with</span></div>
+            <div className="login-divider" role="separator"><span>{tr('Or continue with')}</span></div>
 
             <a
               className={`login-google ${busy === 'google' ? 'is-busy' : ''}`}
@@ -186,18 +186,18 @@ export default function Login({ onLogin, notice = '' }) {
               aria-disabled={busy === 'google' || undefined}
             >
               {busy === 'google' ? <span className="login-spinner" aria-hidden="true" /> : <GoogleLogo />}
-              <span>{busy === 'google' ? 'Redirecting to Google…' : signingUp ? 'Sign up with Google' : 'Continue with Google'}</span>
+              <span>{busy === 'google' ? tr('Redirecting to Google…') : signingUp ? tr('Sign up with Google') : tr('Continue with Google')}</span>
             </a>
 
             {(providers.signup || signingUp) && (
               <p className="login-switch">
-                {signingUp ? 'Already have an account?' : "Don't have an account?"}{' '}
-                <button type="button" onClick={() => switchMode(signingUp ? 'signin' : 'signup')}>{signingUp ? 'Sign in' : 'Sign up'}</button>
+                {signingUp ? tr('Already have an account?') : tr('Don\'t have an account?')}{' '}
+                <button type="button" onClick={() => switchMode(signingUp ? 'signin' : 'signup')}>{signingUp ? tr('Sign in') : tr('Sign up')}</button>
               </p>
             )}
           </>
         )}
-        <p className="login-demo-note">By continuing you agree to use TASKFLOW responsibly. Google sign-in only shares your name, email and profile photo.</p>
+        <p className="login-demo-note">{tr('By continuing you agree to use TASKFLOW responsibly. Google sign-in only shares your name, email and profile photo.')}</p>
       </section>
     </main>
   );

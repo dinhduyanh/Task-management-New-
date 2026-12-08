@@ -4,6 +4,7 @@
 // and their work items are not shown on the board.
 import { STATUSES, statusTone } from '../SpacesList/issueHelpers';
 import { getIssueStatus, validateIssueTransition } from '../SpacesList/workflows';
+import { tr } from '../../i18n';
 
 export const DEFAULT_BOARD_COLUMNS = [
   { id: 'col-todo', name: 'To do', statuses: ['To Do'] },
@@ -74,9 +75,9 @@ export function countIssuesByStatus(issues) {
 
 /** Returns an error message, or '' when the columns can be saved. */
 export function validateBoardColumns(columns) {
-  if (!columns.length) return 'The board needs at least one column.';
+  if (!columns.length) return tr('The board needs at least one column.');
   const names = columns.map((column) => column.name.trim());
-  if (names.some((name) => !name)) return 'Every column needs a name.';
+  if (names.some((name) => !name)) return tr('Every column needs a name.');
   const duplicate = names.find((name, index) => names.findIndex((other) => sameText(other, name)) !== index);
   if (duplicate) return `Column names must be unique ("${duplicate}" is used twice).`;
   return '';

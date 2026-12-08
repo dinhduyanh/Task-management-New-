@@ -5,6 +5,7 @@ import { CHART_TYPE_LABELS } from '../../components/widgets/chartTypes';
 import { api } from '../../services/api';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import SettingsModal from './SettingsModal';
+import { tr } from '../../i18n';
 
 // @me = the id of the user viewing the widget (filled in by the server).
 const MY_PROJECTS = "EXISTS (SELECT 1 FROM space_members m WHERE m.space_id = w.space_id AND m.user_id = @me)";
@@ -76,8 +77,8 @@ function WidgetFormModal({ widget = null, onClose, onSaved }) {
   }
 
   async function save() {
-    if (!name.trim()) return setError('Widget name is required.');
-    if (!sql.trim()) return setError('SQL query is required.');
+    if (!name.trim()) return setError(tr('Widget name is required.'));
+    if (!sql.trim()) return setError(tr('SQL query is required.'));
     setSaving(true);
     setError('');
     try {
@@ -105,70 +106,67 @@ function WidgetFormModal({ widget = null, onClose, onSaved }) {
   return (
     <SettingsModal
       wide
-      title={widget ? `Edit widget: ${widget.name}` : 'New SQL widget'}
+      title={widget ? tr('Edit widget: $0', widget.name) : tr('New SQL widget')}
       onClose={onClose}
       onSubmit={save}
       footer={<>
         {error && <span className="ss-form-error" role="alert">{error}</span>}
-        <button type="button" className="ss-button" onClick={onClose}>Cancel</button>
-        <button type="submit" className="ss-button is-primary" disabled={saving}>{saving ? 'Saving…' : widget ? 'Save widget' : 'Create widget'}</button>
+        <button type="button" className="ss-button" onClick={onClose}>{tr('Cancel')}</button>
+        <button type="submit" className="ss-button is-primary" disabled={saving}>{saving ? tr('Saving…') : widget ? tr('Save widget') : tr('Create widget')}</button>
       </>}
     >
       <div className="ss-form-grid">
         <label className="ss-field">
-          <span>Widget name <b>*</b></span>
+          <span>{tr('Widget name')}{' '}<b>*</b></span>
           <input value={name} maxLength={80} autoFocus onChange={(event) => setName(event.target.value)} />
         </label>
         <label className="ss-field">
-          <span>Display type</span>
+          <span>{tr('Display type')}</span>
           <select value={chartType} onChange={(event) => setChartType(event.target.value)}>
-            {Object.entries(CHART_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {Object.entries(CHART_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
           </select>
         </label>
         <label className="ss-field ss-span-2">
-          <span>Description</span>
-          <input value={description} maxLength={300} onChange={(event) => setDescription(event.target.value)} placeholder="Shown under the widget title" />
+          <span>{tr('Description')}</span>
+          <input value={description} maxLength={300} onChange={(event) => setDescription(event.target.value)} placeholder={tr('Shown under the widget title')} />
         </label>
         <label className="ss-field">
-          <span>Visible to</span>
+          <span>{tr('Visible to')}</span>
           <select value={visibility} onChange={(event) => setVisibility(event.target.value)}>
-            <option value="admins">Admins only</option>
-            <option value="everyone">Everyone</option>
+            <option value="admins">{tr('Admins only')}</option>
+            <option value="everyone">{tr('Everyone')}</option>
           </select>
         </label>
         <label className="ss-check">
           <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
-          <span><strong>Show on Dashboard</strong><small>Inactive widgets are kept but hidden.</small></span>
+          <span><strong>{tr('Show on Dashboard')}</strong><small>{tr('Inactive widgets are kept but hidden.')}</small></span>
         </label>
         {visibility === 'everyone' && (
           <p className="ss-warning ss-span-2"><Icon name="info" size={15} /> {/@me\b/.test(sql)
-            ? 'This query uses @me, so each viewer sees their own rows.'
-            : 'Query results are not limited to each viewer’s projects: everyone will see whatever this query returns.'}</p>
+            ? tr('This query uses @me, so each viewer sees their own rows.')
+            : tr('Query results are not limited to each viewer’s projects: everyone will see whatever this query returns.')}</p>
         )}
         <div className="ss-field ss-span-2">
-          <span className="ss-sql-label">
-            SQL query <b>*</b>
-            <span className="ss-examples">
-              Examples:
-              {EXAMPLES.map((example) => <button key={example.label} type="button" onClick={() => applyExample(example)}>{example.label}</button>)}
+          <span className="ss-sql-label">{tr('SQL query')}{' '}<b>*</b>
+            <span className="ss-examples">{tr('Examples:')}{EXAMPLES.map((example) => <button key={example.label} type="button" onClick={() => applyExample(example)}>{tr(example.label)}</button>)}
             </span>
           </span>
-          <textarea className="ss-sql" rows={7} spellCheck={false} value={sql} onChange={(event) => { setSql(event.target.value); setPreview(null); }} aria-label="SQL query" placeholder="SELECT status, COUNT(*) AS total FROM work_items GROUP BY status" />
-          <small className="ss-hint">One read-only SELECT (or WITH … SELECT). The first column is the label; numeric columns become chart series. Up to 500 rows. Sign-in data (sessions, password hashes) cannot be queried. Use <code>@me</code> for the id of the person viewing the widget (e.g. <code>WHERE assignee_id = @me</code>).</small>
+          <textarea className="ss-sql" rows={7} spellCheck={false} value={sql} onChange={(event) => { setSql(event.target.value); setPreview(null); }} aria-label={tr('SQL query')} placeholder={tr('SELECT status, COUNT(*) AS total FROM work_items GROUP BY status')} />
+          <small className="ss-hint">{tr('One read-only SELECT (or WITH … SELECT). The first column is the label; numeric columns become chart series. Up to 500 rows. Sign-in data (sessions, password hashes) cannot be queried. Use')}{' '}<code>@me</code>{' '}{tr('for the id of the person viewing the widget (e.g.')}{' '}<code>WHERE assignee_id = @me</code>).</small>
         </div>
         <div className="ss-span-2 ss-preview">
           <div className="ss-preview-head">
-            <strong>Preview</strong>
-            <button type="button" className="ss-button" onClick={runQuery} disabled={running || !sql.trim()}><Icon name="refresh" size={14} /> {running ? 'Running…' : 'Run query'}</button>
+            <strong>{tr('Preview')}</strong>
+            <button type="button" className="ss-button" onClick={runQuery} disabled={running || !sql.trim()}><Icon name="refresh" size={14} /> {running ? tr('Running…') : tr('Run query')}</button>
           </div>
           {preview?.error && <p className="ss-form-error" role="alert">{preview.error}</p>}
           {preview?.result && (
             <>
-              <small className="ss-hint">{preview.result.rows.length} row{preview.result.rows.length === 1 ? '' : 's'}{preview.result.truncated ? ' (first 500 shown)' : ''}</small>
+              <small className="ss-hint">{tr('$0 row$1$2', preview.result.rows.length, preview.result.rows.length === 1 ? '' : 's', preview.result.truncated ? tr(' (first 500 shown)') : '')}</small>
               <WidgetView chartType={chartType} result={preview.result} height={220} />
             </>
           )}
-          {!preview && <small className="ss-hint">Run the query to preview the widget.</small>}
+          {!preview && <small className="ss-hint">{tr('Run the query to preview the widget.')}</small>}
         </div>
       </div>
     </SettingsModal>
@@ -203,19 +201,19 @@ export default function WidgetsPanel({ onToast, onOpenDashboard }) {
     <>
       <div className="ss-panel-head">
         <div>
-          <h2>Widgets</h2>
-          <p>SQL widgets shown on the Dashboard. Queries run on a read-only connection.</p>
+          <h2>{tr('Widgets')}</h2>
+          <p>{tr('SQL widgets shown on the Dashboard. Queries run on a read-only connection.')}</p>
         </div>
         <div className="ss-head-actions">
-          <button type="button" className="ss-button" onClick={onOpenDashboard}><Icon name="dashboard" size={15} /> Open Dashboard</button>
-          <button type="button" className="ss-button is-primary" onClick={() => setForm({ widget: null })}><Icon name="plus" size={15} /> New widget</button>
+          <button type="button" className="ss-button" onClick={onOpenDashboard}><Icon name="dashboard" size={15} />{' '}{tr('Open Dashboard')}</button>
+          <button type="button" className="ss-button is-primary" onClick={() => setForm({ widget: null })}><Icon name="plus" size={15} />{' '}{tr('New widget')}</button>
         </div>
       </div>
 
       <div className="ss-card">
         <div className="ss-scroll">
           <table className="ss-table">
-            <thead><tr><th>Widget</th><th>Display</th><th>Visible to</th><th>Dashboard</th><th>Updated</th><th className="ss-actions"><span className="ss-visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th>{tr('Widget')}</th><th>{tr('Display')}</th><th>{tr('Visible to')}</th><th>{tr('Dashboard')}</th><th>{tr('Updated')}</th><th className="ss-actions"><span className="ss-visually-hidden">{tr('Actions')}</span></th></tr></thead>
             <tbody>
               {(widgets || []).map((widget) => (
                 <tr key={widget.id}>
@@ -226,29 +224,29 @@ export default function WidgetsPanel({ onToast, onOpenDashboard }) {
                     </button>
                   </td>
                   <td className="ss-nowrap">{CHART_TYPE_LABELS[widget.chartType]}</td>
-                  <td><span className={`ss-pill ${widget.visibility === 'everyone' ? 'is-everyone' : ''}`}>{widget.visibility === 'everyone' ? 'Everyone' : 'Admins only'}</span></td>
+                  <td><span className={`ss-pill ${widget.visibility === 'everyone' ? 'is-everyone' : ''}`}>{widget.visibility === 'everyone' ? tr('Everyone') : tr('Admins only')}</span></td>
                   <td>
-                    <label className="ss-switch" title={widget.isActive ? 'Shown on the Dashboard' : 'Hidden'}>
-                      <input type="checkbox" checked={widget.isActive} onChange={() => toggleActive(widget)} aria-label={`Show ${widget.name} on the Dashboard`} />
+                    <label className="ss-switch" title={widget.isActive ? tr('Shown on the Dashboard') : tr('Hidden')}>
+                      <input type="checkbox" checked={widget.isActive} onChange={() => toggleActive(widget)} aria-label={tr('Show $0 on the Dashboard', widget.name)} />
                       <span aria-hidden="true" />
                     </label>
                   </td>
                   <td className="ss-date">{new Date(widget.updatedAt).toLocaleDateString()}</td>
                   <td className="ss-actions">
-                    <button type="button" className="ss-icon-button" onClick={() => setForm({ widget })} aria-label={`Edit ${widget.name}`} title="Edit"><Icon name="edit" size={15} /></button>
+                    <button type="button" className="ss-icon-button" onClick={() => setForm({ widget })} aria-label={tr('Edit $0', widget.name)} title={tr('Edit')}><Icon name="edit" size={15} /></button>
                     <button
                       type="button"
                       className="ss-icon-button is-danger"
-                      aria-label={`Delete ${widget.name}`}
-                      title="Delete"
+                      aria-label={tr('Delete $0', widget.name)}
+                      title={tr('Delete')}
                       onClick={() => setConfirm({
                         title: `Delete ${widget.name}?`,
-                        message: 'The widget is removed from the Dashboard for everyone.',
+                        message: tr('The widget is removed from the Dashboard for everyone.'),
                         onConfirm: async () => {
                           try {
                             await api.admin.deleteWidget(widget.id);
                             setWidgets((current) => current.filter((item) => item.id !== widget.id));
-                            onToast({ type: 'success', message: `${widget.name} deleted.` });
+                            onToast({ type: 'success', message: tr('$0 deleted.', widget.name) });
                           } catch (deleteError) {
                             onToast({ type: 'error', message: deleteError.message });
                           }
@@ -260,8 +258,8 @@ export default function WidgetsPanel({ onToast, onOpenDashboard }) {
                   </td>
                 </tr>
               ))}
-              {widgets !== null && !widgets.length && <tr><td colSpan={6} className="ss-empty">No widgets yet. Create one to show data on the Dashboard.</td></tr>}
-              {widgets === null && <tr><td colSpan={6} className="ss-empty">{error ? <>{error} <button type="button" className="ss-link" onClick={() => setReloadKey((value) => value + 1)}>Retry</button></> : 'Loading widgets…'}</td></tr>}
+              {widgets !== null && !widgets.length && <tr><td colSpan={6} className="ss-empty">{tr('No widgets yet. Create one to show data on the Dashboard.')}</td></tr>}
+              {widgets === null && <tr><td colSpan={6} className="ss-empty">{error ? <>{error} <button type="button" className="ss-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></> : tr('Loading widgets…')}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -273,7 +271,7 @@ export default function WidgetsPanel({ onToast, onOpenDashboard }) {
           onClose={() => setForm(null)}
           onSaved={(saved, editing) => {
             setWidgets((current) => (editing ? current.map((item) => (item.id === saved.id ? saved : item)) : [...current, saved]));
-            onToast({ type: 'success', message: `${saved.name} ${editing ? 'saved' : 'created'}.` });
+            onToast({ type: 'success', message: editing ? tr('"$0" saved.', saved.name) : tr('$0 created.', saved.name) });
           }}
         />
       )}

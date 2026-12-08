@@ -7,6 +7,7 @@ import { useAppShell } from '../../context/appShellContext';
 import { api } from '../../services/api';
 import WidgetCard from './WidgetCard';
 import './Dashboards.css';
+import { tr } from '../../i18n';
 
 /** One dashboard: its widgets on a 3-column grid. Opening it records the visit. */
 export default function DashboardView({
@@ -65,44 +66,43 @@ export default function DashboardView({
     return shell(
       <div className="dbx-state" role="alert">
         <Icon name="dashboard" size={30} />
-        <strong>{error === 'not-found' ? 'Dashboard not found' : 'The dashboard could not be loaded'}</strong>
-        <span>{error === 'not-found' ? 'It was deleted, made private or deactivated by its owner.' : error}</span>
-        <button type="button" className="dbx-button" onClick={() => onNavigate('dashboards')}>All dashboards</button>
+        <strong>{error === 'not-found' ? tr('Dashboard not found') : tr('The dashboard could not be loaded')}</strong>
+        <span>{error === 'not-found' ? tr('It was deleted, made private or deactivated by its owner.') : error}</span>
+        <button type="button" className="dbx-button" onClick={() => onNavigate('dashboards')}>{tr('All dashboards')}</button>
       </div>
     );
   }
-  if (!dashboard) return shell(<div className="dbx-state">Loading dashboard…</div>);
+  if (!dashboard) return shell(<div className="dbx-state">{tr('Loading dashboard…')}</div>);
 
   return shell(
     <>
       <div className="dbx-heading">
         <div className="dbx-title">
-          <button type="button" className="dbx-icon-button" onClick={onBack} aria-label="Back" title="Back"><Icon name="arrowLeft" size={17} /></button>
+          <button type="button" className="dbx-icon-button" onClick={onBack} aria-label={tr('Back')} title={tr('Back')}><Icon name="arrowLeft" size={17} /></button>
           <h1>{dashboard.name}</h1>
           <button
             type="button"
             className={`dbx-star ${dashboard.starred ? 'is-starred' : ''}`}
             onClick={toggleStar}
             aria-pressed={dashboard.starred}
-            aria-label={dashboard.starred ? 'Unstar dashboard' : 'Star dashboard'}
-            title={dashboard.starred ? 'Remove from starred' : 'Star (pin to the sidebar)'}
+            aria-label={dashboard.starred ? tr('Unstar dashboard') : tr('Star dashboard')}
+            title={dashboard.starred ? tr('Remove from starred') : tr('Star (pin to the sidebar)')}
           >
             <Icon name={dashboard.starred ? 'starFilled' : 'star'} size={18} />
           </button>
           <span className="dbx-code-pill">{dashboard.code}</span>
-          <span className={`dbx-pill is-${dashboard.visibility}`}>{dashboard.visibility === 'public' ? 'Public' : 'Private'}</span>
-          {dashboard.status === 'inactive' && <span className="dbx-status is-inactive">Inactive</span>}
+          <span className={`dbx-pill is-${dashboard.visibility}`}>{dashboard.visibility === 'public' ? tr('Public') : tr('Private')}</span>
+          {dashboard.status === 'inactive' && <span className="dbx-status is-inactive">{tr('Inactive')}</span>}
         </div>
         <div className="dbx-head-actions">
-          <button type="button" className="dbx-button" onClick={() => setRefreshKey((value) => value + 1)}><Icon name="refresh" size={14} /> Refresh</button>
+          <button type="button" className="dbx-button" onClick={() => setRefreshKey((value) => value + 1)}><Icon name="refresh" size={14} />{' '}{tr('Refresh')}</button>
           {dashboard.canEdit && (
             <button type="button" className="dbx-button is-primary" onClick={() => onNavigate('dashboardBuilder', { id: dashboard.id })}>
-              <Icon name="edit" size={14} /> Edit in builder
-            </button>
+              <Icon name="edit" size={14} />{' '}{tr('Edit in builder')}</button>
           )}
         </div>
       </div>
-      {dashboard.description && <p className="dbx-description">{dashboard.description}</p>}
+      {dashboard.description && <p className="dbx-description">{tr(dashboard.description)}</p>}
 
       {dashboard.layout.length ? (
         <div className="db-grid dbx-grid">
@@ -113,9 +113,9 @@ export default function DashboardView({
       ) : (
         <div className="dbx-state">
           <Icon name="layout" size={30} />
-          <strong>This dashboard has no widgets yet</strong>
-          <span>{dashboard.canEdit ? 'Open the builder and drag widgets onto the dashboard.' : 'Its owner has not added widgets yet.'}</span>
-          {dashboard.canEdit && <button type="button" className="dbx-button is-primary" onClick={() => onNavigate('dashboardBuilder', { id: dashboard.id })}><Icon name="edit" size={14} /> Edit in builder</button>}
+          <strong>{tr('This dashboard has no widgets yet')}</strong>
+          <span>{dashboard.canEdit ? tr('Open the builder and drag widgets onto the dashboard.') : tr('Its owner has not added widgets yet.')}</span>
+          {dashboard.canEdit && <button type="button" className="dbx-button is-primary" onClick={() => onNavigate('dashboardBuilder', { id: dashboard.id })}><Icon name="edit" size={14} />{' '}{tr('Edit in builder')}</button>}
         </div>
       )}
     </>

@@ -15,6 +15,7 @@ import MenuButton from '../SpaceBacklog/MenuButton';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import FilePreviewModal from './FilePreviewModal';
 import './Documents.css';
+import { tr } from '../../i18n';
 
 const VIEW_KEY = 'taskflow.documents.view';
 const DATE_OPTIONS = [
@@ -62,7 +63,7 @@ function SortButton({ field, sort, onToggle, children }) {
     <button type="button" className={`dc-sort ${active ? 'is-active' : ''}`} onClick={() => onToggle(field)}>
       {children}
       <span aria-hidden="true">{active ? (sort.direction === 'asc' ? '↑' : '↓') : '↕'}</span>
-      <span className="dc-visually-hidden">{active ? `sorted ${sort.direction === 'asc' ? 'ascending' : 'descending'}` : 'sort'}</span>
+      <span className="dc-visually-hidden">{active ? tr('sorted $0', sort.direction === 'asc' ? 'ascending' : 'descending') : 'sort'}</span>
     </button>
   );
 }
@@ -82,7 +83,7 @@ function FileIcon({ file, size = 18 }) {
 
 function Owner({ file }) {
   const name = file.uploadedBy?.name;
-  if (!name) return <span className="dc-muted">Unknown</span>;
+  if (!name) return <span className="dc-muted">{tr('Unknown')}</span>;
   return <span className="dc-owner"><UserAvatar user={{ fullName: name }} size={22} /><span>{name}</span></span>;
 }
 
@@ -118,7 +119,7 @@ export default function Documents({
     let active = true;
     api.getAttachments()
       .then((rows) => { if (active) { setFiles(rows); setLoadError(''); } })
-      .catch((error) => { if (active) setLoadError(error.message || 'Unable to load files.'); });
+      .catch((error) => { if (active) setLoadError(error.message || tr('Unable to load files.')); });
     return () => { active = false; };
   }, [reloadKey]);
 
@@ -176,20 +177,20 @@ export default function Documents({
   function openWorkItem(file) {
     const task = tasks.find((item) => String(item.id) === String(file.workItem?.id));
     if (task) onOpenTask(task);
-    else setToast({ type: 'error', message: `${file.workItem?.key || 'The work item'} could not be opened.` });
+    else setToast({ type: 'error', message: tr('$0 could not be opened.', file.workItem?.key || 'The work item') });
   }
 
   function confirmDelete(file) {
     setConfirm({
       title: `Delete ${file.name}?`,
-      message: `The file will be removed from ${file.workItem?.key || 'its work item'} and from Documents. This cannot be undone.`,
+      message: tr('The file will be removed from $0 and from Documents. This cannot be undone.', file.workItem?.key || 'its work item'),
       onConfirm: async () => {
         try {
           const result = await api.deleteAttachment(file.id);
           replaceWorkItem(result.workItem);
           setFiles((current) => current.filter((item) => item.id !== file.id));
           if (previewId === file.id) setPreviewId(null);
-          setToast({ type: 'success', message: `${file.name} deleted.` });
+          setToast({ type: 'success', message: tr('$0 deleted.', file.name) });
         } catch (error) {
           setToast({ type: 'error', message: error.message });
         }
@@ -198,10 +199,10 @@ export default function Documents({
   }
 
   const menuItems = (file) => [
-    PREVIEWABLE_EXTENSIONS.has(file.extension) ? { label: 'Preview', onSelect: () => setPreviewId(file.id) } : null,
-    { label: 'Download', onSelect: () => { window.location.assign(api.attachmentUrl(file.id, 'download')); } },
-    { label: `Open ${file.workItem?.key || 'work item'}`, onSelect: () => openWorkItem(file) },
-    file.permissions?.delete ? { label: 'Delete', danger: true, onSelect: () => confirmDelete(file) } : null
+    PREVIEWABLE_EXTENSIONS.has(file.extension) ? { label: tr('Preview'), onSelect: () => setPreviewId(file.id) } : null,
+    { label: tr('Download'), onSelect: () => { window.location.assign(api.attachmentUrl(file.id, 'download')); } },
+    { label: tr('Open $0', file.workItem?.key || 'work item'), onSelect: () => openWorkItem(file) },
+    file.permissions?.delete ? { label: tr('Delete'), danger: true, onSelect: () => confirmDelete(file) } : null
   ];
 
 
@@ -218,79 +219,79 @@ export default function Documents({
       <main className="main-content dc-main">
         <div className="page-heading">
           <div>
-            <div className="breadcrumb">My Workspace <span>/</span> Documents</div>
-            <h1>Documents</h1>
-            <p className="dc-subtitle">Every file attached to work items across your projects.</p>
+            <div className="breadcrumb">{tr('My Workspace')}{' '}<span>/</span>{' '}{tr('Documents')}</div>
+            <h1>{tr('Documents')}</h1>
+            <p className="dc-subtitle">{tr('Every file attached to work items across your projects.')}</p>
           </div>
         </div>
 
-        <section className="dc-toolbar" aria-label="File filters">
+        <section className="dc-toolbar" aria-label={tr('File filters')}>
           <div className="slv-search">
             <Icon name="search" size={15} />
-            <input placeholder="Search" value={search} onChange={(event) => reset(setSearch)(event.target.value)} aria-label="Search files by name or work item" />
-            {search && <button type="button" onClick={() => reset(setSearch)('')} aria-label="Clear search">×</button>}
+            <input placeholder={tr('Search')} value={search} onChange={(event) => reset(setSearch)(event.target.value)} aria-label={tr('Search files by name or work item')} />
+            {search && <button type="button" onClick={() => reset(setSearch)('')} aria-label={tr('Clear search')}>×</button>}
           </div>
-          <MultiFilter label="File extension" options={Object.values(FILE_CATEGORIES).map((category) => category.label)} selected={categories} onChange={reset(setCategories)} />
+          <MultiFilter label={tr('File extension')} options={Object.values(FILE_CATEGORIES).map((category) => category.label)} selected={categories} onChange={reset(setCategories)} />
           <label className="dc-select-pill">
-            <span>Date Added</span>
-            <select value={dateRange} onChange={(event) => reset(setDateRange)(event.target.value)} aria-label="Date added">
-              {DATE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            <span>{tr('Date Added')}</span>
+            <select value={dateRange} onChange={(event) => reset(setDateRange)(event.target.value)} aria-label={tr('Date added')}>
+              {DATE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
             </select>
           </label>
           {dateRange === 'custom' && (
             <div className="slv-date-filter">
-              <DatePicker className="dp-compact" value={customRange.from} max={customRange.to || undefined} ariaLabel="Added from" placeholder="From" onChange={(from) => { setCustomRange((current) => ({ ...current, from })); setPage(1); }} />
-              <span>to</span>
-              <DatePicker className="dp-compact" value={customRange.to} min={customRange.from || undefined} ariaLabel="Added to" placeholder="To" onChange={(to) => { setCustomRange((current) => ({ ...current, to })); setPage(1); }} />
+              <DatePicker className="dp-compact" value={customRange.from} max={customRange.to || undefined} ariaLabel={tr('Added from')} placeholder={tr('From')} onChange={(from) => { setCustomRange((current) => ({ ...current, from })); setPage(1); }} />
+              <span>{tr('to')}</span>
+              <DatePicker className="dp-compact" value={customRange.to} min={customRange.from || undefined} ariaLabel={tr('Added to')} placeholder={tr('To')} onChange={(to) => { setCustomRange((current) => ({ ...current, to })); setPage(1); }} />
             </div>
           )}
-          <MultiFilter label="Project" options={options.projects} selected={projects} onChange={reset(setProjects)} width={220} />
-          <MultiFilter label="Owner" options={options.owners} selected={owners} onChange={reset(setOwners)} width={220} />
-          {hasFilters && <button type="button" className="it-clear-filters" onClick={clearFilters}><Icon name="close" size={13} /> Clear filters</button>}
+          <MultiFilter label={tr('Project')} options={options.projects} selected={projects} onChange={reset(setProjects)} width={220} />
+          <MultiFilter label={tr('Owner')} options={options.owners} selected={owners} onChange={reset(setOwners)} width={220} />
+          {hasFilters && <button type="button" className="it-clear-filters" onClick={clearFilters}><Icon name="close" size={13} />{' '}{tr('Clear filters')}</button>}
 
-          <div className="dc-view" role="radiogroup" aria-label="View">
-            <button type="button" role="radio" aria-checked={view === 'list'} className={view === 'list' ? 'active' : ''} onClick={() => setView('list')} title="List view" aria-label="List view"><Icon name="list" size={16} /></button>
-            <button type="button" role="radio" aria-checked={view === 'grid'} className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')} title="Grid view" aria-label="Grid view"><Icon name="grid" size={16} /></button>
+          <div className="dc-view" role="radiogroup" aria-label={tr('View')}>
+            <button type="button" role="radio" aria-checked={view === 'list'} className={view === 'list' ? 'active' : ''} onClick={() => setView('list')} title={tr('List view')} aria-label={tr('List view')}><Icon name="list" size={16} /></button>
+            <button type="button" role="radio" aria-checked={view === 'grid'} className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')} title={tr('Grid view')} aria-label={tr('Grid view')}><Icon name="grid" size={16} /></button>
           </div>
         </section>
 
         <section className="dc-card">
           {files === null ? (
             <div className="dc-empty">
-              {loadError ? <>{loadError} <button type="button" className="dc-link" onClick={() => setReloadKey((value) => value + 1)}>Retry</button></> : 'Loading files…'}
+              {loadError ? <>{loadError} <button type="button" className="dc-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></> : tr('Loading files…')}
             </div>
           ) : !pageRows.length ? (
             <div className="dc-empty">
               <Icon name="paperclip" size={28} />
-              <strong>{list.length ? 'No files match your filters' : 'No files yet'}</strong>
-              <span>{list.length ? 'Try changing the search or filters.' : 'Files attached to work items (in task details, comments or when creating a work item) appear here.'}</span>
+              <strong>{list.length ? tr('No files match your filters') : tr('No files yet')}</strong>
+              <span>{list.length ? tr('Try changing the search or filters.') : tr('Files attached to work items (in task details, comments or when creating a work item) appear here.')}</span>
             </div>
           ) : view === 'list' ? (
             <div className="dc-scroll">
               <table className="dc-table">
                 <thead>
                   <tr>
-                    <th><SortButton field="name" sort={sort} onToggle={toggleSort}>File name</SortButton></th>
-                    <th>Attached To</th>
-                    <th><SortButton field="createdAt" sort={sort} onToggle={toggleSort}>Create date</SortButton></th>
-                    <th>Owner</th>
-                    <th className="dc-actions"><span className="dc-visually-hidden">Actions</span></th>
+                    <th><SortButton field="name" sort={sort} onToggle={toggleSort}>{tr('File name')}</SortButton></th>
+                    <th>{tr('Attached To')}</th>
+                    <th><SortButton field="createdAt" sort={sort} onToggle={toggleSort}>{tr('Create date')}</SortButton></th>
+                    <th>{tr('Owner')}</th>
+                    <th className="dc-actions"><span className="dc-visually-hidden">{tr('Actions')}</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {pageRows.map((file) => (
                     <tr key={file.id}>
                       <td>
-                        <button type="button" className="dc-name" onClick={() => openFile(file)} title={PREVIEWABLE_EXTENSIONS.has(file.extension) ? `Preview ${file.name}` : `Download ${file.name}`}>
+                        <button type="button" className="dc-name" onClick={() => openFile(file)} title={PREVIEWABLE_EXTENSIONS.has(file.extension) ? tr('Preview $0', file.name) : tr('Download $0', file.name)}>
                           <FileIcon file={file} />
                           <span>
                             <strong>{file.name}</strong>
-                            <small>{file.extension.toUpperCase()} · {formatBytes(file.size)}{file.source === 'comment' ? ' · from a comment' : ''}</small>
+                            <small>{file.extension.toUpperCase()} · {formatBytes(file.size)}{file.source === 'comment' ? tr(' · from a comment') : ''}</small>
                           </span>
                         </button>
                       </td>
                       <td>
-                        <button type="button" className="dc-attached" onClick={() => openWorkItem(file)} title={`Open ${file.workItem.key} in ${file.space?.name || 'its project'}`}>
+                        <button type="button" className="dc-attached" onClick={() => openWorkItem(file)} title={tr('Open $0 in $1', file.workItem.key, file.space?.name || 'its project')}>
                           <span className={`slv-type-icon type-${String(file.workItem.issueType || 'Task').toLowerCase().replace(/[^a-z]+/g, '-')}`}><Icon name={iconForType(file.workItem.issueType)} size={15} /></span>
                           <strong>{file.workItem.key}</strong>
                           <span>{file.workItem.title}</span>
@@ -299,7 +300,7 @@ export default function Documents({
                       <td className="dc-date">{formatDateTime(file.createdAt)}</td>
                       <td><Owner file={file} /></td>
                       <td className="dc-actions">
-                        <MenuButton label={`Actions for ${file.name}`} icon="moreVertical" items={menuItems(file)} />
+                        <MenuButton label={tr('Actions for $0', file.name)} icon="moreVertical" items={menuItems(file)} />
                       </td>
                     </tr>
                   ))}
@@ -312,7 +313,7 @@ export default function Documents({
                 const category = fileCategory(file.extension);
                 return (
                   <article key={file.id} className="dc-tile">
-                    <button type="button" className={`dc-thumb cat-${category}`} onClick={() => openFile(file)} aria-label={PREVIEWABLE_EXTENSIONS.has(file.extension) ? `Preview ${file.name}` : `Download ${file.name}`}>
+                    <button type="button" className={`dc-thumb cat-${category}`} onClick={() => openFile(file)} aria-label={PREVIEWABLE_EXTENSIONS.has(file.extension) ? tr('Preview $0', file.name) : tr('Download $0', file.name)}>
                       {category === 'image'
                         ? <img src={api.attachmentUrl(file.id)} alt="" loading="lazy" />
                         : <span className="dc-thumb-icon"><Icon name={CATEGORY_ICONS[category]} size={34} /><b>{file.extension.toUpperCase()}</b></span>}
@@ -320,7 +321,7 @@ export default function Documents({
                     <div className="dc-tile-body">
                       <div className="dc-tile-title">
                         <strong title={file.name}>{file.name}</strong>
-                        <MenuButton label={`Actions for ${file.name}`} icon="moreVertical" items={menuItems(file)} />
+                        <MenuButton label={tr('Actions for $0', file.name)} icon="moreVertical" items={menuItems(file)} />
                       </div>
                       <button type="button" className="dc-attached is-compact" onClick={() => openWorkItem(file)}>
                         <strong>{file.workItem.key}</strong><span>{file.workItem.title}</span>
@@ -341,7 +342,7 @@ export default function Documents({
               pageSize={pageSize}
               total={filtered.length}
               pageSizes={view === 'grid' ? [12, 24, 48] : [10, 20, 50]}
-              label="Files"
+              label={tr('Files')}
               onPageChange={setPage}
               onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
             />

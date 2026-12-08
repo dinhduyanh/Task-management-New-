@@ -124,3 +124,10 @@
   color: var(--tf-danger);
   font-weight: 600;
 }
+
+.tf-language-switch button {
+  width: 36px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}

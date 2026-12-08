@@ -1,5 +1,6 @@
 import { json, request } from './api';
 import { getStoredUser, storeUser } from './authService';
+import { tr } from '../i18n';
 
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export const AVATAR_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -20,9 +21,9 @@ export function isStrongPassword(value) {
 
 /** Returns an error message, or '' when the file is an acceptable avatar. */
 export function validateAvatarFile(file) {
-  if (!file) return 'Please choose an image.';
-  if (!AVATAR_MIME_TYPES.includes(file.type)) return 'Only PNG, JPG, WEBP or GIF images are allowed.';
-  if (file.size > AVATAR_MAX_BYTES) return 'The image must not exceed 2 MB.';
+  if (!file) return tr('Please choose an image.');
+  if (!AVATAR_MIME_TYPES.includes(file.type)) return tr('Only PNG, JPG, WEBP or GIF images are allowed.');
+  if (file.size > AVATAR_MAX_BYTES) return tr('The image must not exceed 2 MB.');
   return '';
 }
 
@@ -30,7 +31,7 @@ function readAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('Unable to read the selected image.'));
+    reader.onerror = () => reject(new Error(tr('Unable to read the selected image.')));
     reader.readAsDataURL(file);
   });
 }
@@ -48,6 +49,11 @@ export const userProfileService = {
 
   async updateFullName(fullName) {
     const payload = await request('/users/me', json('PATCH', { fullName: String(fullName || '').trim() }));
+    return remember(payload.user);
+  },
+
+  async updateLanguage(language) {
+    const payload = await request('/users/me', json('PATCH', { language }));
     return remember(payload.user);
   },
 

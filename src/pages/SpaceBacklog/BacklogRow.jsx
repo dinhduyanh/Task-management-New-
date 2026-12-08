@@ -13,11 +13,12 @@ import {
 import { getIssueStatus, getTransitionOptions } from '../SpacesList/workflows';
 import { getEstimate } from './backlogModel';
 import MenuButton from './MenuButton';
+import { tr } from '../../i18n';
 
 function EstimateField({ issue, onChange, disabled = false }) {
   const value = getEstimate(issue);
   const [draft, setDraft] = useState(null); // null = not editing
-  if (disabled) return <span className={`bl-estimate is-readonly ${value === null ? 'is-empty' : ''}`} title="Estimate (story points)">{value ?? '-'}</span>;
+  if (disabled) return <span className={`bl-estimate is-readonly ${value === null ? 'is-empty' : ''}`} title={tr('Estimate (story points)')}>{value ?? '-'}</span>;
 
   function commit() {
     if (draft === null) return;
@@ -38,7 +39,7 @@ function EstimateField({ issue, onChange, disabled = false }) {
         step="0.5"
         value={draft}
         autoFocus
-        aria-label={`Estimate for ${issueKey(issue)}`}
+        aria-label={tr('Estimate for $0', issueKey(issue))}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
@@ -53,8 +54,8 @@ function EstimateField({ issue, onChange, disabled = false }) {
     <button
       type="button"
       className={`bl-estimate ${value === null ? 'is-empty' : ''}`}
-      title="Estimate (story points). Click to edit."
-      aria-label={`Estimate for ${issueKey(issue)}: ${value ?? 'none'}. Edit.`}
+      title={tr('Estimate (story points). Click to edit.')}
+      aria-label={tr('Estimate for $0: $1. Edit.', issueKey(issue), value ?? 'none')}
       onClick={() => setDraft(value === null ? '' : String(value))}
     >
       {value ?? '-'}
@@ -70,9 +71,9 @@ function StatusSelect({ issue, allIssues, onChange, disabled = false }) {
     <select
       className={`bl-status tone-${statusTone(status)}`}
       value={status}
-      aria-label={`Status of ${issueKey(issue)}`}
+      aria-label={tr('Status of $0', issueKey(issue))}
       disabled={disabled}
-      title={disabled ? 'You do not have the Move task permission' : undefined}
+      title={disabled ? tr('You do not have the Move task permission') : undefined}
       onChange={(event) => onChange(event.target.value)}
       onClick={(event) => event.stopPropagation()}
     >
@@ -134,7 +135,7 @@ export default function BacklogRow({
         className="bl-check"
         checked={selected}
         onChange={onToggleSelect}
-        aria-label={`Select ${issueKey(issue)}`}
+        aria-label={tr('Select $0', issueKey(issue))}
       />
       <span className={`slv-type-icon type-${type.toLowerCase().replace(/[^a-z]+/g, '-')}`} title={type}>
         <Icon name={iconForType(type)} size={15} />
@@ -146,20 +147,20 @@ export default function BacklogRow({
       </span>
       <StatusSelect issue={issue} allIssues={allIssues} onChange={(next) => onStatusChange(next)} disabled={!canMove} />
       {showEstimate && <EstimateField issue={issue} onChange={onEstimateChange} disabled={!canUpdate} />}
-      <span className={`bl-avatar ${assignee ? '' : 'is-unassigned'}`} title={assignee ? `Assignee: ${assignee}` : 'Unassigned'}>
+      <span className={`bl-avatar ${assignee ? '' : 'is-unassigned'}`} title={assignee ? tr('Assignee: $0', assignee) : tr('Unassigned')}>
         {assignee ? <PersonAvatar person={issue.assignee && typeof issue.assignee === 'object' ? issue.assignee : assignee} className="sb-avatar-inner" /> : <Icon name="user" size={13} />}
       </span>
       <MenuButton
-        label={`Actions for ${issueKey(issue)}`}
+        label={tr('Actions for $0', issueKey(issue))}
         items={[
-          { label: 'View details', onSelect: onOpen },
+          { label: tr('View details'), onSelect: onOpen },
           ...(canMove ? [
-            { heading: 'Move to' },
+            { heading: tr('Move to') },
             ...moveTargets.map((target) => ({ label: target.name, onSelect: () => onMove(target.id) })),
-            { label: 'Top of list', onSelect: () => onMoveToEdge('top') },
-            { label: 'Bottom of list', onSelect: () => onMoveToEdge('bottom') }
+            { label: tr('Top of list'), onSelect: () => onMoveToEdge('top') },
+            { label: tr('Bottom of list'), onSelect: () => onMoveToEdge('bottom') }
           ] : []),
-          ...(canDelete ? [{ label: 'Delete', danger: true, onSelect: onDelete }] : [])
+          ...(canDelete ? [{ label: tr('Delete'), danger: true, onSelect: onDelete }] : [])
         ]}
       />
     </div>

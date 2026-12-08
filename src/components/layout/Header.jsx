@@ -4,6 +4,7 @@ import UserProfileMenu from './UserProfileMenu';
 import NotificationBell from './NotificationBell';
 import { useAppShell } from '../../context/appShellContext';
 import './Header.css';
+import { tr } from '../../i18n';
 
 function getTaskKey(task) {
   return String(task?.key || task?.code || task?.taskCode || '').trim();
@@ -79,13 +80,13 @@ export default function Header({
           type="button"
           className="header-icon-button menu-button"
           onClick={() => toggleSidebar()}
-          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={sidebarCollapsed ? tr('Expand sidebar') : tr('Collapse sidebar')}
           aria-expanded={!sidebarCollapsed}
-          title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+          title={sidebarCollapsed ? tr('Mở rộng thanh bên') : tr('Thu gọn thanh bên')}
         >
           <Icon name={sidebarCollapsed ? 'sidebarOpen' : 'sidebarClose'} size={19} />
         </button>
-        <div className="brand-logo">TASK<span>FLOW</span></div>
+        <div className="brand-logo">{tr('TASK')}<span>{tr('FLOW')}</span></div>
       </div>
 
       <div className="topbar-main">
@@ -93,19 +94,19 @@ export default function Header({
           <form className="global-search" onSubmit={submitGlobalSearch} role="search">
             <Icon name="search" size={17} />
             <input
-              type="search" placeholder="Search..." value={globalSearch}
+              type="search" placeholder={tr('Search...')} value={globalSearch}
               onChange={(event) => {
                 setGlobalSearch(event.target.value);
                 if (searchResults !== null) setSearchResults(null);
               }}
-              aria-label="Search work items across all Projects"
+              aria-label={tr('Search work items across all Projects')}
               aria-expanded={searchResults !== null && searchResults.length > 1}
               aria-controls="global-search-results"
             />
             {globalSearch && (
               <button type="button" className="global-search-clear"
                 onClick={() => { setGlobalSearch(''); setSearchResults(null); }}
-                aria-label="Clear search">×</button>
+                aria-label={tr('Clear search')}>×</button>
             )}
           </form>
 
@@ -113,7 +114,7 @@ export default function Header({
             <div className="global-search-dropdown" id="global-search-results" role="listbox">
               {searchResults.length > 0 ? (
                 <>
-                  {searchResults.length > 1 && <div className="global-search-heading">Found {searchResults.length} work items with this key</div>}
+                  {searchResults.length > 1 && <div className="global-search-heading">{tr('Found $0 work items with this key', searchResults.length)}</div>}
                   {searchResults.map((task, index) => (
                     <button type="button" className="global-search-result"
                       key={`${task.id || getTaskKey(task)}-${index}`}
@@ -127,19 +128,19 @@ export default function Header({
                 </>
               ) : (
                 <div className="global-search-empty">
-                  <strong>No work item found</strong>
-                  <span>No issue with key “{globalSearch.trim()}” exists in the available Projects.</span>
+                  <strong>{tr('No work item found')}</strong>
+                  <span>{tr('No issue with key “$0” exists in the available Projects.', globalSearch.trim())}</span>
                 </div>
               )}
             </div>
           )}
         </div>
 
-        <button type="button" className="create-button" onClick={onGlobalCreate} aria-label="Create" title="Create">
-          <Icon name="plus" size={16} /><span>Create</span>
+        <button type="button" className="create-button" onClick={onGlobalCreate} aria-label={tr('Create')} title={tr('Create')}>
+          <Icon name="plus" size={16} /><span>{tr('Create')}</span>
         </button>
         <div className="header-spacer" />
-        <button type="button" className="header-icon-button ai-header-button" aria-label="AI Project Assistant" title="AI Project Assistant" onClick={() => openAssistant()}>
+        <button type="button" className="header-icon-button ai-header-button" aria-label={tr('AI Project Assistant')} title={tr('AI Project Assistant')} onClick={() => openAssistant()}>
           <Icon name="sparkles" size={19} />
         </button>
         <NotificationBell />
@@ -148,8 +149,8 @@ export default function Header({
           <button
             type="button"
             className="header-icon-button header-settings-button"
-            aria-label="System settings"
-            title="System settings"
+            aria-label={tr('System settings')}
+            title={tr('System settings')}
             onClick={() => navigate('systemSettings', { tab: 'users' })}
           >
             <Icon name="settings" size={19} />

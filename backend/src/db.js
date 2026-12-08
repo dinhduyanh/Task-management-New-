@@ -37,6 +37,10 @@ if (!userColumns.includes('role')) {
 if (!userColumns.includes('google_sub')) {
   db.exec('ALTER TABLE users ADD COLUMN google_sub TEXT');
 }
+// Interface language chosen by the user ('en' | 'vi'); NULL = not chosen yet.
+if (!userColumns.includes('language')) {
+  db.exec('ALTER TABLE users ADD COLUMN language TEXT');
+}
 db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL;
   -- Short-lived OAuth sign-in attempts (state, PKCE verifier, nonce); removed once used or expired.

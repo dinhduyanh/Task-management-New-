@@ -18,6 +18,7 @@ import WorkflowModal from '../../components/workflow/WorkflowModal';
 import LogWorkModal from '../../components/worklog/LogWorkModal';
 import { formatDay, formatDuration } from '../../../shared/worklog';
 import './TaskDetailDrawer.css';
+import { tr } from '../../i18n';
 
 /** The signed-in user as a person record (assignee options, comment author). */
 function currentUserRecord(user) {
@@ -143,11 +144,11 @@ function SearchableOptionSelect({
   options = [],
   value,
   onChange,
-  placeholder = 'Select an option',
-  emptyLabel = 'No options available.',
+  placeholder = tr('Select an option'),
+  emptyLabel = tr('No options available.'),
   getOptionLabel = optionLabel,
   getOptionId = optionId,
-  noneLabel = 'None',
+  noneLabel = tr('None'),
   allowNone = true
 }) {
   const [open, setOpen] = useState(false);
@@ -193,14 +194,14 @@ function SearchableOptionSelect({
         onClick={() => { setOpen((current) => !current); setQuery(''); }}
         aria-expanded={open}
       >
-        <span className={selectedLabel ? '' : 'td-placeholder'}>{selectedLabel || placeholder}</span>
+        <span className={selectedLabel ? '' : 'td-placeholder'}>{selectedLabel || tr(placeholder)}</span>
         <Icon name="chevron" size={13} />
       </button>
       {open && (
         <div className="td-user-menu td-option-menu" role="listbox">
           <div className="td-user-search">
             <Icon name="search" size={14} />
-            <input autoFocus placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <input autoFocus placeholder={tr('Search')} value={query} onChange={(event) => setQuery(event.target.value)} />
           </div>
           {allowNone && (
             <button type="button" className={`td-user-option ${!value ? 'selected' : ''}`} onClick={() => choose('')}>
@@ -225,7 +226,7 @@ function SearchableOptionSelect({
   );
 }
 
-function UserSelect({ members = [], value, onChange, placeholder = 'Select Assignee' }) {
+function UserSelect({ members = [], value, onChange, placeholder = tr('Select Assignee') }) {
   const { user: signedInUser } = useAppShell();
   const CURRENT_USER = currentUserRecord(signedInUser);
   const [open, setOpen] = useState(false);
@@ -268,16 +269,16 @@ function UserSelect({ members = [], value, onChange, placeholder = 'Select Assig
   return (
     <div className="td-user-select" ref={rootRef}>
       <button type="button" className={`td-user-select-trigger ${open ? 'open' : ''}`} onClick={() => { setOpen((current) => !current); setQuery(''); }} aria-expanded={open}>
-        {selectedUser ? <><PersonAvatar person={userId(selectedUser) === CURRENT_USER.id ? CURRENT_USER : selectedUser} className={`td-avatar ${userId(selectedUser) === CURRENT_USER.id ? 'current' : ''}`} /><span>{userId(selectedUser) === CURRENT_USER.id ? userName(CURRENT_USER) : userName(selectedUser)}</span></> : <span className="td-placeholder">{placeholder}</span>}
+        {selectedUser ? <><PersonAvatar person={userId(selectedUser) === CURRENT_USER.id ? CURRENT_USER : selectedUser} className={`td-avatar ${userId(selectedUser) === CURRENT_USER.id ? 'current' : ''}`} /><span>{userId(selectedUser) === CURRENT_USER.id ? userName(CURRENT_USER) : userName(selectedUser)}</span></> : <span className="td-placeholder">{tr(placeholder)}</span>}
         <Icon name="chevron" size={13} />
       </button>
       {open && (
         <div className="td-user-menu" role="listbox">
-          <div className="td-user-search"><Icon name="search" size={14} /><input autoFocus placeholder="Search users" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+          <div className="td-user-search"><Icon name="search" size={14} /><input autoFocus placeholder={tr('Search users')} value={query} onChange={(event) => setQuery(event.target.value)} /></div>
           <button type="button" className={`td-user-option td-current-user ${value && String(userId(value)) === CURRENT_USER.id ? 'selected' : ''}`} onClick={() => choose(CURRENT_USER)}>
             <span className="td-user-check">{value && String(userId(value)) === CURRENT_USER.id ? <Icon name="check" size={12} /> : null}</span>
             <PersonAvatar person={CURRENT_USER} className="td-avatar" />
-            <span className="td-user-option-name td-current-label" title={`${userName(CURRENT_USER)} (Current user)`}><span className="td-current-name">{userName(CURRENT_USER)}</span><small className="td-current-tag">(Current user)</small></span>
+            <span className="td-user-option-name td-current-label" title={tr('$0 (Current user)', userName(CURRENT_USER))}><span className="td-current-name">{userName(CURRENT_USER)}</span><small className="td-current-tag">{tr('(Current user)')}</small></span>
             {value && String(userId(value)) === CURRENT_USER.id && <Icon name="check" size={14} />}
           </button>
           {visibleUsers.map((member) => {
@@ -290,7 +291,7 @@ function UserSelect({ members = [], value, onChange, placeholder = 'Select Assig
               {selected && <Icon name="check" size={14} />}
             </button>;
           })}
-          {visibleUsers.length === 0 && <div className="td-user-empty">{showCurrentUser ? 'Only Current User is available...' : 'No users match your search.'}</div>}
+          {visibleUsers.length === 0 && <div className="td-user-empty">{showCurrentUser ? tr('Only Current User is available...') : tr('No users match your search.')}</div>}
         </div>
       )}
     </div>
@@ -311,16 +312,16 @@ function StatusMenu({ issue, allIssues, onSelect, disabled = false }) {
   }, [open]);
   const currentStatus = getIssueStatus(issue);
   return <div className="td-status-control" ref={rootRef}>
-    <button type="button" className={`td-status-button ${statusClass(currentStatus)}`} onClick={() => setOpen((value) => !value)} aria-expanded={open} disabled={disabled} title={disabled ? 'You do not have permission to move this work item' : undefined}>
+    <button type="button" className={`td-status-button ${statusClass(currentStatus)}`} onClick={() => setOpen((value) => !value)} aria-expanded={open} disabled={disabled} title={disabled ? tr('You do not have permission to move this work item') : undefined}>
       {currentStatus.toUpperCase()} <Icon name="chevron" size={12} />
     </button>
     {open && <div className="td-status-menu">
-      {options.length ? options.map((option) => <button type="button" key={option.status} disabled={option.disabled} title={option.reason || option.hint || ''} onClick={() => { if (!option.disabled) onSelect(option.status); setOpen(false); }}>
+      {options.length ? options.map((option) => <button type="button" key={option.status} disabled={option.disabled} title={option.reason || tr(option.hint) || ''} onClick={() => { if (!option.disabled) onSelect(option.status); setOpen(false); }}>
         <span className={`td-status-dot ${statusClass(option.status)}`} />
         <span>{option.status}</span>
-        {option.hint && <small>{option.hint}</small>}
+        {option.hint && <small>{tr(option.hint)}</small>}
         {option.disabled && <Icon name="info" size={13} />}
-      </button>) : <div className="td-no-transition">No further transitions available.</div>}
+      </button>) : <div className="td-no-transition">{tr('No further transitions available.')}</div>}
     </div>}
   </div>;
 }
@@ -335,9 +336,9 @@ function FieldValue({ value }) {
 /** A file name: a link that previews/downloads stored files; plain text for legacy entries. */
 function FileName({ file }) {
   const name = typeof file === 'string' ? file : file?.name || 'Unnamed file';
-  if (!file?.id) return <span title={`${name} (not stored, cannot be opened)`}>{name}</span>;
+  if (!file?.id) return <span title={tr('$0 (not stored, cannot be opened)', name)}>{name}</span>;
   return (
-    <a href={api.attachmentUrl(file.id)} target="_blank" rel="noopener noreferrer" title={`Open ${name}`}>
+    <a href={api.attachmentUrl(file.id)} target="_blank" rel="noopener noreferrer" title={tr('Open $0', name)}>
       {name}
     </a>
   );
@@ -420,10 +421,10 @@ export default function TaskDetailDrawer({
     setWatchingState(next);
     try {
       await api.setWatching(issue.id, next);
-      setCopied(next ? 'Following this work item' : 'Stopped following');
+      setCopied(next ? tr('Following this work item') : tr('Stopped following'));
     } catch {
       setWatchingState(!next);
-      setCopied('Could not change follow');
+      setCopied(tr('Could not change follow'));
     }
     window.setTimeout(() => setCopied(''), 1800);
   }
@@ -480,7 +481,7 @@ export default function TaskDetailDrawer({
     return () => { active = false; };
   }, [issue?.id, space?.readOnly]);
   async function deleteWorkLog(entry) {
-    try { setWorkLogData(await api.deleteWorkLog(entry.id)); } catch (error) { setCopied(error.message || 'Could not delete'); window.setTimeout(() => setCopied(''), 2200); }
+    try { setWorkLogData(await api.deleteWorkLog(entry.id)); } catch (error) { setCopied(error.message || tr('Could not delete')); window.setTimeout(() => setCopied(''), 2200); }
   }
   const [startModalOpen, setStartModalOpen] = useState(false);
   const [pendingAssignee, setPendingAssignee] = useState(null);
@@ -551,11 +552,11 @@ export default function TaskDetailDrawer({
   async function copyText(text, label) {
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
-      else throw new Error('Clipboard unavailable');
+      else throw new Error(tr('Clipboard unavailable'));
       setCopied(label);
       window.setTimeout(() => setCopied(''), 1800);
     } catch {
-      setCopied('Copy unavailable');
+      setCopied(tr('Copy unavailable'));
       window.setTimeout(() => setCopied(''), 1800);
     }
   }
@@ -653,7 +654,7 @@ export default function TaskDetailDrawer({
     const keyName = field.key;
 
     if (keyName === 'assignee' || keyName === 'creator') {
-      return <div className="td-info-user-editor"><UserSelect members={members} value={infoDraft} onChange={setInfoDraft} placeholder={`Select ${field.label}`} /><button type="button" className="td-info-clear" onClick={() => setInfoDraft(null)}>Clear</button></div>;
+      return <div className="td-info-user-editor"><UserSelect members={members} value={infoDraft} onChange={setInfoDraft} placeholder={tr('Select $0', field.label)} /><button type="button" className="td-info-clear" onClick={() => setInfoDraft(null)}>{tr('Clear')}</button></div>;
     }
 
     if (keyName === 'parentId') {
@@ -667,11 +668,11 @@ export default function TaskDetailDrawer({
           options={candidates}
           value={infoDraft}
           onChange={setInfoDraft}
-          placeholder="Select Parent"
-          emptyLabel="No eligible work items found in this Space."
+          placeholder={tr('Select Parent')}
+          emptyLabel={tr('No eligible work items found in this Space.')}
           getOptionLabel={(candidate) => `${issueKey(candidate)} - ${issueTitle(candidate)}`}
           getOptionId={(candidate) => candidate.id}
-          noneLabel="No parent"
+          noneLabel={tr('No parent')}
           allowNone={type !== 'Sub-task'}
         />
       );
@@ -690,17 +691,17 @@ export default function TaskDetailDrawer({
           options={options}
           value={infoDraft}
           onChange={setInfoDraft}
-          placeholder={`Select ${field.label}`}
-          emptyLabel={keyName === 'team' ? 'No teams available in this Space.' : 'No releases available in this Space.'}
+          placeholder={tr('Select $0', field.label)}
+          emptyLabel={keyName === 'team' ? tr('No teams available in this Space.') : tr('No releases available in this Space.')}
           getOptionLabel={optionLabel}
           getOptionId={optionId}
-          noneLabel={`No ${field.label.toLowerCase()}`}
+          noneLabel={tr('No $0', field.label.toLowerCase())}
         />
       );
     }
 
-    if (keyName === 'labels') return <input type="text" value={infoDraft} onChange={(event) => setInfoDraft(event.target.value)} placeholder="Enter labels separated by commas" />;
-    if (keyName === 'startDate' || keyName === 'dueDate') return <DatePicker value={infoDraft || ''} onChange={setInfoDraft} ariaLabel={field.label} min={keyName === 'dueDate' ? issue.startDate || undefined : undefined} max={keyName === 'startDate' ? issue.dueDate || undefined : undefined} />;
+    if (keyName === 'labels') return <input type="text" value={infoDraft} onChange={(event) => setInfoDraft(event.target.value)} placeholder={tr('Enter labels separated by commas')} />;
+    if (keyName === 'startDate' || keyName === 'dueDate') return <DatePicker value={infoDraft || ''} onChange={setInfoDraft} ariaLabel={tr(field.label)} min={keyName === 'dueDate' ? issue.startDate || undefined : undefined} max={keyName === 'startDate' ? issue.dueDate || undefined : undefined} />;
     return <input type="text" value={infoDraft ?? ''} onChange={(event) => setInfoDraft(event.target.value)} />;
   }
 
@@ -848,7 +849,7 @@ export default function TaskDetailDrawer({
   async function removeAttachment(file, index) {
     const name = typeof file === 'string' ? file : file?.name || 'file';
     if (file?.id) {
-      if (!window.confirm(`Delete ${name}? It will also be removed from Documents.`)) return;
+      if (!window.confirm(tr('Delete $0? It will also be removed from Documents.', name))) return;
       try {
         const result = await api.deleteAttachment(file.id);
         replaceWorkItem(result.workItem);
@@ -883,15 +884,15 @@ export default function TaskDetailDrawer({
   // Task Information mirrors fields from Create Work Item. Each populated
   // field can be edited inline; fields not applicable to the Issue Type remain hidden.
   const infoFields = [
-    ...(!isEpicOrFeature ? [{ label: 'Parent', key: 'parentId', value: parentValue }] : []),
-    { label: 'Assignee', key: 'assignee', value: assignee },
-    { label: 'Creator', key: 'creator', value: creator },
-    { label: 'Team', key: 'team', value: issue.team },
-    { label: 'Priority', key: 'priority', value: issue.priority || 'Medium' },
-    { label: 'Labels', key: 'labels', value: issue.labels },
-    { label: 'Release', key: 'release', value: issue.release },
-    { label: 'Start Date', key: 'startDate', value: parseDate(issue.startDate) ? formatDate(issue.startDate) : null },
-    { label: 'Due Date', key: 'dueDate', value: parseDate(issue.dueDate || issue.endDate) ? formatDate(issue.dueDate || issue.endDate) : null }
+    ...(!isEpicOrFeature ? [{ label: tr('Parent'), key: 'parentId', value: parentValue }] : []),
+    { label: tr('Assignee'), key: 'assignee', value: assignee },
+    { label: tr('Creator'), key: 'creator', value: creator },
+    { label: tr('Team'), key: 'team', value: issue.team },
+    { label: tr('Priority'), key: 'priority', value: issue.priority || 'Medium' },
+    { label: tr('Labels'), key: 'labels', value: issue.labels },
+    { label: tr('Release'), key: 'release', value: issue.release },
+    { label: tr('Start Date'), key: 'startDate', value: parseDate(issue.startDate) ? formatDate(issue.startDate) : null },
+    { label: tr('Due Date'), key: 'dueDate', value: parseDate(issue.dueDate || issue.endDate) ? formatDate(issue.dueDate || issue.endDate) : null }
   ];
   const displayedInfo = hideEmpty
     ? infoFields.filter(({ value }) => value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0))
@@ -914,15 +915,15 @@ export default function TaskDetailDrawer({
             <div className="td-comment-meta">
               <strong>{authorName}</strong>
               <time>{formatDate(comment.createdAt, true)}</time>
-              {comment.updatedAt && <small className="td-comment-edited">edited</small>}
+              {comment.updatedAt && <small className="td-comment-edited">{tr('edited')}</small>}
             </div>
 
             {editingCommentId === commentId ? (
               <form className="td-comment-inline-form" onSubmit={(event) => saveCommentEdit(event, commentId)}>
                 <textarea value={editingCommentDraft} onChange={(event) => setEditingCommentDraft(event.target.value)} rows={3} autoFocus />
                 <div className="td-comment-inline-actions">
-                  <button type="button" className="td-secondary-button" onClick={() => { setEditingCommentId(null); setEditingCommentDraft(''); }}>Cancel</button>
-                  <button type="submit" className="td-primary-button" disabled={!editingCommentDraft.trim()}>Save</button>
+                  <button type="button" className="td-secondary-button" onClick={() => { setEditingCommentId(null); setEditingCommentDraft(''); }}>{tr('Cancel')}</button>
+                  <button type="submit" className="td-primary-button" disabled={!editingCommentDraft.trim()}>{tr('Save')}</button>
                 </div>
               </form>
             ) : (
@@ -933,18 +934,18 @@ export default function TaskDetailDrawer({
 
             {editingCommentId !== commentId && (
               <div className="td-comment-actions">
-                {allow.commentAdd && <button type="button" onClick={() => { setEditingCommentId(null); setReplyToId(commentId); setReplyDraft(''); }}>Reply</button>}
-                {canEdit && <button type="button" onClick={() => beginEditComment(comment)}>Edit</button>}
-                {canDelete && <button type="button" className="danger" onClick={() => deleteComment(commentId)}>Delete</button>}
+                {allow.commentAdd && <button type="button" onClick={() => { setEditingCommentId(null); setReplyToId(commentId); setReplyDraft(''); }}>{tr('Reply')}</button>}
+                {canEdit && <button type="button" onClick={() => beginEditComment(comment)}>{tr('Edit')}</button>}
+                {canDelete && <button type="button" className="danger" onClick={() => deleteComment(commentId)}>{tr('Delete')}</button>}
               </div>
             )}
 
             {replyToId === commentId && (
               <form className="td-comment-inline-form td-reply-form" onSubmit={(event) => addReply(event, commentId)}>
-                <textarea value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder="Write a reply..." rows={2} autoFocus />
+                <textarea value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder={tr('Write a reply...')} rows={2} autoFocus />
                 <div className="td-comment-inline-actions">
-                  <button type="button" className="td-secondary-button" onClick={() => { setReplyToId(null); setReplyDraft(''); }}>Cancel</button>
-                  <button type="submit" className="td-primary-button" disabled={!replyDraft.trim()}>Reply</button>
+                  <button type="button" className="td-secondary-button" onClick={() => { setReplyToId(null); setReplyDraft(''); }}>{tr('Cancel')}</button>
+                  <button type="submit" className="td-primary-button" disabled={!replyDraft.trim()}>{tr('Reply')}</button>
                 </div>
               </form>
             )}
@@ -958,14 +959,14 @@ export default function TaskDetailDrawer({
 
   return (
     <div className={`td-overlay ${fullPage ? 'td-overlay-full-page' : ''} ${embedded ? 'td-overlay-embedded' : ''}`} onMouseDown={(event) => { if (!embedded && event.target === event.currentTarget) onClose(); }}>
-      <section className={`td-drawer ${expanded ? 'expanded' : ''}`} role={embedded ? 'region' : 'dialog'} aria-modal={embedded ? undefined : 'true'} aria-label={`Task detail ${key}`}>
+      <section className={`td-drawer ${expanded ? 'expanded' : ''}`} role={embedded ? 'region' : 'dialog'} aria-modal={embedded ? undefined : 'true'} aria-label={tr('Task detail $0', key)}>
         <header className="td-header">
           <div className="td-header-left">
-            <button type="button" className="td-icon-button td-close-button" onClick={onClose} aria-label="Close Task detail"><Icon name="close" size={16} /></button>
-            <span>Task detail</span>
+            <button type="button" className="td-icon-button td-close-button" onClick={onClose} aria-label={tr('Close Task detail')}><Icon name="close" size={16} /></button>
+            <span>{tr('Task detail')}</span>
           </div>
           <button type="button" className="td-expand-button" onClick={() => setExpanded((value) => !value)}>
-            <Icon name={expanded ? 'minimize' : 'maximize'} size={14} /> {expanded ? 'Collapse' : 'Expand'}
+            <Icon name={expanded ? 'minimize' : 'maximize'} size={14} /> {expanded ? tr('Collapse') : tr('Expand')}
           </button>
         </header>
 
@@ -973,56 +974,55 @@ export default function TaskDetailDrawer({
           <main className="td-main-column">
             {space?.readOnly && (
               <div className="td-permission-note td-read-only-note" role="note">
-                <Icon name="lock" size={15} /> You are not a member of {space.name || 'this project'}, so this work item is view only.
-              </div>
+                <Icon name="lock" size={15} />{' '}{tr('You are not a member of $0, so this work item is view only.', space.name || tr('this project'))}</div>
             )}
             <div className="td-issue-heading">
               <div className={`td-issue-type type-${String(type).toLowerCase().replace(/[^a-z]+/g, '-')}`} title={type}><Icon name={iconForType(type)} size={16} /></div>
-              <button type="button" className="td-key-button" onClick={() => copyText(key, 'Key copied')} title="Copy issue key">{key} <Icon name="copy" size={13} /></button>
+              <button type="button" className="td-key-button" onClick={() => copyText(key, 'Key copied')} title={tr('Copy issue key')}>{key} <Icon name="copy" size={13} /></button>
             </div>
             {editingTitle ? <div className="td-title-editor">
               <input value={titleDraft} onChange={(event) => setTitleDraft(event.target.value)} autoFocus onKeyDown={(event) => { if (event.key === 'Enter') saveTitle(); if (event.key === 'Escape') { setTitleDraft(title); setEditingTitle(false); } }} />
-              <button type="button" className="td-primary-button" onClick={saveTitle} disabled={!titleDraft.trim()}>Save</button>
-              <button type="button" className="td-secondary-button" onClick={() => { setTitleDraft(title); setEditingTitle(false); }}>Cancel</button>
-            </div> : <div className="td-title-display"><h1 className="td-issue-title">{title}</h1>{allow.update && <button type="button" className="td-edit-button td-title-edit-button" title="Edit title" onClick={startTitleEdit}><Icon name="edit" size={13} /></button>}</div>}
+              <button type="button" className="td-primary-button" onClick={saveTitle} disabled={!titleDraft.trim()}>{tr('Save')}</button>
+              <button type="button" className="td-secondary-button" onClick={() => { setTitleDraft(title); setEditingTitle(false); }}>{tr('Cancel')}</button>
+            </div> : <div className="td-title-display"><h1 className="td-issue-title">{title}</h1>{allow.update && <button type="button" className="td-edit-button td-title-edit-button" title={tr('Edit title')} onClick={startTitleEdit}><Icon name="edit" size={13} /></button>}</div>}
             <div className="td-issue-actions-row">
               <div className="td-heading-status">
                 <StatusMenu issue={issue} allIssues={allIssues} onSelect={handleStatusChange} disabled={!allow.move} />
-                <button type="button" className="td-workflow-button" onClick={() => setWorkflowOpen(true)} title={`View the ${type} workflow`} aria-label={`View the ${type} workflow`}><Icon name="workflow" size={15} /></button>
+                <button type="button" className="td-workflow-button" onClick={() => setWorkflowOpen(true)} title={tr('View the $0 workflow', type)} aria-label={tr('View the $0 workflow', type)}><Icon name="workflow" size={15} /></button>
               </div>
               <div className="td-action-buttons">
-                <button type="button" className="td-action-button" title={!allow.createChild ? NO_PERMISSION : allowedChildTypes.length ? `Create child: ${allowedChildTypes.join(', ')}` : 'This work item type cannot have child work items'} disabled={!allowedChildTypes.length || !allow.createChild} onClick={() => onCreateChild(issue, allowedChildTypes)}><Icon name="plus" size={16} /></button>
- {!space?.readOnly && <button type="button" className="td-action-button td-ai-button" title="Ask the AI Project Assistant about this work item" aria-label="AI Project Assistant" onClick={() => openAssistant({ spaceId: issue.spaceId ?? space.id, taskIds: [issue.id] })}><Icon name="sparkles" size={15} /></button>}
-                {watching !== null && <button type="button" className={`td-action-button td-watch-button ${watching ? 'is-active' : ''}`} title={watching ? 'Following: you get notified about changes. Click to stop following' : 'Follow to get notified about changes'} aria-label={watching ? 'Stop following' : 'Follow'} aria-pressed={watching} onClick={toggleWatching}><Icon name={watching ? 'eye' : 'eyeOff'} size={15} /></button>}
-                <button type="button" className="td-action-button" title="Copy link" onClick={() => copyText(`${window.location.origin}${window.location.pathname}?task=${encodeURIComponent(issue.id)}`, 'Link copied')}><Icon name="link" size={15} /></button>
-                {onMoveTask && <button type="button" className="td-action-button" title={allow.move ? 'Move to another project' : NO_PERMISSION} aria-label="Move to another project" disabled={!allow.move} onClick={() => onMoveTask(issue)}><Icon name="spaces" size={15} /></button>}
-                <button type="button" className="td-action-button" title={allow.clone ? 'Clone work item' : NO_PERMISSION} disabled={!allow.clone} onClick={handleClone}><Icon name="copy" size={15} /></button>
-                <button type="button" className="td-action-button danger" title={allow.remove ? 'Delete work item' : NO_PERMISSION} disabled={!allow.remove} onClick={() => setDeleteConfirmOpen(true)}><Icon name="trash" size={15} /></button>
+                <button type="button" className="td-action-button" title={!allow.createChild ? tr(NO_PERMISSION) : allowedChildTypes.length ? tr('Create child: $0', allowedChildTypes.join(', ')) : tr('This work item type cannot have child work items')} disabled={!allowedChildTypes.length || !allow.createChild} onClick={() => onCreateChild(issue, allowedChildTypes)}><Icon name="plus" size={16} /></button>
+ {!space?.readOnly && <button type="button" className="td-action-button td-ai-button" title={tr('Ask the AI Project Assistant about this work item')} aria-label={tr('AI Project Assistant')} onClick={() => openAssistant({ spaceId: issue.spaceId ?? space.id, taskIds: [issue.id] })}><Icon name="sparkles" size={15} /></button>}
+                {watching !== null && <button type="button" className={`td-action-button td-watch-button ${watching ? 'is-active' : ''}`} title={watching ? tr('Following: you get notified about changes. Click to stop following') : tr('Follow to get notified about changes')} aria-label={watching ? tr('Stop following') : tr('Follow')} aria-pressed={watching} onClick={toggleWatching}><Icon name={watching ? 'eye' : 'eyeOff'} size={15} /></button>}
+                <button type="button" className="td-action-button" title={tr('Copy link')} onClick={() => copyText(`${window.location.origin}${window.location.pathname}?task=${encodeURIComponent(issue.id)}`, 'Link copied')}><Icon name="link" size={15} /></button>
+                {onMoveTask && <button type="button" className="td-action-button" title={allow.move ? tr('Move to another project') : tr(NO_PERMISSION)} aria-label={tr('Move to another project')} disabled={!allow.move} onClick={() => onMoveTask(issue)}><Icon name="spaces" size={15} /></button>}
+                <button type="button" className="td-action-button" title={allow.clone ? tr('Clone work item') : tr(NO_PERMISSION)} disabled={!allow.clone} onClick={handleClone}><Icon name="copy" size={15} /></button>
+                <button type="button" className="td-action-button danger" title={allow.remove ? tr('Delete work item') : tr(NO_PERMISSION)} disabled={!allow.remove} onClick={() => setDeleteConfirmOpen(true)}><Icon name="trash" size={15} /></button>
                 {copied && <span className="td-copy-feedback">{copied}</span>}
               </div>
             </div>
 
             <section className="td-section td-information-section">
               <div className="td-section-heading">
-                <h2><Icon name="tasks" size={16} /> Task information</h2>
-                <label className="td-switch-label"><span>Hide empty fields</span><input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} /><i /></label>
+                <h2><Icon name="tasks" size={16} />{' '}{tr('Task information')}</h2>
+                <label className="td-switch-label"><span>{tr('Hide empty fields')}</span><input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} /><i /></label>
               </div>
               <div className="td-info-list">
                 {displayedInfo.map((field) => (
                   <div className={`td-info-row ${editingInfoField === field.key ? 'is-editing' : ''}`} key={field.key}>
-                    <span className="td-info-label">{field.label}</span>
+                    <span className="td-info-label">{tr(field.label)}</span>
                     {editingInfoField === field.key ? (
                       <div className="td-info-edit-area">
                         {renderInfoEditor(field)}
                         <div className="td-info-edit-actions">
-                          <button type="button" className="td-secondary-button" onClick={cancelInfoEdit}>Cancel</button>
-                          <button type="button" className="td-primary-button" onClick={() => saveInfoField(field)}>Save</button>
+                          <button type="button" className="td-secondary-button" onClick={cancelInfoEdit}>{tr('Cancel')}</button>
+                          <button type="button" className="td-primary-button" onClick={() => saveInfoField(field)}>{tr('Save')}</button>
                         </div>
                       </div>
                     ) : !mayEditField(field.key) ? (
                       <span className="td-info-value is-readonly">
                         <span className="td-info-value-content">
-                          {field.key === 'priority' ? <span className="td-priority-value"><PriorityIcon priority={field.value || 'Medium'} size={15} /><span>{field.value || 'Medium'}</span></span> : <FieldValue value={field.value} />}
+                          {field.key === 'priority' ? <span className="td-priority-value"><PriorityIcon priority={field.value || 'Medium'} size={15} /><span>{field.value || tr('Medium')}</span></span> : <FieldValue value={field.value} />}
                         </span>
                       </span>
                     ) : (
@@ -1030,36 +1030,36 @@ export default function TaskDetailDrawer({
                         <button
                           type="button"
                           className="td-info-value-content td-info-value-trigger"
-                          title={`Click to edit ${field.label}`}
-                          aria-label={`Edit ${field.label}`}
+                          title={tr('Click to edit $0', field.label)}
+                          aria-label={tr('Edit $0', field.label)}
                           onClick={() => beginInfoEdit(field)}
                         >
-                          {field.key === 'priority' ? <span className="td-priority-value"><PriorityIcon priority={field.value || 'Medium'} size={15} /><span>{field.value || 'Medium'}</span></span> : <FieldValue value={field.value} />}
+                          {field.key === 'priority' ? <span className="td-priority-value"><PriorityIcon priority={field.value || 'Medium'} size={15} /><span>{field.value || tr('Medium')}</span></span> : <FieldValue value={field.value} />}
                         </button>
-                        <button type="button" className="td-info-edit-button" title={`Edit ${field.label}`} aria-label={`Edit ${field.label}`} onClick={() => beginInfoEdit(field)}><Icon name="edit" size={12} /></button>
+                        <button type="button" className="td-info-edit-button" title={tr('Edit $0', field.label)} aria-label={tr('Edit $0', field.label)} onClick={() => beginInfoEdit(field)}><Icon name="edit" size={12} /></button>
                       </span>
                     )}
                   </div>
                 ))}
-                {hideEmpty && displayedInfo.length === 0 && <div className="td-muted-empty">No populated fields to display.</div>}
+                {hideEmpty && displayedInfo.length === 0 && <div className="td-muted-empty">{tr('No populated fields to display.')}</div>}
               </div>
             </section>
 
             <section className="td-section td-description-section">
               <div className="td-section-heading">
-                <h2><Icon name="file" size={16} /> Description</h2>
-                 {!editingDescription && allow.update && <button type="button" className="td-edit-button" title="Edit description" onClick={() => setEditingDescription(true)}><Icon name="edit" size={14} /></button>}
+                <h2><Icon name="file" size={16} />{' '}{tr('Description')}</h2>
+                 {!editingDescription && allow.update && <button type="button" className="td-edit-button" title={tr('Edit description')} onClick={() => setEditingDescription(true)}><Icon name="edit" size={14} /></button>}
               </div>
               {editingDescription ? <div className="td-description-editor">
-                <textarea value={descriptionDraft} onChange={(event) => setDescriptionDraft(event.target.value)} placeholder="Add a description..." rows={5} autoFocus />
-                <div><button type="button" className="td-secondary-button" onClick={() => { setDescriptionDraft(issue.description || ''); setEditingDescription(false); }}>Cancel</button><button type="button" className="td-primary-button" onClick={saveDescription}>Save</button></div>
-              </div> : <div className={`td-description-text ${!issue.description ? 'placeholder' : ''}`}>{issue.description || 'Add a description...'}</div>}
+                <textarea value={descriptionDraft} onChange={(event) => setDescriptionDraft(event.target.value)} placeholder={tr('Add a description...')} rows={5} autoFocus />
+                <div><button type="button" className="td-secondary-button" onClick={() => { setDescriptionDraft(issue.description || ''); setEditingDescription(false); }}>{tr('Cancel')}</button><button type="button" className="td-primary-button" onClick={saveDescription}>{tr('Save')}</button></div>
+              </div> : <div className={`td-description-text ${!issue.description ? 'placeholder' : ''}`}>{tr(issue.description) || tr('Add a description...')}</div>}
             </section>
 
             <section className="td-section td-attachments-section">
               <div className="td-section-heading">
-                <h2><Icon name="paperclip" size={16} /> Attachments</h2>
-                {allow.attachAdd && <label className="td-outline-upload"><Icon name="upload" size={13} /> {uploading ? 'Uploading…' : 'Upload'}<input type="file" multiple accept={FILE_ACCEPT} disabled={uploading} onChange={uploadAttachments} /></label>}
+                <h2><Icon name="paperclip" size={16} />{' '}{tr('Attachments')}</h2>
+                {allow.attachAdd && <label className="td-outline-upload"><Icon name="upload" size={13} /> {uploading ? tr('Uploading…') : tr('Upload')}<input type="file" multiple accept={FILE_ACCEPT} disabled={uploading} onChange={uploadAttachments} /></label>}
               </div>
               {fileError && <p className="td-file-error" role="alert">{fileError}</p>}
               {attachments.length ? <div className="td-attachment-list">{attachments.map((file, index) => (
@@ -1067,105 +1067,105 @@ export default function TaskDetailDrawer({
                   <Icon name="file" size={17} />
                   <span><FileName file={file} /></span>
                   {file?.size ? <small className="td-file-size">{formatBytes(file.size)}</small> : null}
-                  {file?.id && <a className="td-plain-icon" href={api.attachmentUrl(file.id, 'download')} title={`Download ${file.name}`} aria-label={`Download ${file.name}`}><Icon name="download" size={13} /></a>}
-                  {mayDeleteFile(file) && <button type="button" onClick={() => removeAttachment(file, index)} title="Remove attachment" aria-label={`Remove ${file?.name || 'attachment'}`}><Icon name="trash" size={13} /></button>}
+                  {file?.id && <a className="td-plain-icon" href={api.attachmentUrl(file.id, 'download')} title={tr('Download $0', file.name)} aria-label={tr('Download $0', file.name)}><Icon name="download" size={13} /></a>}
+                  {mayDeleteFile(file) && <button type="button" onClick={() => removeAttachment(file, index)} title={tr('Remove attachment')} aria-label={tr('Remove $0', file?.name || 'attachment')}><Icon name="trash" size={13} /></button>}
                 </div>
               ))}</div> : <EmptyPanel />}
             </section>
 
             <section className="td-section td-child-section">
               <div className="td-section-heading">
-                <h2><Icon name="workflow" size={16} /> Child work items</h2>
-                <button type="button" className="td-outline-button" onClick={() => onCreateChild(issue, allowedChildTypes)} disabled={!allowedChildTypes.length || !allow.createChild} title={!allow.createChild ? NO_PERMISSION : allowedChildTypes.length ? `Create: ${allowedChildTypes.join(', ')}` : 'This work item type cannot have child work items'}><Icon name="plus" size={13} /> Create new</button>
+                <h2><Icon name="workflow" size={16} />{' '}{tr('Child work items')}</h2>
+                <button type="button" className="td-outline-button" onClick={() => onCreateChild(issue, allowedChildTypes)} disabled={!allowedChildTypes.length || !allow.createChild} title={!allow.createChild ? tr(NO_PERMISSION) : allowedChildTypes.length ? tr('Create: $0', allowedChildTypes.join(', ')) : tr('This work item type cannot have child work items')}><Icon name="plus" size={13} />{' '}{tr('Create new')}</button>
               </div>
               <div className="td-mini-table-wrap">
-                <table className="td-mini-table"><thead><tr><th>Work</th><th>Status</th><th>Assignee</th><th>Due date</th></tr></thead><tbody>
+                <table className="td-mini-table"><thead><tr><th>{tr('Work')}</th><th>{tr('Status')}</th><th>{tr('Assignee')}</th><th>{tr('Due date')}</th></tr></thead><tbody>
                   {children.length ? children.map((child) => (
                     <tr key={child.id}>
                       <td><button type="button" className="td-table-link" onClick={() => onOpenIssue(child.id)}>{issueKey(child)} · {issueTitle(child)}</button></td>
                       <td><span className={`td-table-status ${statusClass(getIssueStatus(child))}`}>{getIssueStatus(child)}</span></td>
-                      <td>{userName(child.assignee) || 'Unassigned'}</td>
+                      <td>{userName(child.assignee) || tr('Unassigned')}</td>
                       <td>{formatDate(child.dueDate || child.endDate)}</td>
                     </tr>
-                  )) : <tr><td colSpan="4"><EmptyPanel>No child work items</EmptyPanel></td></tr>}
+                  )) : <tr><td colSpan="4"><EmptyPanel>{tr('No child work items')}</EmptyPanel></td></tr>}
                 </tbody></table>
               </div>
             </section>
 
             <section className="td-section td-linked-section">
               <div className="td-section-heading">
-                <h2><Icon name="link" size={16} /> Linked work items</h2>
-                {allow.link && <button type="button" className="td-outline-button" onClick={() => setLinkComposerOpen((value) => !value)}><Icon name="plus" size={13} /> Create new</button>}
+                <h2><Icon name="link" size={16} />{' '}{tr('Linked work items')}</h2>
+                {allow.link && <button type="button" className="td-outline-button" onClick={() => setLinkComposerOpen((value) => !value)}><Icon name="plus" size={13} />{' '}{tr('Create new')}</button>}
               </div>
               {linkComposerOpen && <form className="td-link-composer" onSubmit={addLink}>
                 <select value={linkType} onChange={(event) => setLinkType(event.target.value)}>
                   {['Blocks', 'Is blocked by', 'Relates to', 'Duplicates', 'Is duplicated by'].map((option) => <option key={option}>{option}</option>)}
                 </select>
                 <select value={linkedIssueId} onChange={(event) => setLinkedIssueId(event.target.value)}>
-                  <option value="">Select a work item</option>
+                  <option value="">{tr('Select a work item')}</option>
                   {availableLinkTargets.map((target) => <option key={target.id} value={target.id}>{issueKey(target)} — {issueTitle(target)}</option>)}
                 </select>
-                <button type="submit" className="td-primary-button" disabled={!linkedIssueId}>Link</button>
+                <button type="submit" className="td-primary-button" disabled={!linkedIssueId}>{tr('Link')}</button>
               </form>}
               {linkedItems.length ? <div className="td-linked-list">{linkedItems.map((link, index) => <div className="td-linked-row" key={`${link.issueId}-${index}`}>
-                <span className="td-linked-type">{link.type || 'Relates to'}</span>
+                <span className="td-linked-type">{link.type || tr('Relates to')}</span>
                 <button type="button" className="td-table-link" onClick={() => onOpenIssue(link.target.id)}>{issueKey(link.target)} — {issueTitle(link.target)}</button>
-                {allow.link && <button type="button" className="td-plain-icon danger" title="Remove link" onClick={() => patchIssue({ links: (issue.links || []).filter((_, itemIndex) => itemIndex !== index) }, 'Work item link removed')}><Icon name="close" size={13} /></button>}
-              </div>)}</div> : !linkComposerOpen && <EmptyPanel>No linked work items</EmptyPanel>}
+                {allow.link && <button type="button" className="td-plain-icon danger" title={tr('Remove link')} onClick={() => patchIssue({ links: (issue.links || []).filter((_, itemIndex) => itemIndex !== index) }, 'Work item link removed')}><Icon name="close" size={13} /></button>}
+              </div>)}</div> : !linkComposerOpen && <EmptyPanel>{tr('No linked work items')}</EmptyPanel>}
             </section>
 
             <section className="td-section td-activity-section">
               <div className="td-activity-tabs" role="tablist">
-                {['Comments', 'History', 'Work log'].map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeActivityTab === tab} className={activeActivityTab === tab ? 'active' : ''} onClick={() => setActiveActivityTab(tab)}>{tab}</button>)}
+                {['Comments', 'History', 'Work log'].map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeActivityTab === tab} className={activeActivityTab === tab ? 'active' : ''} onClick={() => setActiveActivityTab(tab)}>{tr(tab)}</button>)}
               </div>
 
-              {activeActivityTab === 'Comments' && !allow.commentView && <div className="td-permission-note"><Icon name="lock" size={15} /> You do not have permission to view comments on this work item.</div>}
+              {activeActivityTab === 'Comments' && !allow.commentView && <div className="td-permission-note"><Icon name="lock" size={15} />{' '}{tr('You do not have permission to view comments on this work item.')}</div>}
               {activeActivityTab === 'Comments' && allow.commentView && <>
                 {allow.commentAdd && <form className="td-comment-composer" onSubmit={addComment}>
-                  <textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Add a comment... Use @ to mention a member." rows={3} />
+                  <textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder={tr('Add a comment... Use @ to mention a member.')} rows={3} />
                   <div className="td-comment-tools">
                     <div>
-                      <button type="button" title="Bold" onClick={() => setCommentDraft((value) => `${value}**bold**`)}><strong>B</strong></button>
-                      <button type="button" title="Italic" onClick={() => setCommentDraft((value) => `${value}_italic_`)}><em>I</em></button>
-                      <button type="button" title="Mention" onClick={() => setCommentDraft((value) => `${value}@`)}>@</button>
-                      {allow.attachAdd && <label title="Attach file"><Icon name="paperclip" size={14} /><input type="file" multiple accept={FILE_ACCEPT} onChange={(event) => {
+                      <button type="button" title={tr('Bold')} onClick={() => setCommentDraft((value) => `${value}**bold**`)}><strong>B</strong></button>
+                      <button type="button" title={tr('Italic')} onClick={() => setCommentDraft((value) => `${value}_italic_`)}><em>I</em></button>
+                      <button type="button" title={tr('Mention')} onClick={() => setCommentDraft((value) => `${value}@`)}>@</button>
+                      {allow.attachAdd && <label title={tr('Attach file')}><Icon name="paperclip" size={14} /><input type="file" multiple accept={FILE_ACCEPT} onChange={(event) => {
                         // Copy the files before clearing the input: the state updater may run later.
                         const picked = Array.from(event.target.files || []);
                         event.target.value = '';
                         setCommentFiles((current) => [...current, ...picked]);
                       }} /></label>}
                     </div>
-                    <button type="submit" className="td-primary-button" disabled={uploading || (!commentDraft.trim() && commentFiles.length === 0)}>{uploading && commentFiles.length ? 'Uploading…' : 'Add comment'}</button>
+                    <button type="submit" className="td-primary-button" disabled={uploading || (!commentDraft.trim() && commentFiles.length === 0)}>{uploading && commentFiles.length ? tr('Uploading…') : tr('Add comment')}</button>
                   </div>
                   {commentFiles.length > 0 && <div className="td-comment-files">{commentFiles.map((file, index) => <span key={`${file.name}-${index}`}>{file.name}<button type="button" onClick={() => setCommentFiles((current) => current.filter((_, i) => i !== index))}>×</button></span>)}</div>}
                 </form>}
-                {comments.length ? <div className="td-comment-list">{[...comments].reverse().map((comment, index) => renderComment(comment, 0))}</div> : <EmptyPanel>No comments yet</EmptyPanel>}
+                {comments.length ? <div className="td-comment-list">{[...comments].reverse().map((comment, index) => renderComment(comment, 0))}</div> : <EmptyPanel>{tr('No comments yet')}</EmptyPanel>}
               </>}
 
-              {activeActivityTab === 'History' && (history.length ? <div className="td-history-list">{[...history].reverse().map((entry, index) => <div className="td-history-row" key={entry.id || index}><span className="td-history-dot" /><div><strong>{entry.actor || 'You'}</strong> {entry.action || 'updated this work item'}{entry.detail && <span> · {entry.detail}</span>}<time>{formatDate(entry.createdAt || entry.date, true)}</time></div></div>)}</div> : <EmptyPanel>No history yet</EmptyPanel>)}
+              {activeActivityTab === 'History' && (history.length ? <div className="td-history-list">{[...history].reverse().map((entry, index) => <div className="td-history-row" key={entry.id || index}><span className="td-history-dot" /><div><strong>{entry.actor || tr('You')}</strong> {entry.action || tr('updated this work item')}{entry.detail && <span> · {tr(entry.detail)}</span>}<time>{formatDate(entry.createdAt || entry.date, true)}</time></div></div>)}</div> : <EmptyPanel>{tr('No history yet')}</EmptyPanel>)}
 
               {activeActivityTab === 'Work log' && <>
                 <div className="wl-head">
-                  <span className="wl-total"><Icon name="clock" size={14} /> Total logged <strong data-testid="worklog-total">{formatDuration((workLogData?.totalMinutes || 0) + legacyWorkLogMinutes)}</strong></span>
-                  {allow.worklog && !space?.readOnly && <button type="button" className="wl-add" onClick={() => setLogWorkOpen(true)}><Icon name="plus" size={13} /> Log work</button>}
+                  <span className="wl-total"><Icon name="clock" size={14} />{' '}{tr('Total logged')}{' '}<strong data-testid="worklog-total">{formatDuration((workLogData?.totalMinutes || 0) + legacyWorkLogMinutes)}</strong></span>
+                  {allow.worklog && !space?.readOnly && <button type="button" className="wl-add" onClick={() => setLogWorkOpen(true)}><Icon name="plus" size={13} />{' '}{tr('Log work')}</button>}
                 </div>
                 {(workLogData?.entries?.length || workLogs.length) ? (
                   <div className="wl-table-wrap">
                     <table className="wl-table">
-                      <thead><tr><th>Description</th><th>Time</th><th>Work date</th><th>User</th><th aria-label="Actions" /></tr></thead>
+                      <thead><tr><th>{tr('Description')}</th><th>{tr('Time')}</th><th>{tr('Work date')}</th><th>{tr('User')}</th><th aria-label={tr('Actions')} /></tr></thead>
                       <tbody>
                         {(workLogData?.entries || []).map((entry) => (
                           <tr key={entry.id}>
-                            <td className="wl-desc">{entry.description}</td>
+                            <td className="wl-desc">{tr(entry.description)}</td>
                             <td className="wl-time">{formatDuration(entry.minutes)}</td>
                             <td className="wl-date">{formatDay(entry.workDate)}</td>
                             <td><span className="wl-user"><PersonAvatar person={entry.user} className="wl-avatar" />{entry.user?.fullName || '—'}</span></td>
-                            <td>{entry.permissions?.delete && <button type="button" className="wl-delete" onClick={() => deleteWorkLog(entry)} aria-label={`Delete work log of ${formatDay(entry.workDate)}`} title="Delete"><Icon name="trash" size={13} /></button>}</td>
+                            <td>{entry.permissions?.delete && <button type="button" className="wl-delete" onClick={() => deleteWorkLog(entry)} aria-label={tr('Delete work log of $0', formatDay(entry.workDate))} title={tr('Delete')}><Icon name="trash" size={13} /></button>}</td>
                           </tr>
                         ))}
                         {[...workLogs].reverse().map((entry, index) => (
                           <tr key={entry.id || `legacy-${index}`}>
-                            <td className="wl-desc">{entry.note || 'Work logged'} <span className="wl-legacy">(earlier entry)</span></td>
+                            <td className="wl-desc">{tr(entry.note) || tr('Work logged')} <span className="wl-legacy">{tr('(earlier entry)')}</span></td>
                             <td className="wl-time">{formatDuration(Math.round((Number(entry.hours) || 0) * 60))}</td>
                             <td className="wl-date">{formatDate(entry.createdAt)}</td>
                             <td>{entry.author || '—'}</td>
@@ -1175,26 +1175,26 @@ export default function TaskDetailDrawer({
                       </tbody>
                     </table>
                   </div>
-                ) : <EmptyPanel>No work log entries</EmptyPanel>}
+                ) : <EmptyPanel>{tr('No work log entries')}</EmptyPanel>}
               </>}
             </section>
           </main>
 
           <aside className="td-right-panel">
             <section className="td-people-card">
-              <h2><Icon name="users" size={15} /> People &amp; responsibilities</h2>
-              <div className="td-person-row"><span>Assignee</span><div>{assignee ? <><PersonAvatar person={assignee} className="td-avatar" /><strong>{userName(assignee)}</strong></> : <span className="td-unassigned-label">Unassigned</span>}</div></div>
-              <div className="td-person-row"><span>Creator</span><div>{creator ? <><PersonAvatar person={creator} className="td-avatar" /><strong>{userName(creator)}</strong></> : <span className="td-unassigned-label">—</span>}</div></div>
-              {issue.team && <div className="td-person-row"><span>Team</span><div><strong>{userName(issue.team)}</strong></div></div>}
+              <h2><Icon name="users" size={15} />{' '}{tr('People & responsibilities')}</h2>
+              <div className="td-person-row"><span>{tr('Assignee')}</span><div>{assignee ? <><PersonAvatar person={assignee} className="td-avatar" /><strong>{userName(assignee)}</strong></> : <span className="td-unassigned-label">{tr('Unassigned')}</span>}</div></div>
+              <div className="td-person-row"><span>{tr('Creator')}</span><div>{creator ? <><PersonAvatar person={creator} className="td-avatar" /><strong>{userName(creator)}</strong></> : <span className="td-unassigned-label">—</span>}</div></div>
+              {issue.team && <div className="td-person-row"><span>{tr('Team')}</span><div><strong>{userName(issue.team)}</strong></div></div>}
             </section>
           </aside>
         </div>
 
         {startModalOpen && <div className="td-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setStartModalOpen(false); }}>
           <div className="td-start-modal" role="dialog" aria-modal="true">
-            <div className="td-modal-title"><h2>Start</h2><button type="button" onClick={() => setStartModalOpen(false)}><Icon name="close" size={15} /></button></div>
-            <div className="td-modal-content"><label className="td-form-label">Assignee <b>*</b></label><UserSelect members={members} value={pendingAssignee} onChange={setPendingAssignee} /></div>
-            <div className="td-modal-footer"><button type="button" className="td-secondary-button" onClick={() => setStartModalOpen(false)}>Cancel</button><button type="button" className="td-primary-button" disabled={!pendingAssignee} onClick={confirmStart}>Update</button></div>
+            <div className="td-modal-title"><h2>{tr('Start')}</h2><button type="button" onClick={() => setStartModalOpen(false)}><Icon name="close" size={15} /></button></div>
+            <div className="td-modal-content"><label className="td-form-label">{tr('Assignee')}{' '}<b>*</b></label><UserSelect members={members} value={pendingAssignee} onChange={setPendingAssignee} /></div>
+            <div className="td-modal-footer"><button type="button" className="td-secondary-button" onClick={() => setStartModalOpen(false)}>{tr('Cancel')}</button><button type="button" className="td-primary-button" disabled={!pendingAssignee} onClick={confirmStart}>{tr('Update')}</button></div>
           </div>
         </div>}
 
@@ -1206,7 +1206,7 @@ export default function TaskDetailDrawer({
             onSaved={(result) => {
               setWorkLogData(result);
               setLogWorkOpen(false);
-              setCopied(`Logged ${formatDuration(result.created?.minutesPerDay || 0)}${result.created?.days > 1 ? ` × ${result.created.days} days` : ''}`);
+              setCopied(tr('Logged $0$1', formatDuration(result.created?.minutesPerDay || 0), result.created?.days > 1 ? ` × ${result.created.days} days` : ''));
               window.setTimeout(() => setCopied(''), 2200);
             }}
           />
@@ -1214,9 +1214,9 @@ export default function TaskDetailDrawer({
         {workflowOpen && <WorkflowModal spaceId={issue.spaceId ?? space.id} issueType={type} status={issue.status} issueKey={key} onClose={() => setWorkflowOpen(false)} />}
         {deleteConfirmOpen && <div className="td-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDeleteConfirmOpen(false); }}>
           <div className="td-start-modal" role="dialog" aria-modal="true">
-            <div className="td-modal-title"><h2>Delete work item?</h2><button type="button" onClick={() => setDeleteConfirmOpen(false)}><Icon name="close" size={15} /></button></div>
-            <div className="td-modal-content"><p>Are you sure you want to delete <strong>{key} — {title}</strong>?</p></div>
-            <div className="td-modal-footer"><button type="button" className="td-secondary-button" onClick={() => setDeleteConfirmOpen(false)}>Cancel</button><button type="button" className="td-danger-button" onClick={() => onDeleteTask(issue)}>Delete</button></div>
+            <div className="td-modal-title"><h2>{tr('Delete work item?')}</h2><button type="button" onClick={() => setDeleteConfirmOpen(false)}><Icon name="close" size={15} /></button></div>
+            <div className="td-modal-content"><p>{tr('Are you sure you want to delete')}{' '}<strong>{key} — {title}</strong>?</p></div>
+            <div className="td-modal-footer"><button type="button" className="td-secondary-button" onClick={() => setDeleteConfirmOpen(false)}>{tr('Cancel')}</button><button type="button" className="td-danger-button" onClick={() => onDeleteTask(issue)}>{tr('Delete')}</button></div>
           </div>
         </div>}
       </section>

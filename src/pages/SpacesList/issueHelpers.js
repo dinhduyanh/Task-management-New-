@@ -1,6 +1,7 @@
 // Shared helpers for reading work items and filtering/sorting them.
 // Used by the Space List, Board and Timeline views so they behave the same way.
 import { getIssueStatus } from './workflows';
+import { tr } from '../../i18n';
 
 export const ISSUE_TYPES = ['Epic', 'Task', 'Bug', 'Improvement', 'Story', 'Sub-task', 'Feature'];
 /** Issue types a parent of each type may contain. */
@@ -56,7 +57,7 @@ export function toDate(value) {
 }
 export function formatDateTime(value) {
   const date = toDate(value);
-  if (!date) return 'None';
+  if (!date) return tr('None');
   const pad = (number) => String(number).padStart(2, '0');
   return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
@@ -68,7 +69,7 @@ export function toDateInputValue(value) {
 }
 export function formatDateOnly(value) {
   const date = toDate(value);
-  if (!date) return 'None';
+  if (!date) return tr('None');
   const pad = (number) => String(number).padStart(2, '0');
   return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`;
 }

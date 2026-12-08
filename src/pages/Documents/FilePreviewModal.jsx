@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import Icon from '../../components/common/Icon';
 import { api } from '../../services/api';
 import { fileCategory, formatBytes } from '../../services/fileTypes';
+import { tr } from '../../i18n';
 
 /** Full-screen preview for images and PDFs, with previous/next through `files`. */
 export default function FilePreviewModal({ file, files = [], uploadedAt = '', onNavigate, onOpenWorkItem, onDelete, onClose }) {
@@ -33,18 +34,18 @@ export default function FilePreviewModal({ file, files = [], uploadedAt = '', on
           </div>
           <div className="dc-preview-actions">
             {files.length > 1 && <span className="dc-preview-count">{index + 1} / {files.length}</span>}
-            <button type="button" onClick={onOpenWorkItem}>Open {file.workItem?.key || 'work item'}</button>
-            <a href={api.attachmentUrl(file.id, 'download')} className="dc-preview-button"><Icon name="download" size={15} /> Download</a>
-            {onDelete && <button type="button" className="danger" onClick={onDelete} aria-label={`Delete ${file.name}`}><Icon name="trash" size={15} /></button>}
-            <button type="button" onClick={onClose} aria-label="Close preview"><Icon name="close" size={16} /></button>
+            <button type="button" onClick={onOpenWorkItem}>{tr('Open $0', file.workItem?.key || tr('work item'))}</button>
+            <a href={api.attachmentUrl(file.id, 'download')} className="dc-preview-button"><Icon name="download" size={15} />{' '}{tr('Download')}</a>
+            {onDelete && <button type="button" className="danger" onClick={onDelete} aria-label={tr('Delete $0', file.name)}><Icon name="trash" size={15} /></button>}
+            <button type="button" onClick={onClose} aria-label={tr('Close preview')}><Icon name="close" size={16} /></button>
           </div>
         </header>
         <div className="dc-preview-body">
-          {previous && <button type="button" className="dc-preview-nav is-prev" onClick={() => onNavigate(previous)} aria-label={`Previous: ${previous.name}`}>‹</button>}
+          {previous && <button type="button" className="dc-preview-nav is-prev" onClick={() => onNavigate(previous)} aria-label={tr('Previous: $0', previous.name)}>‹</button>}
           {isImage
             ? <img src={api.attachmentUrl(file.id)} alt={file.name} />
             : <iframe src={api.attachmentUrl(file.id)} title={file.name} />}
-          {next && <button type="button" className="dc-preview-nav is-next" onClick={() => onNavigate(next)} aria-label={`Next: ${next.name}`}>›</button>}
+          {next && <button type="button" className="dc-preview-nav is-next" onClick={() => onNavigate(next)} aria-label={tr('Next: $0', next.name)}>›</button>}
         </div>
       </div>
     </div>

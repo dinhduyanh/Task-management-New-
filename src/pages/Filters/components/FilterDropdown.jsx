@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import Icon from '../../../components/common/Icon';
 import PersonAvatar from '../../../components/common/PersonAvatar';
 import { searchText } from '../../../services/searchText';
+import { tr } from '../../../i18n';
 
 const USER_LIMIT = 10;
 const collator = new Intl.Collator('vi', { sensitivity: 'base' });
@@ -23,7 +24,7 @@ export default function FilterDropdown({
   people = false,
   single = false,
   searchable = true,
-  emptyText = 'No matches',
+  emptyText = tr('No matches'),
   renderOption = null,
   testId
 }) {
@@ -84,10 +85,10 @@ export default function FilterDropdown({
 
   const byValue = new Map(options.map((option) => [option.value, option]));
   const summary = single
-    ? (byValue.get(value)?.label || value || 'All')
-    : !selected.length ? 'All'
-      : selected.length === 1 ? (byValue.get(selected[0])?.shortLabel || byValue.get(selected[0])?.label || selected[0])
-        : `${byValue.get(selected[0])?.shortLabel || byValue.get(selected[0])?.label || selected[0]} +${selected.length - 1}`;
+    ? tr(byValue.get(value)?.label || value || 'All')
+    : !selected.length ? tr('All')
+      : selected.length === 1 ? tr(byValue.get(selected[0])?.shortLabel || byValue.get(selected[0])?.label || selected[0])
+        : `${tr(byValue.get(selected[0])?.shortLabel || byValue.get(selected[0])?.label || selected[0])} +${selected.length - 1}`;
 
   return (
     <>
@@ -100,7 +101,7 @@ export default function FilterDropdown({
         aria-expanded={open}
         data-testid={testId}
       >
-        <span className="fs-pill-label">{label}</span>
+        <span className="fs-pill-label">{tr(label)}</span>
         <span className="fs-pill-value" title={summary}>{summary}</span>
         <Icon name="chevron" size={13} />
       </button>
@@ -110,7 +111,7 @@ export default function FilterDropdown({
           className="fs-menu"
           style={position ? { top: position.top, left: position.left, minWidth: position.width } : { visibility: 'hidden' }}
           role="dialog"
-          aria-label={label}
+          aria-label={tr(label)}
         >
           {searchable && (
             <div className="fs-menu-search">
@@ -120,13 +121,13 @@ export default function FilterDropdown({
                 autoFocus
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={people ? 'Search people' : `Search ${label.toLowerCase()}`}
-                aria-label={`Search ${label}`}
+                placeholder={people ? tr('Search people') : tr('Search $0', label.toLowerCase())}
+                aria-label={tr('Search $0', label)}
               />
-              {query && <button type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }} aria-label="Clear search"><Icon name="close" size={11} /></button>}
+              {query && <button type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }} aria-label={tr('Clear search')}><Icon name="close" size={11} /></button>}
             </div>
           )}
-          <ul className="fs-menu-list" role="listbox" aria-multiselectable={!single || undefined} aria-label={label}>
+          <ul className="fs-menu-list" role="listbox" aria-multiselectable={!single || undefined} aria-label={tr(label)}>
             {visible.map((option) => {
               const checked = selected.includes(option.value);
               return (
@@ -136,7 +137,7 @@ export default function FilterDropdown({
                     {option.user && <PersonAvatar person={option.user} className="fs-avatar" />}
                     {renderOption ? renderOption(option) : option.icon}
                     <span className="fs-option-text">
-                      <span className="fs-option-label">{option.label}{option.isCurrentUser && <span className="fs-current-tag">(Current user)</span>}</span>
+                      <span className="fs-option-label">{tr(option.label)}{option.isCurrentUser && <span className="fs-current-tag">{tr('(Current user)')}</span>}</span>
                       {option.sublabel && <small>{option.sublabel}</small>}
                     </span>
                     {single && checked && <Icon name="check" size={13} className="fs-single-check" />}
@@ -144,13 +145,13 @@ export default function FilterDropdown({
                 </li>
               );
             })}
-            {!visible.length && <li className="fs-menu-empty" role="status">{query ? emptyText : 'Nothing to choose yet'}</li>}
+            {!visible.length && <li className="fs-menu-empty" role="status">{query ? tr(emptyText) : tr('Nothing to choose yet')}</li>}
           </ul>
-          {people && hiddenCount > 0 && <p className="fs-menu-hint">Showing {USER_LIMIT} people. Type a name to find others.</p>}
+          {people && hiddenCount > 0 && <p className="fs-menu-hint">{tr('Showing $0 people. Type a name to find others.', USER_LIMIT)}</p>}
           {!single && selected.length > 0 && (
             <div className="fs-menu-foot">
-              <span>{selected.length} selected</span>
-              <button type="button" onClick={() => onChange([])}>Clear</button>
+              <span>{tr('$0 selected', selected.length)}</span>
+              <button type="button" onClick={() => onChange([])}>{tr('Clear')}</button>
             </div>
           )}
         </div>,

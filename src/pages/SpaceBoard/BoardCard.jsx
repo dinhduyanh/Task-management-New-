@@ -14,6 +14,7 @@ import {
 } from '../SpacesList/issueHelpers';
 import { getIssueStatus } from '../SpacesList/workflows';
 import StatusBadge from '../SpacesList/StatusBadge';
+import { tr } from '../../i18n';
 
 // Custom MIME type so board columns can recognise a dragged card during dragover.
 export const ISSUE_DRAG_TYPE = 'application/x-taskflow-issue';
@@ -48,7 +49,7 @@ export default function BoardCard({ issue, childCount = 0, dragging = false, dra
       className={`sb-card ${dragging ? 'is-dragging' : ''} ${draggable ? '' : 'is-locked'}`}
       draggable={draggable}
       tabIndex={0}
-      aria-label={`${key} ${title}. Status ${status}. Press Enter to open.`}
+      aria-label={tr('$0 $1. Status $2. Press Enter to open.', key, title, status)}
       onClick={onOpen}
       onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onOpen(); } }}
       onDragStart={(event) => {
@@ -83,14 +84,14 @@ export default function BoardCard({ issue, childCount = 0, dragging = false, dra
       <div className="sb-card-foot">
         <span
           className={`sb-due ${overdue ? 'is-overdue' : ''} ${due ? '' : 'is-empty'}`}
-          title={due ? `${overdue ? 'Overdue · ' : ''}Due ${formatDateOnly(due)}` : 'No due date'}
+          title={due ? tr('$0Due $1', overdue ? 'Overdue · ' : '', formatDateOnly(due)) : tr('No due date')}
         >
           <Icon name="flag" size={13} />
-          {due ? formatDateOnly(due) : 'No due date'}
+          {due ? formatDateOnly(due) : tr('No due date')}
         </span>
         <span className="sb-card-people">
-          <span title={`Priority: ${issue.priority || 'Medium'}`}><PriorityIcon priority={issue.priority || 'Medium'} size={16} /></span>
-          <span className={`sb-avatar ${assignee ? '' : 'is-unassigned'}`} title={assignee ? `Assignee: ${assignee}` : 'Unassigned'}>
+          <span title={tr('Priority: $0', issue.priority || 'Medium')}><PriorityIcon priority={issue.priority || 'Medium'} size={16} /></span>
+          <span className={`sb-avatar ${assignee ? '' : 'is-unassigned'}`} title={assignee ? tr('Assignee: $0', assignee) : tr('Unassigned')}>
             {assignee ? <PersonAvatar person={issue.assignee && typeof issue.assignee === 'object' ? issue.assignee : assignee} className="sb-avatar-inner" /> : <Icon name="user" size={13} />}
           </span>
         </span>

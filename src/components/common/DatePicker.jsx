@@ -7,6 +7,7 @@ import {
   MONTHS, MONTHS_SHORT, POPOVER_WIDTH, WEEKDAYS, WEEKDAY_NAMES,
   addDays, addMonths, formatDisplayDate, parseIso, sameDay, startOfDay, toIso
 } from './dateUtils';
+import { tr } from '../../i18n';
 
 /** The 42 days shown for a month (weeks start on Monday). */
 function monthGrid(year, month) {
@@ -95,20 +96,20 @@ export function CalendarPopover({ anchorEl, value, min, max, onSelect, onClose, 
       ref={popoverRef}
       className="dp-popover"
       role="dialog"
-      aria-label="Choose date"
+      aria-label={tr('Choose date')}
       style={position ? { top: position.top, left: position.left } : { visibility: 'hidden' }}
       onKeyDown={onKeyDown}
       onMouseDown={(event) => event.stopPropagation()}
     >
       <div className="dp-head">
-        <button type="button" className="dp-nav" onClick={() => setCursor((current) => addMonths(current, view === 'days' ? -1 : -12))} aria-label={view === 'days' ? 'Previous month' : 'Previous year'}>
+        <button type="button" className="dp-nav" onClick={() => setCursor((current) => addMonths(current, view === 'days' ? -1 : -12))} aria-label={view === 'days' ? tr('Previous month') : tr('Previous year')}>
           <Icon name="chevron" size={15} />
         </button>
-        <button type="button" className="dp-title" onClick={() => setView(view === 'days' ? 'months' : 'days')} aria-label={view === 'days' ? 'Choose month and year' : 'Back to days'}>
-          {view === 'days' ? <>{MONTHS[cursor.getMonth()]} <span>{cursor.getFullYear()}</span></> : <span>{cursor.getFullYear()}</span>}
+        <button type="button" className="dp-title" onClick={() => setView(view === 'days' ? 'months' : 'days')} aria-label={view === 'days' ? tr('Choose month and year') : tr('Back to days')}>
+          {view === 'days' ? <>{tr(MONTHS[cursor.getMonth()])} <span>{cursor.getFullYear()}</span></> : <span>{cursor.getFullYear()}</span>}
           <Icon name="chevron" size={12} />
         </button>
-        <button type="button" className="dp-nav is-next" onClick={() => setCursor((current) => addMonths(current, view === 'days' ? 1 : 12))} aria-label={view === 'days' ? 'Next month' : 'Next year'}>
+        <button type="button" className="dp-nav is-next" onClick={() => setCursor((current) => addMonths(current, view === 'days' ? 1 : 12))} aria-label={view === 'days' ? tr('Next month') : tr('Next year')}>
           <Icon name="chevron" size={15} />
         </button>
       </div>
@@ -116,7 +117,7 @@ export function CalendarPopover({ anchorEl, value, min, max, onSelect, onClose, 
       {view === 'days' ? (
         <div className="dp-body" key={`${cursor.getFullYear()}-${cursor.getMonth()}`}>
           <div className="dp-weekdays" aria-hidden="true">
-            {WEEKDAYS.map((day, index) => <span key={day} className={index > 4 ? 'is-weekend' : ''}>{day}</span>)}
+            {WEEKDAYS.map((day, index) => <span key={day} className={index > 4 ? 'is-weekend' : ''}>{tr(day)}</span>)}
           </div>
           <div className="dp-grid" role="grid" ref={gridRef}>
             {days.map((date) => {
@@ -143,7 +144,7 @@ export function CalendarPopover({ anchorEl, value, min, max, onSelect, onClose, 
                   tabIndex={isCursor ? 0 : -1}
                   aria-selected={isSelected}
                   aria-disabled={disabled || undefined}
-                  aria-label={`${WEEKDAY_NAMES[date.getDay()]}, ${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}${sameDay(date, today) ? ' (today)' : ''}`}
+                  aria-label={`${tr(WEEKDAY_NAMES[date.getDay()])}, ${date.getDate()} ${tr(MONTHS[date.getMonth()])} ${date.getFullYear()}${sameDay(date, today) ? ` ${tr('(today)')}` : ''}`}
                   onClick={() => choose(date)}
                   onMouseEnter={() => { if (!disabled && inMonth) setCursor(date); }}
                 >
@@ -169,9 +170,9 @@ export function CalendarPopover({ anchorEl, value, min, max, onSelect, onClose, 
       )}
 
       <div className="dp-foot">
-        <button type="button" className="dp-link" onClick={() => (outOfRange(today) ? setCursor(today) : choose(today))}>Today</button>
-        <span className="dp-selected">{selected ? `${WEEKDAY_NAMES[selected.getDay()].slice(0, 3)}, ${formatDisplayDate(value)}` : 'No date'}</span>
-        {allowClear && <button type="button" className="dp-link is-muted" onClick={() => { onSelect(''); onClose(true); }} disabled={!value}>Clear</button>}
+        <button type="button" className="dp-link" onClick={() => (outOfRange(today) ? setCursor(today) : choose(today))}>{tr('Today')}</button>
+        <span className="dp-selected">{selected ? `${tr(WEEKDAY_NAMES[selected.getDay()].slice(0, 3))}, ${formatDisplayDate(value)}` : tr('No date')}</span>
+        {allowClear && <button type="button" className="dp-link is-muted" onClick={() => { onSelect(''); onClose(true); }} disabled={!value}>{tr('Clear')}</button>}
       </div>
     </div>,
     document.body
@@ -187,8 +188,8 @@ export default function DatePicker({
   onChange = () => {},
   min,
   max,
-  placeholder = 'Select date',
-  ariaLabel = 'Choose date',
+  placeholder = tr('Select date'),
+  ariaLabel = tr('Choose date'),
   disabled = false,
   clearable = true,
   className = '',
@@ -220,10 +221,10 @@ export default function DatePicker({
             aria-expanded={open}
           >
             <Icon name="calendar" size={15} />
-            <span className={label ? 'dp-value' : 'dp-placeholder'}>{label || placeholder}</span>
+            <span className={label ? 'dp-value' : 'dp-placeholder'}>{tr(label) || tr(placeholder)}</span>
           </button>
           {clearable && value && !disabled && (
-            <button type="button" className="dp-clear" onClick={() => onChange('')} aria-label={`Clear ${ariaLabel}`} title="Clear"><Icon name="close" size={12} /></button>
+            <button type="button" className="dp-clear" onClick={() => onChange('')} aria-label={tr('Clear $0', ariaLabel)} title={tr('Clear')}><Icon name="close" size={12} /></button>
           )}
         </div>
       )}

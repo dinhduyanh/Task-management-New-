@@ -4,6 +4,7 @@ import Sidebar from '../../components/layout/Sidebar';
 import Icon from '../../components/common/Icon';
 import { CalendarPopover } from '../../components/common/DatePicker';
 import './CreateSpace.css';
+import { tr } from '../../i18n';
 
 function formatDateInput(value) {
   const digits = value.replace(/\D/g, '').slice(0, 8);
@@ -55,7 +56,7 @@ function DateField({ id, label, value, onChange, required = false, error, min })
   return (
     <div className="space-form-field">
       <label className="space-field-label" htmlFor={`${id}-text`}>
-        {label}{required && <span className="required-star"> *</span>}
+        {tr(label)}{required && <span className="required-star"> *</span>}
       </label>
 
       <div ref={setControlEl} className={`space-date-control ${error ? 'has-error' : ''}`}>
@@ -68,7 +69,7 @@ function DateField({ id, label, value, onChange, required = false, error, min })
           inputMode="numeric"
           maxLength={10}
           autoComplete="off"
-          aria-label={label}
+          aria-label={tr(label)}
           aria-invalid={Boolean(error)}
         />
 
@@ -77,8 +78,8 @@ function DateField({ id, label, value, onChange, required = false, error, min })
             type="button"
             className="space-date-clear"
             onClick={() => onChange('')}
-            aria-label={`Clear ${label}`}
-            title="Clear date"
+            aria-label={tr('Clear $0', label)}
+            title={tr('Clear date')}
           >
             ×
           </button>
@@ -90,8 +91,8 @@ function DateField({ id, label, value, onChange, required = false, error, min })
           onClick={() => setCalendarOpen((open) => !open)}
           aria-haspopup="dialog"
           aria-expanded={calendarOpen}
-          aria-label={`Choose ${label}`}
-          title="Choose date"
+          aria-label={tr('Choose $0', label)}
+          title={tr('Choose date')}
         >
           <Icon name="calendar" size={17} />
         </button>
@@ -138,29 +139,29 @@ export default function CreateSpace({
     const normalizedCode = code.trim().toUpperCase();
 
     if (!normalizedCode) {
-      nextErrors.code = 'Code is required.';
+      nextErrors.code = tr('Code is required.');
     } else if (spaces.some((space) => space.code?.toUpperCase() === normalizedCode)) {
-      nextErrors.code = 'This Code already exists. Please enter another Code.';
+      nextErrors.code = tr('This Code already exists. Please enter another Code.');
     }
 
     if (!name.trim()) {
-      nextErrors.name = 'Name is required.';
+      nextErrors.name = tr('Name is required.');
     }
 
     if (!startDate.trim()) {
-      nextErrors.startDate = 'Start Date is required.';
+      nextErrors.startDate = tr('Start Date is required.');
     } else if (!parseDate(startDate)) {
-      nextErrors.startDate = 'Enter a valid date in dd-mm-yyyy format.';
+      nextErrors.startDate = tr('Enter a valid date in dd-mm-yyyy format.');
     }
 
     if (endDate.trim() && !parseDate(endDate)) {
-      nextErrors.endDate = 'Enter a valid date in dd-mm-yyyy format.';
+      nextErrors.endDate = tr('Enter a valid date in dd-mm-yyyy format.');
     }
 
     const parsedStart = parseDate(startDate);
     const parsedEnd = parseDate(endDate);
     if (parsedStart && parsedEnd && parsedEnd < parsedStart) {
-      nextErrors.endDate = 'End Date cannot be earlier than Start Date.';
+      nextErrors.endDate = tr('End Date cannot be earlier than Start Date.');
     }
 
     setErrors(nextErrors);
@@ -203,34 +204,33 @@ export default function CreateSpace({
             type="button"
             className="create-space-back-button"
             onClick={onBack}
-            aria-label="Go back to previous screen"
+            aria-label={tr('Go back to previous screen')}
           >
             <Icon name="arrowLeft" size={19} />
           </button>
-          <span>Spaces</span>
+          <span>{tr('Spaces')}</span>
           <span className="create-space-breadcrumb-separator">/</span>
-          <span className="create-space-current-crumb">New Space</span>
+          <span className="create-space-current-crumb">{tr('New Space')}</span>
         </div>
 
         <form className="create-space-card" onSubmit={handleSubmit} noValidate>
           <div className="create-space-card-heading">
             <div>
-              <h1>Name your space</h1>
-              <p>Required fields are marked with an asterisk <span className="required-star">*</span></p>
+              <h1>{tr('Name your space')}</h1>
+              <p>{tr('Required fields are marked with an asterisk')}{' '}<span className="required-star">*</span></p>
             </div>
           </div>
 
           <div className="create-space-form-body">
             <div className="create-space-fields-grid">
               <div className="space-form-field">
-                <label className="space-field-label" htmlFor="space-code">
-                  Code<span className="required-star"> *</span>
+                <label className="space-field-label" htmlFor="space-code">{tr('Code')}<span className="required-star"> *</span>
                 </label>
                 <input
                   id="space-code"
                   className={`space-text-input ${errors.code ? 'has-error' : ''}`}
                   type="text"
-                  placeholder="Code"
+                  placeholder={tr('Code')}
                   value={code}
                   maxLength={30}
                   onChange={(event) => {
@@ -244,14 +244,13 @@ export default function CreateSpace({
               </div>
 
               <div className="space-form-field">
-                <label className="space-field-label" htmlFor="space-name">
-                  Name<span className="required-star"> *</span>
+                <label className="space-field-label" htmlFor="space-name">{tr('Name')}<span className="required-star"> *</span>
                 </label>
                 <input
                   id="space-name"
                   className={`space-text-input ${errors.name ? 'has-error' : ''}`}
                   type="text"
-                  placeholder="Enter value for Name"
+                  placeholder={tr('Enter value for Name')}
                   value={name}
                   maxLength={120}
                   onChange={(event) => {
@@ -266,7 +265,7 @@ export default function CreateSpace({
 
               <DateField
                 id="space-start-date"
-                label="Start Date"
+                label={tr('Start Date')}
                 value={startDate}
                 onChange={(value) => {
                   setStartDate(value);
@@ -290,35 +289,31 @@ export default function CreateSpace({
                   size={16}
                   className={otherInfoExpanded ? 'space-accordion-chevron expanded' : 'space-accordion-chevron'}
                 />
-                <span>Other information</span>
-                <span className="space-optional-label">Optional</span>
+                <span>{tr('Other information')}</span>
+                <span className="space-optional-label">{tr('Optional')}</span>
               </button>
 
               {otherInfoExpanded && (
                 <div className="space-other-info-content">
                   <div className="create-space-fields-grid">
                     <div className="space-form-field">
-                      <label className="space-field-label" htmlFor="space-project-manager">
-                        Project Manager
-                      </label>
+                      <label className="space-field-label" htmlFor="space-project-manager">{tr('Project Manager')}</label>
                       <select
                         id="space-project-manager"
                         className="space-select-input"
                         value={projectManager}
                         onChange={(event) => setProjectManager(event.target.value)}
                       >
-                        <option value="">Select Project Manager</option>
-                        <option value="__no_users__" disabled>No users available yet</option>
+                        <option value="">{tr('Select Project Manager')}</option>
+                        <option value="__no_users__" disabled>{tr('No users available yet')}</option>
                       </select>
-                      <span className="space-field-hint">
-                        User options will be loaded when user management is connected.
-                      </span>
+                      <span className="space-field-hint">{tr('User options will be loaded when user management is connected.')}</span>
                     </div>
 
                     <div className="space-form-field">
                       <DateField
                         id="space-end-date"
-                        label="End Date"
+                        label={tr('End Date')}
                         value={endDate}
                         min={startDate}
                         onChange={(value) => {
@@ -330,13 +325,11 @@ export default function CreateSpace({
                     </div>
 
                     <div className="space-form-field space-description-field">
-                      <label className="space-field-label" htmlFor="space-description">
-                        Description
-                      </label>
+                      <label className="space-field-label" htmlFor="space-description">{tr('Description')}</label>
                       <textarea
                         id="space-description"
                         className="space-textarea"
-                        placeholder="Enter value for Description"
+                        placeholder={tr('Enter value for Description')}
                         rows={4}
                         value={description}
                         maxLength={1000}
@@ -345,7 +338,7 @@ export default function CreateSpace({
                     </div>
 
                     <fieldset className="space-form-field space-implementation-field">
-                      <legend className="space-field-label">Đối tượng thực hiện</legend>
+                      <legend className="space-field-label">{tr('Đối tượng thực hiện')}</legend>
                       <div className="space-radio-group">
                         <label className="space-radio-option">
                           <input
@@ -356,7 +349,7 @@ export default function CreateSpace({
                             onChange={(event) => setImplementationType(event.target.value)}
                           />
                           <span className="space-radio-visual" />
-                          <span>Cá nhân</span>
+                          <span>{tr('Cá nhân')}</span>
                         </label>
                         <label className="space-radio-option">
                           <input
@@ -367,7 +360,7 @@ export default function CreateSpace({
                             onChange={(event) => setImplementationType(event.target.value)}
                           />
                           <span className="space-radio-visual" />
-                          <span>Đơn vị</span>
+                          <span>{tr('Đơn vị')}</span>
                         </label>
                       </div>
                     </fieldset>
@@ -378,12 +371,8 @@ export default function CreateSpace({
           </div>
 
           <div className="create-space-card-footer">
-            <button type="button" className="space-cancel-button" onClick={onCancel}>
-              Cancel
-            </button>
-            <button type="submit" className="space-save-button">
-              Save
-            </button>
+            <button type="button" className="space-cancel-button" onClick={onCancel}>{tr('Cancel')}</button>
+            <button type="submit" className="space-save-button">{tr('Save')}</button>
           </div>
         </form>
       </main>

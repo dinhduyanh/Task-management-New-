@@ -33,6 +33,7 @@ import {
 } from './timelineScale';
 import { useProjectPermissions } from '../../services/projectPermissions';
 import './SpaceTimeline.css';
+import { tr } from '../../i18n';
 
 const COMPACT_QUERY = '(max-width: 760px)';
 
@@ -71,7 +72,7 @@ function RowMenu({ issue, canAddChild, canDelete = true, hasBar, onOpen, onAddCh
       <button
         type="button"
         className="tl-icon-button"
-        aria-label={`More actions for ${issueKey(issue)}`}
+        aria-label={tr('More actions for $0', issueKey(issue))}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -80,10 +81,10 @@ function RowMenu({ issue, canAddChild, canDelete = true, hasBar, onOpen, onAddCh
       </button>
       {open && (
         <div className="tl-menu" role="menu">
-          <button type="button" role="menuitem" onClick={run(onOpen)}>View details</button>
-          {canAddChild && <button type="button" role="menuitem" onClick={run(onAddChild)}>Add child work item</button>}
-          {hasBar && <button type="button" role="menuitem" onClick={run(onScrollTo)}>Scroll to bar</button>}
-          {canDelete && <button type="button" role="menuitem" className="danger" onClick={run(onDelete)}>Delete</button>}
+          <button type="button" role="menuitem" onClick={run(onOpen)}>{tr('View details')}</button>
+          {canAddChild && <button type="button" role="menuitem" onClick={run(onAddChild)}>{tr('Add child work item')}</button>}
+          {hasBar && <button type="button" role="menuitem" onClick={run(onScrollTo)}>{tr('Scroll to bar')}</button>}
+          {canDelete && <button type="button" role="menuitem" className="danger" onClick={run(onDelete)}>{tr('Delete')}</button>}
         </div>
       )}
     </div>
@@ -91,7 +92,7 @@ function RowMenu({ issue, canAddChild, canDelete = true, hasBar, onOpen, onAddCh
 }
 
 function dueText(span, completed, today) {
-  if (!span) return { text: 'No dates', tone: 'muted' };
+  if (!span) return { text: tr('No dates'), tone: 'muted' };
   const due = formatDay(span.end);
   if (completed) return { text: due, tone: '' };
   const late = diffDays(span.end, today);
@@ -213,7 +214,7 @@ export default function SpaceTimeline({
 
   async function handleCreate(payload) {
     const created = await onCreateTask(payload);
-    if (created) setToast({ type: 'success', message: `${issueKey(created)} created.` });
+    if (created) setToast({ type: 'success', message: tr('$0 created.', issueKey(created)) });
     return created;
   }
 
@@ -232,15 +233,15 @@ export default function SpaceTimeline({
       <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="spaces-list-main tl-main">
-        <ProjectHeader space={space} title={`${space.code || spaceName} timeline`} activeTab="Timeline" onNavigate={onNavigate} />
-        <IssueToolbar filters={filters} searchLabel="Search work items on the timeline" />
+        <ProjectHeader space={space} title={tr('$0 timeline', space.code || spaceName)} activeTab="Timeline" onNavigate={onNavigate} />
+        <IssueToolbar filters={filters} searchLabel={tr('Search work items on the timeline')} />
 
         {legendTypes.length > 0 && (
-          <div className="tl-legend" aria-label="Bar colours by issue type">
+          <div className="tl-legend" aria-label={tr('Bar colours by issue type')}>
             {legendTypes.map((type) => (
               <span key={type}><i className={`tl-swatch ${TYPE_CLASS(type)}`} aria-hidden="true" />{type}</span>
             ))}
-            <span><i className="tl-swatch is-overdue" aria-hidden="true" />Overdue</span>
+            <span><i className="tl-swatch is-overdue" aria-hidden="true" />{tr('Overdue')}</span>
           </div>
         )}
 
@@ -248,21 +249,21 @@ export default function SpaceTimeline({
           <div className={`tl-grid zoom-${zoom}`} style={gridStyle}>
             <div className="tl-head">
               <div className="tl-corner">
-                <span className="tl-corner-title">Timeline</span>
-                <div className="tl-zoom" role="group" aria-label="Time scale">
+                <span className="tl-corner-title">{tr('Timeline')}</span>
+                <div className="tl-zoom" role="group" aria-label={tr('Time scale')}>
                   {Object.entries(ZOOM_LEVELS).map(([key, level]) => (
                     <button key={key} type="button" className={zoom === key ? 'active' : ''} aria-pressed={zoom === key} onClick={() => setZoom(key)}>
-                      {level.label}
+                      {tr(level.label)}
                     </button>
                   ))}
                 </div>
-                <button type="button" className="tl-today-button" onClick={() => scrollToDay(todayOffset, 'smooth')}>Today</button>
+                <button type="button" className="tl-today-button" onClick={() => scrollToDay(todayOffset, 'smooth')}>{tr('Today')}</button>
               </div>
               <div className="tl-scale" style={{ width: chartWidth }}>
                 <div className="tl-scale-row tl-scale-months">
                   {months.map((month) => (
                     <span key={month.key} style={{ left: month.offset * dayWidth, width: month.length * dayWidth }}>
-                      <b>{month.length * dayWidth > 110 ? month.label : month.shortLabel}</b>
+                      <b>{month.length * dayWidth > 110 ? tr(month.label) : month.shortLabel}</b>
                     </span>
                   ))}
                 </div>
@@ -277,7 +278,7 @@ export default function SpaceTimeline({
                       );
                     })
                     : weeks.map((week) => (
-                      <span key={week.key} style={{ left: week.offset * dayWidth, width: week.length * dayWidth }}>{week.label}</span>
+                      <span key={week.key} style={{ left: week.offset * dayWidth, width: week.length * dayWidth }}>{tr(week.label)}</span>
                     ))}
                 </div>
               </div>
@@ -304,7 +305,7 @@ export default function SpaceTimeline({
                   <div className="tl-row" key={id}>
                     <div className="tl-cell" style={{ paddingLeft: 10 + depth * 22 }}>
                       {childCount > 0 ? (
-                        <button type="button" className="tl-toggle" aria-expanded={!collapsed.has(id)} aria-label={`${collapsed.has(id) ? 'Expand' : 'Collapse'} ${issueKey(issue)}`} onClick={() => toggle(id)}>
+                        <button type="button" className="tl-toggle" aria-expanded={!collapsed.has(id)} aria-label={collapsed.has(id) ? tr('Expand $0', issueKey(issue)) : tr('Collapse $0', issueKey(issue))} onClick={() => toggle(id)}>
                           <Icon name="chevron" size={14} />
                         </button>
                       ) : <span className="tl-toggle-spacer" />}
@@ -326,8 +327,8 @@ export default function SpaceTimeline({
                         className="tl-icon-button"
                         onClick={() => openCreate(issue)}
                         disabled={!childTypes.length || !mayCreate}
-                        aria-label={`Add child work item to ${issueKey(issue)}`}
-                        title={childTypes.length ? `Add ${childTypes.join(', ')}` : `${type} cannot have child work items`}
+                        aria-label={tr('Add child work item to $0', issueKey(issue))}
+                        title={childTypes.length ? tr('Add $0', childTypes.join(', ')) : tr('$0 cannot have child work items', type)}
                       >
                         <Icon name="plus" size={15} />
                       </button>
@@ -348,8 +349,8 @@ export default function SpaceTimeline({
                           type="button"
                           className={`tl-bar ${TYPE_CLASS(type)} ${completed ? 'is-completed' : ''}`}
                           style={{ left: startOffset * dayWidth + 2, width: Math.max(length * dayWidth - 4, 6) }}
-                          title={`${issueKey(issue)} · ${issueSummary(issue)}\n${formatDay(span.start)} → ${formatDay(span.end)} (${length} day${length === 1 ? '' : 's'})`}
-                          aria-label={`${issueKey(issue)} from ${formatDay(span.start)} to ${formatDay(span.end)}. Open details.`}
+                          title={tr('$0 · $1\n$2 → $3 ($4 day$5)', issueKey(issue), issueSummary(issue), formatDay(span.start), formatDay(span.end), length, length === 1 ? '' : 's')}
+                          aria-label={tr('$0 from $1 to $2. Open details.', issueKey(issue), formatDay(span.start), formatDay(span.end))}
                           onClick={() => setDetailIssueId(issue.id)}
                         />
                       )}
@@ -357,7 +358,7 @@ export default function SpaceTimeline({
                         <span
                           className="tl-overdue"
                           style={{ left: (endOffset + 1) * dayWidth, width: overdueDays * dayWidth }}
-                          title={`${overdueDays} day${overdueDays === 1 ? '' : 's'} overdue`}
+                          title={tr('$0 day$1 overdue', overdueDays, overdueDays === 1 ? '' : 's')}
                           aria-hidden="true"
                         />
                       )}
@@ -369,7 +370,7 @@ export default function SpaceTimeline({
               {rows.length === 0 && (
                 <div className="tl-row tl-empty-row">
                   <div className="tl-cell tl-empty">
-                    {inSpace.length ? 'No work items match your filters.' : 'No work items yet.'}
+                    {inSpace.length ? tr('No work items match your filters.') : tr('No work items yet.')}
                   </div>
                   <div className="tl-track" />
                 </div>
@@ -379,8 +380,7 @@ export default function SpaceTimeline({
                 <div className="tl-cell">
                   {mayCreate && (
                     <button type="button" className="tl-create" onClick={() => openCreate()}>
-                      <Icon name="plus" size={15} /> Create work item
-                    </button>
+                      <Icon name="plus" size={15} />{' '}{tr('Create work item')}</button>
                   )}
                 </div>
                 <div className="tl-track" />
@@ -421,25 +421,23 @@ export default function SpaceTimeline({
         <div className="slv-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDeleteTarget(null); }}>
           <div className="slv-modal slv-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="tl-delete-title">
             <div className="slv-modal-head">
-              <h2 id="tl-delete-title">Delete {issueKey(deleteTarget)}?</h2>
-              <button type="button" onClick={() => setDeleteTarget(null)} aria-label="Close">×</button>
+              <h2 id="tl-delete-title">{tr('Delete $0?', issueKey(deleteTarget))}</h2>
+              <button type="button" onClick={() => setDeleteTarget(null)} aria-label={tr('Close')}>×</button>
             </div>
             <div className="slv-modal-content">
-              <p className="slv-confirm-text">“{issueSummary(deleteTarget)}” will be permanently deleted.</p>
+              <p className="slv-confirm-text">{tr('“$0” will be permanently deleted.', issueSummary(deleteTarget))}</p>
             </div>
             <div className="slv-modal-foot">
-              <button type="button" className="slv-btn secondary" onClick={() => setDeleteTarget(null)}>Cancel</button>
+              <button type="button" className="slv-btn secondary" onClick={() => setDeleteTarget(null)}>{tr('Cancel')}</button>
               <button
                 type="button"
                 className="slv-btn danger"
                 onClick={() => {
                   onDeleteTasks([deleteTarget.id]);
-                  setToast({ type: 'success', message: `${issueKey(deleteTarget)} deleted.` });
+                  setToast({ type: 'success', message: tr('$0 deleted.', issueKey(deleteTarget)) });
                   setDeleteTarget(null);
                 }}
-              >
-                Delete
-              </button>
+              >{tr('Delete')}</button>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 // Date maths for the Timeline (Gantt) view. All dates are local calendar days.
 import { dateValue, toDate } from '../SpacesList/issueHelpers';
+import { tr } from '../../i18n';
 
 export const ZOOM_LEVELS = {
   week: { label: 'Week', dayWidth: 32 },
@@ -77,8 +78,8 @@ export function monthSegments(range) {
     const segmentEnd = next > range.end ? addDays(range.end, 1) : next;
     segments.push({
       key: `${cursor.getFullYear()}-${cursor.getMonth()}`,
-      label: `${MONTH_NAMES[cursor.getMonth()]} ${cursor.getFullYear()}`,
-      shortLabel: `${SHORT_MONTHS[cursor.getMonth()]} ${String(cursor.getFullYear()).slice(2)}`,
+      label: `${tr(MONTH_NAMES[cursor.getMonth()])} ${cursor.getFullYear()}`,
+      shortLabel: `${tr(SHORT_MONTHS[cursor.getMonth()])} ${String(cursor.getFullYear()).slice(2)}`,
       offset: diffDays(range.start, cursor),
       length: diffDays(cursor, segmentEnd)
     });
@@ -92,7 +93,7 @@ export function weekSegments(range) {
   const segments = [];
   for (let offset = 0; offset < range.days; offset += 7) {
     const day = addDays(range.start, offset);
-    segments.push({ key: offset, label: `${SHORT_MONTHS[day.getMonth()]} ${day.getDate()}`, offset, length: Math.min(7, range.days - offset) });
+    segments.push({ key: offset, label: `${tr(SHORT_MONTHS[day.getMonth()])} ${day.getDate()}`, offset, length: Math.min(7, range.days - offset) });
   }
   return segments;
 }

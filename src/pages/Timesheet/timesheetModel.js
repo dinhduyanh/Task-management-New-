@@ -1,4 +1,5 @@
-// Timesheet model: date ranges, period columns and the grouped rows of the matrix.
+
+import { tr } from '../../i18n';// Timesheet model: date ranges, period columns and the grouped rows of the matrix.
 // Pure functions (no React) so they can be tested on their own.
 
 const DAY = 86400000;
@@ -71,16 +72,16 @@ export function rangeTitle(range, period) {
   const to = new Date(parseIso(range.to));
   if (period === 'month') return String(from.getUTCFullYear());
   if (range.from === defaultRange('day', range.from).from && range.to === defaultRange('day', range.from).to) {
-    return `${MONTH_NAMES[from.getUTCMonth()]}, ${from.getUTCFullYear()}`;
+    return `${tr(MONTH_NAMES[from.getUTCMonth()])}, ${from.getUTCFullYear()}`;
   }
-  return `${MONTHS[from.getUTCMonth()]} ${from.getUTCDate()} - ${MONTHS[to.getUTCMonth()]} ${to.getUTCDate()}, ${to.getUTCFullYear()}`;
+  return `${tr(MONTHS[from.getUTCMonth()])} ${from.getUTCDate()} - ${tr(MONTHS[to.getUTCMonth()])} ${to.getUTCDate()}, ${to.getUTCFullYear()}`;
 }
 
 /** "Nov 1 - Nov 30" */
 export function rangeLabel(range) {
   const from = new Date(parseIso(range.from));
   const to = new Date(parseIso(range.to));
-  return `${MONTHS[from.getUTCMonth()]} ${from.getUTCDate()} - ${MONTHS[to.getUTCMonth()]} ${to.getUTCDate()}`;
+  return `${tr(MONTHS[from.getUTCMonth()])} ${from.getUTCDate()} - ${tr(MONTHS[to.getUTCMonth()])} ${to.getUTCDate()}`;
 }
 
 /* -------------------------------------------------------------- columns */
@@ -117,7 +118,7 @@ export function buildColumns(range, period, today = todayIso()) {
     return days.map((iso) => {
       const date = new Date(parseIso(iso));
       const weekday = date.getUTCDay();
-      return { key: iso, label: `${WEEKDAYS[weekday]}, ${String(date.getUTCDate()).padStart(2, '0')} ${MONTHS[date.getUTCMonth()]}`, weekend: weekday === 0 || weekday === 6, today: iso === today, days: [iso] };
+      return { key: iso, label: `${tr(WEEKDAYS[weekday])}, ${String(date.getUTCDate()).padStart(2, '0')} ${tr(MONTHS[date.getUTCMonth()])}`, weekend: weekday === 0 || weekday === 6, today: iso === today, days: [iso] };
     });
   }
   const groups = new Map();
@@ -130,10 +131,10 @@ export function buildColumns(range, period, today = todayIso()) {
     const first = new Date(parseIso(list[0]));
     const last = new Date(parseIso(list[list.length - 1]));
     if (period === 'month') {
-      return { key, label: `${MONTHS[first.getUTCMonth()]} ${first.getUTCFullYear()}`, weekend: false, today: key === today.slice(0, 7), days: list };
+      return { key, label: `${tr(MONTHS[first.getUTCMonth()])} ${first.getUTCFullYear()}`, weekend: false, today: key === today.slice(0, 7), days: list };
     }
-    const span = `${String(first.getUTCDate()).padStart(2, '0')} ${MONTHS[first.getUTCMonth()]} - ${String(last.getUTCDate()).padStart(2, '0')} ${MONTHS[last.getUTCMonth()]}`;
-    return { key, label: `Week ${weekNumber(list[0])}`, sub: span, weekend: false, today: list.includes(today), days: list };
+    const span = `${String(first.getUTCDate()).padStart(2, '0')} ${tr(MONTHS[first.getUTCMonth()])} - ${String(last.getUTCDate()).padStart(2, '0')} ${tr(MONTHS[last.getUTCMonth()])}`;
+    return { key, label: tr('Week $0', weekNumber(list[0])), sub: span, weekend: false, today: list.includes(today), days: list };
   });
 }
 

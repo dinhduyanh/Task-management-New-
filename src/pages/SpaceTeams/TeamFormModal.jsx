@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '../../components/common/Icon';
 import UserAvatar from '../../components/common/UserAvatar';
+import { tr } from '../../i18n';
 
 const CODE_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/;
 
@@ -40,9 +41,9 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
   }, [users, query, selectedOnly, members]);
 
   const fieldErrors = {
-    code: !code.trim() ? 'Code is required.' : !CODE_RE.test(code.trim()) ? 'Use 1-20 letters, numbers, "-" or "_".' : '',
-    name: !name.trim() ? 'Name is required.' : '',
-    members: !members.size ? 'Select at least one member.' : !leadId ? 'Choose a team lead.' : ''
+    code: !code.trim() ? tr('Code is required.') : !CODE_RE.test(code.trim()) ? tr('Use 1-20 letters, numbers, "-" or "_".') : '',
+    name: !name.trim() ? tr('Name is required.') : '',
+    members: !members.size ? tr('Select at least one member.') : !leadId ? tr('Choose a team lead.') : ''
   };
   const invalid = Object.values(fieldErrors).some(Boolean);
   const dirty = code !== (team?.code || '') || name !== (team?.name || '') || unit !== (team?.unit || '') ||
@@ -50,7 +51,7 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
     JSON.stringify([...members].sort()) !== JSON.stringify([...initialMembers(team)].sort());
 
   function requestClose() {
-    if (dirty && !saving && !window.confirm('Discard the changes to this team?')) return;
+    if (dirty && !saving && !window.confirm(tr('Discard the changes to this team?'))) return;
     onClose();
   }
 
@@ -122,40 +123,40 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
     <div className="tm-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
       <form className="tm-modal" role="dialog" aria-modal="true" aria-labelledby="tm-title" onSubmit={submit} noValidate>
         <header className="tm-head">
-          <h2 id="tm-title">User team information</h2>
-          <button type="button" className="tm-icon-button" onClick={requestClose} aria-label="Close"><Icon name="close" size={18} /></button>
+          <h2 id="tm-title">{tr('User team information')}</h2>
+          <button type="button" className="tm-icon-button" onClick={requestClose} aria-label={tr('Close')}><Icon name="close" size={18} /></button>
         </header>
 
         <div className="tm-body">
           <section className="tm-section" aria-labelledby="tm-general">
-            <h3 id="tm-general">General information</h3>
+            <h3 id="tm-general">{tr('General information')}</h3>
             <div className="tm-grid">
               <label className="tm-field">
-                <span>Code <b aria-hidden="true">*</b></span>
+                <span>{tr('Code')}{' '}<b aria-hidden="true">*</b></span>
                 <input
                   value={code}
                   maxLength={20}
                   autoFocus={!editing}
                   onChange={(event) => setCode(event.target.value.toUpperCase())}
                   aria-invalid={touched && Boolean(fieldErrors.code)}
-                  placeholder="e.g. TEAM-A"
+                  placeholder={tr('e.g. TEAM-A')}
                 />
                 {touched && fieldErrors.code && <small className="tm-error-text">{fieldErrors.code}</small>}
               </label>
               <label className="tm-field tm-wide">
-                <span>Name <b aria-hidden="true">*</b></span>
-                <input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} aria-invalid={touched && Boolean(fieldErrors.name)} placeholder="Team name" />
+                <span>{tr('Name')}{' '}<b aria-hidden="true">*</b></span>
+                <input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} aria-invalid={touched && Boolean(fieldErrors.name)} placeholder={tr('Team name')} />
                 {touched && fieldErrors.name && <small className="tm-error-text">{fieldErrors.name}</small>}
               </label>
               <label className="tm-field tm-full">
-                <span>Unit</span>
-                <input value={unit} maxLength={100} list="tm-unit-options" onChange={(event) => setUnit(event.target.value)} placeholder="Select or type a unit" />
+                <span>{tr('Unit')}</span>
+                <input value={unit} maxLength={100} list="tm-unit-options" onChange={(event) => setUnit(event.target.value)} placeholder={tr('Select or type a unit')} />
                 <datalist id="tm-unit-options">
                   {unitOptions.map((option) => <option key={option} value={option} />)}
                 </datalist>
               </label>
               <label className="tm-field tm-full">
-                <span>Description</span>
+                <span>{tr('Description')}</span>
                 <textarea rows={3} maxLength={1000} value={description} onChange={(event) => setDescription(event.target.value)} />
               </label>
             </div>
@@ -163,22 +164,20 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
 
           <section className="tm-section" aria-labelledby="tm-members">
             <div className="tm-members-head">
-              <h3 id="tm-members">Members</h3>
-              <span className="tm-members-summary">
-                {members.size} selected{leadUser ? <> · Team lead: <strong>{leadUser.fullName || leadUser.username}</strong></> : ''}
+              <h3 id="tm-members">{tr('Members')}</h3>
+              <span className="tm-members-summary">{tr('$0 selected', members.size)}{leadUser ? <>{' '}{tr('· Team lead:')}{' '}<strong>{leadUser.fullName || leadUser.username}</strong></> : ''}
               </span>
             </div>
             <div className="tm-members-tools">
               <div className="tm-search">
                 <Icon name="search" size={14} />
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search users by name, username or email" aria-label="Search users" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr('Search users by name, username or email')} aria-label={tr('Search users')} />
               </div>
               <label className="tm-check-label">
-                <input type="checkbox" checked={selectedOnly} onChange={(event) => setSelectedOnly(event.target.checked)} /> Selected only
-              </label>
+                <input type="checkbox" checked={selectedOnly} onChange={(event) => setSelectedOnly(event.target.checked)} />{' '}{tr('Selected only')}</label>
             </div>
 
-            <div className="tm-table" role="table" aria-label="Users">
+            <div className="tm-table" role="table" aria-label={tr('Users')}>
               <div className="tm-row tm-row-head" role="row">
                 <span role="columnheader">
                   <input
@@ -187,11 +186,11 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
                     disabled={!visibleUsers.length}
                     ref={(node) => { if (node) node.indeterminate = visibleSelected > 0 && !allVisibleSelected; }}
                     onChange={(event) => toggleAllVisible(event.target.checked)}
-                    aria-label="Select all listed users"
+                    aria-label={tr('Select all listed users')}
                   />
                 </span>
-                <span role="columnheader">Member</span>
-                <span role="columnheader">Role</span>
+                <span role="columnheader">{tr('Member')}</span>
+                <span role="columnheader">{tr('Role')}</span>
               </div>
               {visibleUsers.map((user) => {
                 const id = String(user.id);
@@ -199,7 +198,7 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
                 return (
                   <div key={id} className={`tm-row ${role ? 'is-selected' : ''}`} role="row">
                     <span role="cell">
-                      <input type="checkbox" checked={Boolean(role)} onChange={() => toggleMember(id)} aria-label={`Add ${user.fullName || user.username} to the team`} />
+                      <input type="checkbox" checked={Boolean(role)} onChange={() => toggleMember(id)} aria-label={tr('Add $0 to the team', user.fullName || user.username)} />
                     </span>
                     <span role="cell" className="tm-user" onClick={() => toggleMember(id)}>
                       <UserAvatar user={user} size={30} />
@@ -210,18 +209,18 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
                     </span>
                     <span role="cell">
                       {role ? (
-                        <span className="tm-role" role="radiogroup" aria-label={`Role of ${user.fullName || user.username}`}>
-                          <button type="button" role="radio" aria-checked={role === 'member'} className={role === 'member' ? 'active' : ''} disabled={role === 'lead'} title={role === 'lead' ? 'Choose another team lead to change this role' : undefined}>Member</button>
-                          <button type="button" role="radio" aria-checked={role === 'lead'} className={role === 'lead' ? 'active is-lead' : ''} onClick={() => makeLead(id)}>Team lead</button>
+                        <span className="tm-role" role="radiogroup" aria-label={tr('Role of $0', user.fullName || user.username)}>
+                          <button type="button" role="radio" aria-checked={role === 'member'} className={role === 'member' ? 'active' : ''} disabled={role === 'lead'} title={role === 'lead' ? tr('Choose another team lead to change this role') : undefined}>{tr('Member')}</button>
+                          <button type="button" role="radio" aria-checked={role === 'lead'} className={role === 'lead' ? 'active is-lead' : ''} onClick={() => makeLead(id)}>{tr('Team lead')}</button>
                         </span>
-                      ) : <span className="tm-muted">Not in team</span>}
+                      ) : <span className="tm-muted">{tr('Not in team')}</span>}
                     </span>
                   </div>
                 );
               })}
               {!visibleUsers.length && (
                 <div className="tm-empty">
-                  {usersError || (users.length ? 'No users match your search.' : 'No users found.')}
+                  {usersError || (users.length ? tr('No users match your search.') : tr('No users found.'))}
                 </div>
               )}
             </div>
@@ -231,9 +230,9 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
 
         <footer className="tm-foot">
           {error && <span className="tm-error" role="alert">{error}</span>}
-          <button type="button" className="tm-btn secondary" onClick={requestClose}>Cancel</button>
+          <button type="button" className="tm-btn secondary" onClick={requestClose}>{tr('Cancel')}</button>
           <button type="submit" className="tm-btn primary" disabled={saving}>
-            {saving ? 'Saving…' : editing ? 'Save changes' : 'Confirm & Create'}
+            {saving ? tr('Saving…') : editing ? tr('Save changes') : tr('Confirm & Create')}
           </button>
         </footer>
       </form>

@@ -29,6 +29,7 @@ import {
 } from './backlogModel';
 import { useProjectPermissions } from '../../services/projectPermissions';
 import './SpaceBacklog.css';
+import { tr } from '../../i18n';
 
 const SETTINGS_KEY = 'taskflow.backlog.view';
 
@@ -42,10 +43,10 @@ function readSettings() {
 
 function StatusCounters({ counts }) {
   return (
-    <span className="bl-counters" aria-label={`${counts.todo} to do, ${counts.progress} in progress, ${counts.done} done`}>
-      <span className="is-todo" title="To do">{counts.todo}</span>
-      <span className="is-progress" title="In progress">{counts.progress}</span>
-      <span className="is-done" title="Done">{counts.done}</span>
+    <span className="bl-counters" aria-label={tr('$0 to do, $1 in progress, $2 done', counts.todo, counts.progress, counts.done)}>
+      <span className="is-todo" title={tr('To do')}>{counts.todo}</span>
+      <span className="is-progress" title={tr('In progress')}>{counts.progress}</span>
+      <span className="is-done" title={tr('Done')}>{counts.done}</span>
     </span>
   );
 }
@@ -78,16 +79,16 @@ function ViewSettings({ settings, onChange }) {
   const toggle = (key) => onChange({ ...settings, [key]: !settings[key] });
   return (
     <div className="bl-menu-wrap" ref={ref}>
-      <button type="button" className="bl-icon-button bl-tool" aria-label="View settings" title="View settings" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      <button type="button" className="bl-icon-button bl-tool" aria-label={tr('View settings')} title={tr('View settings')} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <Icon name="sliders" size={16} />
       </button>
       {open && (
         <div className="bl-menu bl-settings align-right">
-          <div className="bl-menu-heading">View settings</div>
-          <label><input type="checkbox" checked={settings.showEpics} onChange={() => toggle('showEpics')} /> Show Epics and Features</label>
-          <label><input type="checkbox" checked={settings.showSubtasks} onChange={() => toggle('showSubtasks')} /> Show Sub-tasks</label>
-          <label><input type="checkbox" checked={settings.showEstimates} onChange={() => toggle('showEstimates')} /> Show estimates</label>
-          <p>Epics, Features and Sub-tasks are usually planned through their child or parent work items.</p>
+          <div className="bl-menu-heading">{tr('View settings')}</div>
+          <label><input type="checkbox" checked={settings.showEpics} onChange={() => toggle('showEpics')} />{' '}{tr('Show Epics and Features')}</label>
+          <label><input type="checkbox" checked={settings.showSubtasks} onChange={() => toggle('showSubtasks')} />{' '}{tr('Show Sub-tasks')}</label>
+          <label><input type="checkbox" checked={settings.showEstimates} onChange={() => toggle('showEstimates')} />{' '}{tr('Show estimates')}</label>
+          <p>{tr('Epics, Features and Sub-tasks are usually planned through their child or parent work items.')}</p>
         </div>
       )}
     </div>
@@ -102,13 +103,13 @@ function InsightsPanel({ sprints, summaries, onClose }) {
   const percent = (part, total) => (total ? Math.round((part / total) * 100) : 0);
   const remaining = active ? daysLeft(active.endDate) : null;
   return (
-    <aside className="bl-insights" aria-label="Backlog insights">
+    <aside className="bl-insights" aria-label={tr('Backlog insights')}>
       <header>
-        <h2>Insights</h2>
-        <button type="button" className="bl-icon-button" onClick={onClose} aria-label="Close insights"><Icon name="close" size={15} /></button>
+        <h2>{tr('Insights')}</h2>
+        <button type="button" className="bl-icon-button" onClick={onClose} aria-label={tr('Close insights')}><Icon name="close" size={15} /></button>
       </header>
       <section>
-        <h3>Active sprint</h3>
+        <h3>{tr('Active sprint')}</h3>
         {active && activeSummary ? (
           <>
             <p className="bl-insights-title">{active.name}</p>
@@ -117,23 +118,23 @@ function InsightsPanel({ sprints, summaries, onClose }) {
               {remaining !== null && ` · ${remaining >= 0 ? `${remaining} day${remaining === 1 ? '' : 's'} left` : `${-remaining} day${remaining === -1 ? '' : 's'} over`}`}
             </p>
             {active.goal && <p className="bl-insights-goal">{active.goal}</p>}
-            <div className="bl-progress" role="img" aria-label={`${activeSummary.counts.done} of ${activeSummary.total} work items done`}>
+            <div className="bl-progress" role="img" aria-label={tr('$0 of $1 work items done', activeSummary.counts.done, activeSummary.total)}>
               <span className="is-done" style={{ width: `${percent(activeSummary.counts.done, activeSummary.total)}%` }} />
               <span className="is-progress" style={{ width: `${percent(activeSummary.counts.progress, activeSummary.total)}%` }} />
             </div>
             <dl>
-              <div><dt>Work items done</dt><dd>{activeSummary.counts.done} / {activeSummary.total}</dd></div>
-              <div><dt>Estimate done</dt><dd>{activeSummary.doneEstimate} / {activeSummary.estimate}</dd></div>
+              <div><dt>{tr('Work items done')}</dt><dd>{activeSummary.counts.done} / {activeSummary.total}</dd></div>
+              <div><dt>{tr('Estimate done')}</dt><dd>{activeSummary.doneEstimate} / {activeSummary.estimate}</dd></div>
             </dl>
           </>
-        ) : <p className="bl-insights-muted">No sprint is running.</p>}
+        ) : <p className="bl-insights-muted">{tr('No sprint is running.')}</p>}
       </section>
       <section>
-        <h3>Planning</h3>
+        <h3>{tr('Planning')}</h3>
         <dl>
-          <div><dt>Future sprints</dt><dd>{future.length}</dd></div>
-          <div><dt>Backlog work items</dt><dd>{backlog?.total ?? 0}</dd></div>
-          <div><dt>Backlog estimate</dt><dd>{backlog?.estimate ?? 0}</dd></div>
+          <div><dt>{tr('Future sprints')}</dt><dd>{future.length}</dd></div>
+          <div><dt>{tr('Backlog work items')}</dt><dd>{backlog?.total ?? 0}</dd></div>
+          <div><dt>{tr('Backlog estimate')}</dt><dd>{backlog?.estimate ?? 0}</dd></div>
         </dl>
       </section>
     </aside>
@@ -217,7 +218,7 @@ export default function SpaceBacklog({
     if (nextIds.join() === targetIds.join()) return;
     const ok = await onRankTasks(nextIds, targetListId === BACKLOG_ID ? null : targetListId);
     if (!ok) {
-      setToast({ type: 'error', message: 'The work items could not be moved. Please try again.' });
+      setToast({ type: 'error', message: tr('The work items could not be moved. Please try again.') });
       return;
     }
     const sameList = ids.every((id) => listOf(id) === targetListId);
@@ -268,7 +269,7 @@ export default function SpaceBacklog({
     if (!ids.length) return;
     const locked = ids.map((id) => inSpace.find((issue) => String(issue.id) === String(id))).filter((issue) => issue && !can('task.move', issue));
     if (locked.length) {
-      setToast({ type: 'error', message: `You do not have the Move task permission for ${locked.map(issueKey).join(', ')}.` });
+      setToast({ type: 'error', message: tr('You do not have the Move task permission for $0.', locked.map(issueKey).join(', ')) });
       return;
     }
     let beforeId = null;
@@ -298,11 +299,11 @@ export default function SpaceBacklog({
     const label = ids.length === 1 ? issueKey(inSpace.find((issue) => String(issue.id) === ids[0]) || {}) : `${ids.length} work items`;
     setConfirm({
       title: `Delete ${label}?`,
-      message: `${label} will be permanently deleted. This cannot be undone.`,
+      message: tr('$0 will be permanently deleted. This cannot be undone.', label),
       onConfirm: () => {
         onDeleteTasks(ids);
         setSelectedIds(new Set());
-        setToast({ type: 'success', message: `${label} deleted.` });
+        setToast({ type: 'success', message: tr('$0 deleted.', label) });
       }
     });
   }
@@ -330,7 +331,7 @@ export default function SpaceBacklog({
     try {
       const sprint = await api.createSprint(space.id);
       setSprints((current) => [...(current || []), sprint]);
-      setToast({ type: 'success', message: `${sprint.name} created.` });
+      setToast({ type: 'success', message: tr('$0 created.', sprint.name) });
     } catch (error) {
       setToast({ type: 'error', message: error.message });
     }
@@ -341,7 +342,7 @@ export default function SpaceBacklog({
     try {
       const saved = mode === 'start' ? await api.startSprint(sprint.id, values) : await api.updateSprint(sprint.id, values);
       setSprints((current) => current.map((item) => item.id === saved.id ? saved : item));
-      if (mode === 'start') setToast({ type: 'success', message: `${saved.name} started.` });
+      if (mode === 'start') setToast({ type: 'success', message: tr('$0 started.', saved.name) });
       return '';
     } catch (error) {
       return error.message;
@@ -353,7 +354,7 @@ export default function SpaceBacklog({
       const result = await api.completeSprint(completeSprint.id, moveTo);
       reloadSprints();
       onRefreshTasks();
-      setToast({ type: 'success', message: `${result.sprint.name} completed${result.movedCount ? `; ${result.movedCount} open work item${result.movedCount === 1 ? '' : 's'} moved to ${result.target ? result.target.name : 'Backlog'}` : ''}.` });
+      setToast({ type: 'success', message: tr('$0 completed$1.', result.sprint.name, result.movedCount ? `; ${result.movedCount} open work item${result.movedCount === 1 ? '' : 's'} moved to ${result.target ? result.target.name : 'Backlog'}` : '') });
       return '';
     } catch (error) {
       return error.message;
@@ -365,14 +366,14 @@ export default function SpaceBacklog({
     setConfirm({
       title: `Delete ${sprint.name}?`,
       message: count
-        ? `Its ${count} work item${count === 1 ? '' : 's'} will move to the backlog. The work items are not deleted.`
-        : 'This sprint has no work items.',
+        ? tr('Its $0 work item$1 will move to the backlog. The work items are not deleted.', count, count === 1 ? '' : 's')
+        : tr('This sprint has no work items.'),
       onConfirm: async () => {
         try {
           await api.deleteSprint(sprint.id);
           setSprints((current) => current.filter((item) => item.id !== sprint.id));
           onRefreshTasks();
-          setToast({ type: 'success', message: `${sprint.name} deleted.` });
+          setToast({ type: 'success', message: tr('$0 deleted.', sprint.name) });
         } catch (error) {
           setToast({ type: 'error', message: error.message });
         }
@@ -435,14 +436,14 @@ export default function SpaceBacklog({
     const selectedInList = shown.filter((issue) => selectedIds.has(String(issue.id)));
     const allSelected = shown.length > 0 && selectedInList.length === shown.length;
     const title = isBacklog ? 'Backlog' : sprint.name;
-    const startBlocked = sprint && sprint.status === 'future' && (hasActiveSprint ? 'Complete the active sprint first.' : all.length === 0 ? 'Add work items to start this sprint.' : '');
+    const startBlocked = sprint && sprint.status === 'future' && (hasActiveSprint ? tr('Complete the active sprint first.') : all.length === 0 ? tr('Add work items to start this sprint.') : '');
     const isDropTarget = drop && drop.listId === listId && !drop.rowId;
 
     return (
       <section
         key={listId}
         className={`bl-section ${isBacklog ? 'is-backlog' : ''} ${sprint?.status === 'active' ? 'is-active' : ''} ${isDropTarget ? 'is-drop-target' : ''}`}
-        aria-label={`${title}, ${all.length} work items`}
+        aria-label={tr('$0, $1 work items', title, all.length)}
         onDragOver={(event) => handleListDragOver(event, listId)}
         onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDrop(null); }}
         onDrop={(event) => handleDrop(event, listId)}
@@ -459,29 +460,27 @@ export default function SpaceBacklog({
               shown.forEach((issue) => (allSelected ? next.delete(String(issue.id)) : next.add(String(issue.id))));
               return next;
             })}
-            aria-label={`Select all work items in ${title}`}
+            aria-label={tr('Select all work items in $0', title)}
           />
-          <button type="button" className="bl-collapse" aria-expanded={!collapsed} aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${title}`} onClick={() => toggleList(listId)}>
+          <button type="button" className="bl-collapse" aria-expanded={!collapsed} aria-label={collapsed ? tr('Expand $0', title) : tr('Collapse $0', title)} onClick={() => toggleList(listId)}>
             <Icon name="chevron" size={15} />
           </button>
           <h2>{title}</h2>
-          {sprint?.status === 'active' && <span className="bl-active-badge">Active</span>}
+          {sprint?.status === 'active' && <span className="bl-active-badge">{tr('Active')}</span>}
           {sprint && (
             <button type="button" className="bl-dates" disabled={!maySprintUpdate} onClick={() => setSprintForm({ mode: 'edit', sprint })}>
               <Icon name="edit" size={14} />
               {sprint.startDate || sprint.endDate
                 ? `${formatShortDate(sprint.startDate) || '…'} – ${formatShortDate(sprint.endDate) || '…'}`
-                : 'Add dates'}
+                : tr('Add dates')}
             </button>
           )}
-          <span className="bl-count">
-            ({shown.length !== all.length ? `${shown.length} of ` : ''}{all.length} work item{all.length === 1 ? '' : 's'})
-          </span>
+          <span className="bl-count">{tr('($0$1 work item$2)', shown.length !== all.length ? tr('$0 of ', shown.length) : '', all.length, all.length === 1 ? '' : 's')}</span>
           <span className="bl-head-spacer" />
-          {settings.showEstimates && summary.estimate > 0 && <span className="bl-points" title="Total estimate">{summary.estimate} pts</span>}
+          {settings.showEstimates && summary.estimate > 0 && <span className="bl-points" title={tr('Total estimate')}>{tr('$0 pts', summary.estimate)}</span>}
           <StatusCounters counts={summary.counts} />
           {isBacklog && maySprintCreate && (
-            <button type="button" className="bl-button" onClick={createSprint}>Create sprint</button>
+            <button type="button" className="bl-button" onClick={createSprint}>{tr('Create sprint')}</button>
           )}
           {sprint?.status === 'future' && maySprintUpdate && (
             <button
@@ -490,43 +489,41 @@ export default function SpaceBacklog({
               disabled={Boolean(startBlocked)}
               title={startBlocked || undefined}
               onClick={() => setSprintForm({ mode: 'start', sprint })}
-            >
-              Start sprint
-            </button>
+            >{tr('Start sprint')}</button>
           )}
           {sprint?.status === 'active' && (
             <>
-              {isFeatureVisible(space, 'Active Sprints') && <button type="button" className="bl-button" onClick={() => navigateProjectTab(onNavigate, space, 'Active Sprints')}>Open board</button>}
-              {maySprintUpdate && <button type="button" className="bl-button is-primary" onClick={() => setCompleteSprint(sprint)}>Complete sprint</button>}
+              {isFeatureVisible(space, 'Active Sprints') && <button type="button" className="bl-button" onClick={() => navigateProjectTab(onNavigate, space, 'Active Sprints')}>{tr('Open board')}</button>}
+              {maySprintUpdate && <button type="button" className="bl-button is-primary" onClick={() => setCompleteSprint(sprint)}>{tr('Complete sprint')}</button>}
             </>
           )}
           {sprint && (maySprintUpdate || maySprintDelete) && (
             <MenuButton
-              label={`${sprint.name} actions`}
+              label={tr('$0 actions', sprint.name)}
               items={[
-                ...(maySprintUpdate ? [{ label: 'Edit sprint', onSelect: () => setSprintForm({ mode: 'edit', sprint }) }] : []),
-                ...(maySprintDelete ? [{ label: 'Delete sprint', danger: true, onSelect: () => confirmDeleteSprint(sprint) }] : [])
+                ...(maySprintUpdate ? [{ label: tr('Edit sprint'), onSelect: () => setSprintForm({ mode: 'edit', sprint }) }] : []),
+                ...(maySprintDelete ? [{ label: tr('Delete sprint'), danger: true, onSelect: () => confirmDeleteSprint(sprint) }] : [])
               ]}
             />
           )}
         </header>
 
-        {sprint?.goal && !collapsed && <p className="bl-goal"><strong>Goal:</strong> {sprint.goal}</p>}
+        {sprint?.goal && !collapsed && <p className="bl-goal"><strong>{tr('Goal:')}</strong> {sprint.goal}</p>}
 
         {!collapsed && (
           <>
             <div className="bl-list">
               {shown.length > 0 ? renderRows(listId) : (
                 all.length > 0
-                  ? <div className="bl-empty">No work items match your filters.</div>
+                  ? <div className="bl-empty">{tr('No work items match your filters.')}</div>
                   : isBacklog
-                    ? <div className="bl-empty bl-dropzone">Your backlog is empty. Create work items or drag them here from a sprint.</div>
+                    ? <div className="bl-empty bl-dropzone">{tr('Your backlog is empty. Create work items or drag them here from a sprint.')}</div>
                     : (
                       <div className="bl-dropzone bl-plan">
                         <PlanIllustration />
                         <div>
-                          <strong>Plan your sprint</strong>
-                          <p>Drag work items from the <b>Backlog</b> section or create new ones to plan the work for this sprint. Select <b>Start sprint</b> when you&apos;re ready.</p>
+                          <strong>{tr('Plan your sprint')}</strong>
+                          <p>{tr('Drag work items from the')}{' '}<b>{tr('Backlog')}</b>{' '}{tr('section or create new ones to plan the work for this sprint. Select')}{' '}<b>{tr('Start sprint')}</b>{' '}{tr('when you\'re ready.')}</p>
                         </div>
                       </div>
                     )
@@ -534,8 +531,7 @@ export default function SpaceBacklog({
             </div>
             {can('task.create') && (
               <button type="button" className="bl-create" onClick={() => setCreateRequest({ listId, parentId: '', allowedIssueTypes: null })}>
-                <Icon name="plus" size={15} /> Create
-              </button>
+                <Icon name="plus" size={15} />{' '}{tr('Create')}</button>
             )}
           </>
         )}
@@ -552,60 +548,58 @@ export default function SpaceBacklog({
       <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="spaces-list-main bl-main">
-        <ProjectHeader space={space} title={`${space.code || space.name || 'Space'} backlog`} activeTab="Backlog" onNavigate={onNavigate} />
+        <ProjectHeader space={space} title={tr('$0 backlog', space.code || space.name || 'Space')} activeTab="Backlog" onNavigate={onNavigate} />
 
-        <IssueToolbar filters={filters} collapsible searchPlaceholder="Search backlog" searchLabel="Search backlog">
+        <IssueToolbar filters={filters} collapsible searchPlaceholder={tr('Search backlog')} searchLabel={tr('Search backlog')}>
           <div className="bl-tools">
-            <button type="button" className={`bl-icon-button bl-tool ${insightsOpen ? 'is-on' : ''}`} aria-label="Insights" title="Insights" aria-pressed={insightsOpen} onClick={() => setInsightsOpen((value) => !value)}>
+            <button type="button" className={`bl-icon-button bl-tool ${insightsOpen ? 'is-on' : ''}`} aria-label={tr('Insights')} title={tr('Insights')} aria-pressed={insightsOpen} onClick={() => setInsightsOpen((value) => !value)}>
               <Icon name="chart" size={16} />
             </button>
             <ViewSettings settings={settings} onChange={setSettings} />
             <MenuButton
-              label="More backlog actions"
+              label={tr('More backlog actions')}
               className="bl-tool"
               items={[
-                ...(maySprintCreate ? [{ label: 'Create sprint', onSelect: createSprint }] : []),
-                { label: 'Expand all', onSelect: () => setCollapsedLists(new Set()) },
-                { label: 'Collapse all', onSelect: () => setCollapsedLists(new Set([...lists.keys()])) }
+                ...(maySprintCreate ? [{ label: tr('Create sprint'), onSelect: createSprint }] : []),
+                { label: tr('Expand all'), onSelect: () => setCollapsedLists(new Set()) },
+                { label: tr('Collapse all'), onSelect: () => setCollapsedLists(new Set([...lists.keys()])) }
               ]}
             />
           </div>
         </IssueToolbar>
 
         {selectedList.length > 0 && (
-          <div className="bl-bulk" role="region" aria-label="Selected work items">
-            <strong>{selectedList.length} selected</strong>
-            {selectedList.every((id) => can('task.move', inSpace.find((issue) => String(issue.id) === id))) && <label>
-              Move to
-              <select value="" onChange={(event) => { if (event.target.value) { moveIssues(selectedList, event.target.value); setSelectedIds(new Set()); } }}>
-                <option value="">Choose…</option>
+          <div className="bl-bulk" role="region" aria-label={tr('Selected work items')}>
+            <strong>{tr('$0 selected', selectedList.length)}</strong>
+            {selectedList.every((id) => can('task.move', inSpace.find((issue) => String(issue.id) === id))) && <label>{tr('Move to')}<select value="" onChange={(event) => { if (event.target.value) { moveIssues(selectedList, event.target.value); setSelectedIds(new Set()); } }}>
+                <option value="">{tr('Choose…')}</option>
                 {openSprints.map((sprint) => <option key={sprint.id} value={String(sprint.id)}>{sprint.name}</option>)}
-                <option value={BACKLOG_ID}>Backlog</option>
+                <option value={BACKLOG_ID}>{tr('Backlog')}</option>
               </select>
             </label>}
-            {selectedList.every((id) => can('task.delete', inSpace.find((issue) => String(issue.id) === id))) && <button type="button" className="danger" onClick={() => confirmDeleteIssues(selectedList)}><Icon name="trash" size={14} /> Delete</button>}
-            <button type="button" onClick={() => setSelectedIds(new Set())}>Clear selection</button>
+            {selectedList.every((id) => can('task.delete', inSpace.find((issue) => String(issue.id) === id))) && <button type="button" className="danger" onClick={() => confirmDeleteIssues(selectedList)}><Icon name="trash" size={14} />{' '}{tr('Delete')}</button>}
+            <button type="button" onClick={() => setSelectedIds(new Set())}>{tr('Clear selection')}</button>
           </div>
         )}
 
-        {sortedByFilter && <p className="bl-hint"><Icon name="info" size={14} /> Sorted by “{filters.orderBy}”. Reset Order by to drag work items into a custom order.</p>}
+        {sortedByFilter && <p className="bl-hint"><Icon name="info" size={14} />{' '}{tr('Sorted by “$0”. Reset Order by to drag work items into a custom order.', filters.orderBy)}</p>}
 
         <div className={`bl-layout ${insightsOpen ? 'with-insights' : ''}`}>
           <div className="bl-sections">
             {loadError && (
               <div className="bl-error" role="alert">
-                {loadError} <button type="button" onClick={reloadSprints}>Retry</button>
+                {loadError} <button type="button" onClick={reloadSprints}>{tr('Retry')}</button>
               </div>
             )}
-            {sprints === null && !loadError && <div className="bl-loading">Loading sprints…</div>}
+            {sprints === null && !loadError && <div className="bl-loading">{tr('Loading sprints…')}</div>}
             {sprints !== null && openSprints.map((sprint) => renderSection({ listId: String(sprint.id), sprint }))}
             {sprints !== null && (
               <div className="bl-summary">
-                <span>{visibleCount} of {totalCount} work items visible</span>
+                <span>{tr('$0 of $1 work items visible', visibleCount, totalCount)}</span>
                 {settings.showEstimates && (
                   <>
                     <span className="bl-divider" aria-hidden="true">|</span>
-                    <span>Estimate: <strong>{visibleEstimate}</strong> of <strong>{totalEstimate}</strong></span>
+                    <span>{tr('Estimate:')}{' '}<strong>{visibleEstimate}</strong>{' '}{tr('of')}{' '}<strong>{totalEstimate}</strong></span>
                   </>
                 )}
               </div>
@@ -642,7 +636,7 @@ export default function SpaceBacklog({
           onCreate={async (payload) => {
             const { listId } = createRequest;
             const created = await onCreateTask({ ...payload, sprintId: listId === BACKLOG_ID ? null : listId });
-            if (created) setToast({ type: 'success', message: `${issueKey(created)} created in ${listName(listId)}.` });
+            if (created) setToast({ type: 'success', message: tr('$0 created in $1.', issueKey(created), listName(listId)) });
             return created;
           }}
         />

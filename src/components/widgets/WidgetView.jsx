@@ -1,5 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import './WidgetView.css';
+import { tr } from '../../i18n';
 
 // Categorical series colours, readable on light and dark surfaces.
 const SERIES_COLORS = ['#2684ff', '#36b37e', '#ffab00', '#ff5630', '#6554c0', '#00b8d9', '#ff7452', '#57d9a3'];
@@ -20,7 +21,7 @@ function chartData({ columns, rows }) {
   const seriesIndexes = columns.map((_, index) => index).slice(1)
     .filter((index) => rows.some((row) => toNumber(row[index]) !== null));
   const data = rows.map((row) => {
-    const point = { label: row[0] === null || row[0] === undefined ? '(empty)' : String(row[0]) };
+    const point = { label: row[0] === null || row[0] === undefined ? tr('(empty)') : String(row[0]) };
     seriesIndexes.forEach((index) => { point[columns[index]] = toNumber(row[index]) ?? 0; });
     return point;
   });
@@ -34,7 +35,7 @@ function ResultTable({ columns, rows }) {
         <thead><tr>{columns.map((column) => <th key={column}>{column}</th>)}</tr></thead>
         <tbody>
           {rows.map((row, rowIndex) => (
-            <tr key={rowIndex}>{row.map((value, index) => <td key={index}>{value === null ? <span className="wv-null">NULL</span> : String(value)}</td>)}</tr>
+            <tr key={rowIndex}>{row.map((value, index) => <td key={index}>{value === null ? <span className="wv-null">{tr('NULL')}</span> : String(value)}</td>)}</tr>
           ))}
         </tbody>
       </table>
@@ -46,7 +47,7 @@ function ResultTable({ columns, rows }) {
 export default function WidgetView({ chartType = 'table', result, height = 240 }) {
   if (!result) return null;
   const { columns = [], rows = [] } = result;
-  if (!rows.length) return <div className="wv-empty">The query returned no rows.</div>;
+  if (!rows.length) return <div className="wv-empty">{tr('The query returned no rows.')}</div>;
 
   if (chartType === 'table') return <ResultTable columns={columns} rows={rows} />;
 
@@ -63,7 +64,7 @@ export default function WidgetView({ chartType = 'table', result, height = 240 }
 
   const { data, series } = chartData(result);
   if (!series.length) {
-    return <div className="wv-empty">A chart needs a label column followed by at least one numeric column. Showing a table instead.<ResultTable columns={columns} rows={rows} /></div>;
+    return <div className="wv-empty">{tr('A chart needs a label column followed by at least one numeric column. Showing a table instead.')}<ResultTable columns={columns} rows={rows} /></div>;
   }
 
   if (chartType === 'pie') {

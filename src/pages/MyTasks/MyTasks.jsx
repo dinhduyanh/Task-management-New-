@@ -19,6 +19,7 @@ import {
   getTaskTitle
 } from './filterFields';
 import './MyTasks.css';
+import { tr } from '../../i18n';
 
 function parseDate(value) {
   if (!value) return 0;
@@ -256,7 +257,7 @@ export default function MyTasks({
     const space = spaceOfItem(spaces, task);
     const result = validateIssueTransition(task, status, tasksOf(space));
     if (!result.allowed) {
-      setToast({ type: 'error', message: result.reason || 'This transition is not allowed.' });
+      setToast({ type: 'error', message: result.reason || tr('This transition is not allowed.') });
       return;
     }
     if (status === 'In Progress' && !assigneeName(task)) {
@@ -272,7 +273,7 @@ export default function MyTasks({
     if (!target || !moveRequest) return;
     const moved = await onMoveTasks(moveRequest.tasks, target);
     if (moved) {
-      setToast({ type: 'success', message: `${moved.length} work item${moved.length === 1 ? '' : 's'} moved to ${target.name}.` });
+      setToast({ type: 'success', message: tr('$0 work item$1 moved to $2.', moved.length, moved.length === 1 ? '' : 's', target.name) });
       moveRequest.done?.();
     }
     setMoveRequest(null);
@@ -293,10 +294,8 @@ export default function MyTasks({
       <main className="main-content">
         <div className="page-heading">
           <div>
-            <div className="breadcrumb">
-              My Workspace <span>/</span> My Tasks
-            </div>
-            <h1>My Tasks</h1>
+            <div className="breadcrumb">{tr('My Workspace')}{' '}<span>/</span>{' '}{tr('My Tasks')}</div>
+            <h1>{tr('My Tasks')}</h1>
           </div>
         </div>
 
@@ -319,10 +318,10 @@ export default function MyTasks({
           hasPendingFilterChanges={hasPendingFilterChanges}
         />
 
-        <div className="mt-scope" role="group" aria-label="Which tasks">
+        <div className="mt-scope" role="group" aria-label={tr('Which tasks')}>
           {SCOPES.map((item) => (
             <button key={item.id} type="button" aria-pressed={scope === item.id} onClick={() => setScope(item.id)}>
-              {item.label}<span>{scopeCounts[item.id]}</span>
+              {tr(item.label)}<span>{scopeCounts[item.id]}</span>
             </button>
           ))}
         </div>
@@ -331,8 +330,8 @@ export default function MyTasks({
           tasks={filteredTasks}
           allTasks={allTasks}
           spaces={spaces}
-          title={SCOPES.find((item) => item.id === scope).label}
-          subtitle="Click a task to open it. Fields you may change can be edited in place."
+          title={tr(SCOPES.find((item) => item.id === scope).label)}
+          subtitle={tr('Click a task to open it. Fields you may change can be edited in place.')}
           onOpenTask={(task) => setDetailTaskId(task.id)}
           onUpdateTask={onUpdateTask}
           onChangeStatus={changeStatus}
@@ -352,7 +351,7 @@ export default function MyTasks({
           onDeleteTask={(issue) => { onDeleteTasks([issue.id]); setDetailTaskId(null); }}
           onCloneTask={async (payload) => {
             const created = await onCreateTask(payload);
-            if (created) setToast({ type: 'success', message: `${issueKey(created)} created.` });
+            if (created) setToast({ type: 'success', message: tr('$0 created.', issueKey(created)) });
             return created;
           }}
           onCreateChild={(parent, allowedIssueTypes) => setCreateRequest({ space: detailSpace, parentId: String(parent.id), allowedIssueTypes })}
@@ -384,8 +383,8 @@ export default function MyTasks({
 
       {deleteRequest && (
         <ConfirmModal
-          title={`Delete ${deleteRequest.tasks.length === 1 ? issueKey(deleteRequest.tasks[0]) : `${deleteRequest.tasks.length} work items`}?`}
-          message="Deleted work items cannot be restored."
+          title={tr('Delete $0?', deleteRequest.tasks.length === 1 ? issueKey(deleteRequest.tasks[0]) : `${deleteRequest.tasks.length} work items`)}
+          message={tr('Deleted work items cannot be restored.')}
           onClose={() => setDeleteRequest(null)}
           onConfirm={() => {
             onDeleteTasks(deleteRequest.tasks.map((task) => task.id));

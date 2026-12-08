@@ -8,6 +8,7 @@ import Toast from '../../components/common/Toast';
 import { useAppShell } from '../../context/appShellContext';
 import { MultiFilter } from '../SpacesList/IssueFilters';
 import './SpaceInvolved.css';
+import { tr } from '../../i18n';
 
 const MAX_SAVED_SPACES = 5;
 const NO_LEAD = 'No project lead';
@@ -32,7 +33,7 @@ function sortableDate(value) {
 function SortHeader({ field, sort, onSort, children }) {
   const active = sort.field === field;
   return (
-    <button type="button" className={`si-sort ${active ? 'is-active' : ''}`} onClick={() => onSort(field)} aria-label={`Sort by ${children}`}>
+    <button type="button" className={`si-sort ${active ? 'is-active' : ''}`} onClick={() => onSort(field)} aria-label={tr('Sort by $0', children)}>
       <span>{children}</span>
       <svg className="si-sort-icon" width="8" height="12" viewBox="0 0 8 12" aria-hidden="true">
         <path d="M4 1 7 4.5H1Z" className={active && sort.direction === 'asc' ? 'is-on' : ''} />
@@ -103,14 +104,14 @@ export default function SpaceInvolved({
 
   async function togglePin(space) {
     if (!space.pinned && full) {
-      setToast({ type: 'error', message: `You can save up to ${MAX_SAVED_SPACES} projects. Unstar a saved project first.` });
+      setToast({ type: 'error', message: tr('You can save up to $0 projects. Unstar a saved project first.', MAX_SAVED_SPACES) });
       return;
     }
     setBusyId(space.id);
     const message = await onPinSpace(space.id, !space.pinned);
     setBusyId(null);
     if (message) setToast({ type: 'error', message });
-    else setToast({ type: 'success', message: space.pinned ? `${space.name} removed from Spaces.` : `${space.name} saved to Spaces.` });
+    else setToast({ type: 'success', message: space.pinned ? tr('$0 removed from Spaces.', space.name) : tr('$0 saved to Spaces.', space.name) });
   }
 
   return (
@@ -120,30 +121,30 @@ export default function SpaceInvolved({
 
       <main className="main-content si-main">
         <div className="si-heading">
-          <h1>Projects <span className="si-total">( {inScope.length} )</span></h1>
-          <button type="button" className="si-create" onClick={onCreateSpace}><Icon name="plus" size={15} /> Create project</button>
+          <h1>{tr('Projects')}{' '}<span className="si-total">( {inScope.length} )</span></h1>
+          <button type="button" className="si-create" onClick={onCreateSpace}><Icon name="plus" size={15} />{' '}{tr('Create project')}</button>
         </div>
 
         <div className="si-toolbar" role="search">
           <label className="si-search">
             <Icon name="search" size={14} />
-            <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search" aria-label="Search projects" />
-            {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search"><Icon name="close" size={12} /></button>}
+            <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder={tr('Search')} aria-label={tr('Search projects')} />
+            {query && <button type="button" onClick={() => setQuery('')} aria-label={tr('Clear search')}><Icon name="close" size={12} /></button>}
           </label>
-          <MultiFilter label="Project lead" options={leadOptions} selected={leads} onChange={(next) => { setLeads(next); setPage(1); }} width={230} />
+          <MultiFilter label={tr('Project lead')} options={leadOptions} selected={leads} onChange={(next) => { setLeads(next); setPage(1); }} width={230} />
           {isAdmin && (
-            <div className="si-scope" role="group" aria-label="Which projects">
-              <button type="button" aria-pressed={scope === 'involved'} onClick={() => { setScope('involved'); setPage(1); }}>Involved</button>
-              <button type="button" aria-pressed={scope === 'all'} onClick={() => { setScope('all'); setPage(1); }}>All projects</button>
+            <div className="si-scope" role="group" aria-label={tr('Which projects')}>
+              <button type="button" aria-pressed={scope === 'involved'} onClick={() => { setScope('involved'); setPage(1); }}>{tr('Involved')}</button>
+              <button type="button" aria-pressed={scope === 'all'} onClick={() => { setScope('all'); setPage(1); }}>{tr('All projects')}</button>
             </div>
           )}
-          {hasFilters && <button type="button" className="si-clear" onClick={() => { setQuery(''); setLeads([]); setPage(1); }}><Icon name="close" size={12} /> Clear filters</button>}
+          {hasFilters && <button type="button" className="si-clear" onClick={() => { setQuery(''); setLeads([]); setPage(1); }}><Icon name="close" size={12} />{' '}{tr('Clear filters')}</button>}
         </div>
 
         <div className="si-note">
-          <p>Save up to {MAX_SAVED_SPACES} projects to Spaces. Unstar a saved project before adding another when full.</p>
+          <p>{tr('Save up to $0 projects to Spaces. Unstar a saved project before adding another when full.', MAX_SAVED_SPACES)}</p>
           <span className={`si-saved ${full ? 'is-full' : ''}`} aria-live="polite">
-            <Icon name="starFilled" size={13} /> {savedCount} saved<span>/{MAX_SAVED_SPACES}</span>
+            <Icon name="starFilled" size={13} />{' '}{tr('$0 saved', savedCount)}<span>/{MAX_SAVED_SPACES}</span>
           </span>
         </div>
 
@@ -159,11 +160,11 @@ export default function SpaceInvolved({
               </colgroup>
               <thead>
                 <tr>
-                  <th><SortHeader field="name" sort={sort} onSort={toggleSort}>[Code] Name</SortHeader></th>
-                  <th><SortHeader field="lead" sort={sort} onSort={toggleSort}>Project lead</SortHeader></th>
-                  <th><SortHeader field="startDate" sort={sort} onSort={toggleSort}>Start Date</SortHeader></th>
-                  <th><SortHeader field="endDate" sort={sort} onSort={toggleSort}>End Date</SortHeader></th>
-                  <th className="si-actions">Actions</th>
+                  <th><SortHeader field="name" sort={sort} onSort={toggleSort}>{tr('[Code] Name')}</SortHeader></th>
+                  <th><SortHeader field="lead" sort={sort} onSort={toggleSort}>{tr('Project lead')}</SortHeader></th>
+                  <th><SortHeader field="startDate" sort={sort} onSort={toggleSort}>{tr('Start Date')}</SortHeader></th>
+                  <th><SortHeader field="endDate" sort={sort} onSort={toggleSort}>{tr('End Date')}</SortHeader></th>
+                  <th className="si-actions">{tr('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -175,7 +176,7 @@ export default function SpaceInvolved({
                         {space.icon ? <img className="si-avatar" src={space.icon} alt="" /> : <span className="si-avatar" aria-hidden="true">{(space.name || space.code || 'P').charAt(0).toUpperCase()}</span>}
                         <span className="si-project-text"><span className="si-code">[{space.code}]</span> {space.name}</span>
                       </button>
-                      {!space.involved && <span className="si-badge" title="You are not a member (visible as administrator)">Admin access</span>}
+                      {!space.involved && <span className="si-badge" title={tr('You are not a member (visible as administrator)')}>{tr('Admin access')}</span>}
                       </div>
                     </td>
                     <td>{space.lead?.name ? <span className="si-lead"><PersonAvatar person={space.lead} className="si-lead-avatar" /><span className="si-lead-name">{space.lead.name}</span></span> : <span className="si-muted">—</span>}</td>
@@ -188,8 +189,8 @@ export default function SpaceInvolved({
                         onClick={() => togglePin(space)}
                         disabled={busyId === space.id || (!space.pinned && full)}
                         aria-pressed={space.pinned}
-                        aria-label={`${space.pinned ? 'Unstar' : 'Star'} ${space.name}`}
-                        title={space.pinned ? 'Remove from Spaces' : full ? `Spaces is full (${MAX_SAVED_SPACES}). Unstar a project first.` : 'Save to Spaces'}
+                        aria-label={space.pinned ? tr('Unstar $0', space.name) : tr('Star $0', space.name)}
+                        title={space.pinned ? tr('Remove from Spaces') : full ? tr('Spaces is full ($0). Unstar a project first.', MAX_SAVED_SPACES) : tr('Save to Spaces')}
                       >
                         <Icon name={space.pinned ? 'starFilled' : 'star'} size={16} />
                       </button>
@@ -200,8 +201,8 @@ export default function SpaceInvolved({
                   <tr>
                     <td colSpan={5} className="si-empty">
                       <Icon name="spaces" size={28} />
-                      <strong>{inScope.length ? 'No projects match your filters' : 'You are not in any project yet'}</strong>
-                      <span>{inScope.length ? 'Try another name or project lead.' : 'Create a project, or ask a project admin to add you.'}</span>
+                      <strong>{inScope.length ? tr('No projects match your filters') : tr('You are not in any project yet')}</strong>
+                      <span>{inScope.length ? tr('Try another name or project lead.') : tr('Create a project, or ask a project admin to add you.')}</span>
                     </td>
                   </tr>
                 )}

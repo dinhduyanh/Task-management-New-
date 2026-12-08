@@ -9,6 +9,7 @@ import { api } from '../../services/api';
 import MenuButton from '../SpaceBacklog/MenuButton';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import './Dashboards.css';
+import { tr } from '../../i18n';
 
 function formatDate(value) {
   const date = new Date(value);
@@ -69,7 +70,7 @@ export default function DashboardsList({
   async function setDashboardStatus(dashboard, next) {
     try {
       upsertDashboard(await api.updateDashboard(dashboard.id, { status: next }));
-      setToast({ type: 'success', message: `${dashboard.name} is now ${next}.` });
+      setToast({ type: 'success', message: tr('$0 is now $1.', dashboard.name, next) });
     } catch (error) {
       setToast({ type: 'error', message: error.message });
     }
@@ -78,12 +79,12 @@ export default function DashboardsList({
   function confirmDelete(dashboard) {
     setConfirm({
       title: `Delete ${dashboard.name}?`,
-      message: 'The dashboard is deleted for everyone. Its widgets stay available in System settings.',
+      message: tr('The dashboard is deleted for everyone. Its widgets stay available in System settings.'),
       onConfirm: async () => {
         try {
           await api.deleteDashboard(dashboard.id);
           removeDashboard(dashboard.id);
-          setToast({ type: 'success', message: `${dashboard.name} deleted.` });
+          setToast({ type: 'success', message: tr('$0 deleted.', dashboard.name) });
         } catch (error) {
           setToast({ type: 'error', message: error.message });
           reloadDashboards();
@@ -99,44 +100,41 @@ export default function DashboardsList({
 
       <main className="main-content dbx-main">
         <div className="dbx-heading">
-          <h1>Dashboard <span className="dbx-total">( {dashboards.length} )</span></h1>
+          <h1>{tr('Dashboard')}{' '}<span className="dbx-total">( {dashboards.length} )</span></h1>
           <button type="button" className="dbx-button is-primary" onClick={() => onNavigate('dashboardBuilder')}>
-            <Icon name="plus" size={15} /> New dashboard
-          </button>
+            <Icon name="plus" size={15} />{' '}{tr('New dashboard')}</button>
         </div>
 
         <div className="dbx-toolbar" role="search">
           <label className="dbx-input">
             <Icon name="search" size={14} />
-            <input value={code} onChange={(event) => filterSetter(setCode)(event.target.value)} placeholder="Search code" aria-label="Search code" />
+            <input value={code} onChange={(event) => filterSetter(setCode)(event.target.value)} placeholder={tr('Search code')} aria-label={tr('Search code')} />
           </label>
           <label className="dbx-input">
             <Icon name="search" size={14} />
-            <input value={name} onChange={(event) => filterSetter(setName)(event.target.value)} placeholder="Search name" aria-label="Search name" />
+            <input value={name} onChange={(event) => filterSetter(setName)(event.target.value)} placeholder={tr('Search name')} aria-label={tr('Search name')} />
           </label>
           <label className="dbx-select">
-            <span>Status</span>
-            <select value={status} onChange={(event) => filterSetter(setStatus)(event.target.value)} aria-label="Status">
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+            <span>{tr('Status')}</span>
+            <select value={status} onChange={(event) => filterSetter(setStatus)(event.target.value)} aria-label={tr('Status')}>
+              <option value="all">{tr('All')}</option>
+              <option value="active">{tr('Active')}</option>
+              <option value="inactive">{tr('Inactive')}</option>
             </select>
           </label>
           <label className="dbx-select">
-            <span>Publish</span>
-            <select value={visibility} onChange={(event) => filterSetter(setVisibility)(event.target.value)} aria-label="Publish">
-              <option value="all">All</option>
-              <option value="public">Public</option>
-              <option value="private">Private</option>
+            <span>{tr('Publish')}</span>
+            <select value={visibility} onChange={(event) => filterSetter(setVisibility)(event.target.value)} aria-label={tr('Publish')}>
+              <option value="all">{tr('All')}</option>
+              <option value="public">{tr('Public')}</option>
+              <option value="private">{tr('Private')}</option>
             </select>
           </label>
           <button type="button" className={`dbx-chip ${starredOnly ? 'is-on' : ''}`} aria-pressed={starredOnly} onClick={() => filterSetter(setStarredOnly)(!starredOnly)}>
-            <Icon name={starredOnly ? 'starFilled' : 'star'} size={14} /> Starred
-          </button>
+            <Icon name={starredOnly ? 'starFilled' : 'star'} size={14} />{' '}{tr('Starred')}</button>
           {hasFilters && (
             <button type="button" className="dbx-clear" onClick={() => { setCode(''); setName(''); setStatus('all'); setVisibility('all'); setStarredOnly(false); setPage(1); }}>
-              <Icon name="close" size={13} /> Clear
-            </button>
+              <Icon name="close" size={13} />{' '}{tr('Clear')}</button>
           )}
         </div>
 
@@ -145,14 +143,14 @@ export default function DashboardsList({
             <table className="dbx-table">
               <thead>
                 <tr>
-                  <th className="dbx-code">Code</th>
-                  <th>Name</th>
-                  <th>Publish</th>
-                  <th>Status</th>
-                  <th>Owner</th>
-                  <th>Widgets</th>
-                  <th>Updated</th>
-                  <th className="dbx-actions"><span className="dbx-visually-hidden">Actions</span></th>
+                  <th className="dbx-code">{tr('Code')}</th>
+                  <th>{tr('Name')}</th>
+                  <th>{tr('Publish')}</th>
+                  <th>{tr('Status')}</th>
+                  <th>{tr('Owner')}</th>
+                  <th>{tr('Widgets')}</th>
+                  <th>{tr('Updated')}</th>
+                  <th className="dbx-actions"><span className="dbx-visually-hidden">{tr('Actions')}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -164,10 +162,10 @@ export default function DashboardsList({
                         <Icon name="chart" size={15} />
                         <span>{dashboard.name}</span>
                       </button>
-                      {dashboard.description && <small className="dbx-desc">{dashboard.description}</small>}
+                      {dashboard.description && <small className="dbx-desc">{tr(dashboard.description)}</small>}
                     </td>
-                    <td><span className={`dbx-pill is-${dashboard.visibility}`}>{dashboard.visibility === 'public' ? 'Public' : 'Private'}</span></td>
-                    <td><span className={`dbx-status is-${dashboard.status}`}>{dashboard.status === 'active' ? 'Active' : 'Inactive'}</span></td>
+                    <td><span className={`dbx-pill is-${dashboard.visibility}`}>{dashboard.visibility === 'public' ? tr('Public') : tr('Private')}</span></td>
+                    <td><span className={`dbx-status is-${dashboard.status}`}>{dashboard.status === 'active' ? tr('Active') : tr('Inactive')}</span></td>
                     <td className="dbx-owner">{dashboard.owner?.name || '—'}</td>
                     <td className="dbx-num">{dashboard.widgetCount}</td>
                     <td className="dbx-date">{formatDate(dashboard.updatedAt)}</td>
@@ -177,21 +175,21 @@ export default function DashboardsList({
                         className={`dbx-star ${dashboard.starred ? 'is-starred' : ''}`}
                         onClick={() => toggleStar(dashboard)}
                         aria-pressed={dashboard.starred}
-                        aria-label={`${dashboard.starred ? 'Unstar' : 'Star'} ${dashboard.name}`}
-                        title={dashboard.starred ? 'Remove from starred' : 'Star (pin to the sidebar)'}
+                        aria-label={dashboard.starred ? tr('Unstar $0', dashboard.name) : tr('Star $0', dashboard.name)}
+                        title={dashboard.starred ? tr('Remove from starred') : tr('Star (pin to the sidebar)')}
                       >
                         <Icon name={dashboard.starred ? 'starFilled' : 'star'} size={16} />
                       </button>
                       <MenuButton
-                        label={`Actions for ${dashboard.name}`}
+                        label={tr('Actions for $0', dashboard.name)}
                         icon="moreVertical"
                         items={[
-                          { label: 'Open', onSelect: () => onNavigate('dashboard', { id: dashboard.id }) },
-                          dashboard.canEdit ? { label: 'Edit layout', onSelect: () => onNavigate('dashboardBuilder', { id: dashboard.id }) } : null,
+                          { label: tr('Open'), onSelect: () => onNavigate('dashboard', { id: dashboard.id }) },
+                          dashboard.canEdit ? { label: tr('Edit layout'), onSelect: () => onNavigate('dashboardBuilder', { id: dashboard.id }) } : null,
                           dashboard.canEdit ? (dashboard.status === 'active'
-                            ? { label: 'Deactivate', onSelect: () => setDashboardStatus(dashboard, 'inactive') }
-                            : { label: 'Activate', onSelect: () => setDashboardStatus(dashboard, 'active') }) : null,
-                          dashboard.canEdit ? { label: 'Delete', danger: true, onSelect: () => confirmDelete(dashboard) } : null
+                            ? { label: tr('Deactivate'), onSelect: () => setDashboardStatus(dashboard, 'inactive') }
+                            : { label: tr('Activate'), onSelect: () => setDashboardStatus(dashboard, 'active') }) : null,
+                          dashboard.canEdit ? { label: tr('Delete'), danger: true, onSelect: () => confirmDelete(dashboard) } : null
                         ]}
                       />
                     </td>
@@ -201,9 +199,9 @@ export default function DashboardsList({
                   <tr>
                     <td colSpan={8} className="dbx-empty">
                       <Icon name="dashboard" size={28} />
-                      <strong>{dashboards.length ? 'No dashboards match your filters' : 'No dashboards yet'}</strong>
-                      <span>{dashboards.length ? 'Try another code, name or status.' : 'Create a dashboard and arrange the SQL widgets you need.'}</span>
-                      {!dashboards.length && <button type="button" className="dbx-button is-primary" onClick={() => onNavigate('dashboardBuilder')}><Icon name="plus" size={14} /> New dashboard</button>}
+                      <strong>{dashboards.length ? tr('No dashboards match your filters') : tr('No dashboards yet')}</strong>
+                      <span>{dashboards.length ? tr('Try another code, name or status.') : tr('Create a dashboard and arrange the SQL widgets you need.')}</span>
+                      {!dashboards.length && <button type="button" className="dbx-button is-primary" onClick={() => onNavigate('dashboardBuilder')}><Icon name="plus" size={14} />{' '}{tr('New dashboard')}</button>}
                     </td>
                   </tr>
                 )}

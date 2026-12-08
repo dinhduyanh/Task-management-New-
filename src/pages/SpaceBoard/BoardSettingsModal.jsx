@@ -9,6 +9,7 @@ import {
 } from './boardConfig';
 import { statusTone } from '../SpacesList/issueHelpers';
 import './BoardSettingsModal.css';
+import { tr } from '../../i18n';
 
 const UNMAPPED = '__unmapped__';
 // Custom MIME types: dragover can read dataTransfer.types (not the data), so the
@@ -42,7 +43,7 @@ function StatusMoveMenu({ status, columns, currentColumnId, onMove }) {
       <button
         type="button"
         className="bs-icon-button"
-        aria-label={`Move ${status} to another column`}
+        aria-label={tr('Move $0 to another column', status)}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -51,7 +52,7 @@ function StatusMoveMenu({ status, columns, currentColumnId, onMove }) {
       </button>
       {open && (
         <div className="bs-menu" role="menu">
-          <div className="bs-menu-title">Move to</div>
+          <div className="bs-menu-title">{tr('Move to')}</div>
           {targets.map((target) => (
             <button
               key={target.id}
@@ -59,7 +60,7 @@ function StatusMoveMenu({ status, columns, currentColumnId, onMove }) {
               role="menuitem"
               onClick={() => { setOpen(false); onMove(status, target.id); }}
             >
-              {target.name || 'Untitled'}
+              {target.name || tr('Untitled')}
             </button>
           ))}
         </div>
@@ -83,7 +84,7 @@ function StatusCard({ status, count, columns, columnId, onMove, onDragStart, onD
     >
       <div>
         <span className={`bs-status-lozenge tone-${statusTone(status)}`}>{status}</span>
-        <small>{count} work item{count === 1 ? '' : 's'}</small>
+        <small>{tr('$0 work item$1', count, count === 1 ? '' : 's')}</small>
       </div>
       <StatusMoveMenu status={status} columns={columns} currentColumnId={columnId} onMove={onMove} />
     </div>
@@ -105,7 +106,7 @@ export default function BoardSettingsModal({ columns: savedColumns, issues = [],
   const dirty = JSON.stringify(columns) !== JSON.stringify(savedColumns);
 
   function requestClose() {
-    if (dirty && !window.confirm('Discard your unsaved board changes?')) return;
+    if (dirty && !window.confirm(tr('Discard your unsaved board changes?'))) return;
     onClose();
   }
 
@@ -191,7 +192,7 @@ export default function BoardSettingsModal({ columns: savedColumns, issues = [],
     const ok = await onSave(trimmed);
     setSaving(false);
     if (ok) onClose();
-    else setError('The board settings could not be saved. Please try again.');
+    else setError(tr('The board settings could not be saved. Please try again.'));
   }
 
   function renderStatusList(statuses, columnId) {
@@ -220,10 +221,10 @@ export default function BoardSettingsModal({ columns: savedColumns, issues = [],
       <div className="bs-modal" role="dialog" aria-modal="true" aria-labelledby="bs-title">
         <header className="bs-head">
           <div>
-            <h2 id="bs-title">Columns and statuses</h2>
-            <p>Use columns and statuses to define how work progresses on your board. Drag statuses between columns, or use the <Icon name="more" size={13} /> menu.</p>
+            <h2 id="bs-title">{tr('Columns and statuses')}</h2>
+            <p>{tr('Use columns and statuses to define how work progresses on your board. Drag statuses between columns, or use the')}{' '}<Icon name="more" size={13} />{' '}{tr('menu.')}</p>
           </div>
-          <button type="button" className="bs-icon-button bs-close" onClick={requestClose} aria-label="Close board settings">
+          <button type="button" className="bs-icon-button bs-close" onClick={requestClose} aria-label={tr('Close board settings')}>
             <Icon name="close" size={18} />
           </button>
         </header>
@@ -231,15 +232,15 @@ export default function BoardSettingsModal({ columns: savedColumns, issues = [],
         <div className="bs-body">
           <section
             className={`bs-unmapped ${dropTarget === UNMAPPED ? 'is-drop-target' : ''}`}
-            aria-label="Unmapped statuses"
+            aria-label={tr('Unmapped statuses')}
             onDragOver={(event) => allowDrop(event, UNMAPPED)}
             onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDropTarget(null); }}
             onDrop={(event) => handleDrop(event, UNMAPPED)}
           >
-            <h3>Unmapped statuses</h3>
-            <p>Work items with these statuses won&apos;t be visible on the board.</p>
+            <h3>{tr('Unmapped statuses')}</h3>
+            <p>{tr('Work items with these statuses won\'t be visible on the board.')}</p>
             <div className="bs-status-list">
-              {unmapped.length ? renderStatusList(unmapped, UNMAPPED) : <div className="bs-empty">All statuses are mapped.</div>}
+              {unmapped.length ? renderStatusList(unmapped, UNMAPPED) : <div className="bs-empty">{tr('All statuses are mapped.')}</div>}
             </div>
           </section>
 
@@ -247,7 +248,7 @@ export default function BoardSettingsModal({ columns: savedColumns, issues = [],
             <section
               key={column.id}
               className={`bs-column ${dropTarget === column.id ? 'is-drop-target' : ''} ${drag?.kind === 'column' && drag.id === column.id ? 'is-dragging' : ''}`}
-              aria-label={`Column ${column.name || 'Untitled'}`}
+              aria-label={tr('Column $0', column.name || 'Untitled')}
               onDragOver={(event) => allowDrop(event, column.id)}
               onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDropTarget(null); }}
               onDrop={(event) => handleDrop(event, column.id)}
@@ -257,8 +258,8 @@ export default function BoardSettingsModal({ columns: savedColumns, issues = [],
                   type="button"
                   className="bs-icon-button bs-grip"
                   draggable
-                  aria-label={`Reorder column ${column.name || 'Untitled'}. Drag, or use the left and right arrow keys.`}
-                  title="Drag to reorder"
+                  aria-label={tr('Reorder column $0. Drag, or use the left and right arrow keys.', column.name || 'Untitled')}
+                  title={tr('Drag to reorder')}
                   onDragStart={(event) => {
                     event.dataTransfer.effectAllowed = 'move';
                     event.dataTransfer.setData(COLUMN_TYPE, column.id);
@@ -284,15 +285,15 @@ export default function BoardSettingsModal({ columns: savedColumns, issues = [],
                   value={column.name}
                   maxLength={40}
                   onChange={(event) => renameColumn(column.id, event.target.value)}
-                  aria-label="Column name"
+                  aria-label={tr('Column name')}
                   aria-invalid={!column.name.trim() || undefined}
                 />
                 <button
                   type="button"
                   className="bs-icon-button bs-delete"
                   onClick={() => deleteColumn(column.id)}
-                  aria-label={`Delete column ${column.name || 'Untitled'}`}
-                  title="Delete column (its statuses become unmapped)"
+                  aria-label={tr('Delete column $0', column.name || 'Untitled')}
+                  title={tr('Delete column (its statuses become unmapped)')}
                 >
                   <Icon name="trash" size={16} />
                 </button>
@@ -300,21 +301,21 @@ export default function BoardSettingsModal({ columns: savedColumns, issues = [],
               <div className="bs-status-list">
                 {column.statuses.length
                   ? renderStatusList(column.statuses, column.id)
-                  : <div className="bs-empty">Drop statuses here</div>}
+                  : <div className="bs-empty">{tr('Drop statuses here')}</div>}
               </div>
             </section>
           ))}
 
-          <button type="button" className="bs-add-column" onClick={addColumn} aria-label="Add column" title="Add column">
+          <button type="button" className="bs-add-column" onClick={addColumn} aria-label={tr('Add column')} title={tr('Add column')}>
             <Icon name="plus" size={18} />
           </button>
         </div>
 
         <footer className="bs-foot">
           <span className="bs-error" role={error ? 'alert' : undefined}>{error}</span>
-          <button type="button" className="bs-btn secondary" onClick={requestClose}>Cancel</button>
+          <button type="button" className="bs-btn secondary" onClick={requestClose}>{tr('Cancel')}</button>
           <button type="button" className="bs-btn primary" onClick={save} disabled={saving || !dirty}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? tr('Saving…') : tr('Save')}
           </button>
         </footer>
       </div>

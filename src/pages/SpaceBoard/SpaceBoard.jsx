@@ -15,6 +15,7 @@ import KanbanBoard from './KanbanBoard';
 import { collectStatuses, findColumnForStatus, getBoardColumns, resolveTarget } from './boardConfig';
 import { useProjectPermissions } from '../../services/projectPermissions';
 import './SpaceBoard.css';
+import { tr } from '../../i18n';
 
 export default function SpaceBoard({
   space = {},
@@ -74,7 +75,7 @@ export default function SpaceBoard({
 
   async function saveBoard(nextColumns) {
     const saved = await onSaveBoard(nextColumns);
-    if (saved) setToast({ type: 'success', message: 'Board settings saved.' });
+    if (saved) setToast({ type: 'success', message: tr('Board settings saved.') });
     return Boolean(saved);
   }
 
@@ -86,24 +87,20 @@ export default function SpaceBoard({
       <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="spaces-list-main sb-main">
-        <ProjectHeader space={space} title={`${space.code || spaceName} board`} activeTab="Board" onNavigate={onNavigate} />
+        <ProjectHeader space={space} title={tr('$0 board', space.code || spaceName)} activeTab="Board" onNavigate={onNavigate} />
 
-        <IssueToolbar filters={filters} statusOptions={statusOptions} searchLabel="Search work items on the board">
+        <IssueToolbar filters={filters} statusOptions={statusOptions} searchLabel={tr('Search work items on the board')}>
           {can('project.setting') && (
             <button type="button" className="it-toolbar-button" onClick={() => setSettingsOpen(true)}>
-              <Icon name="sliders" size={15} /> Board settings
-            </button>
+              <Icon name="sliders" size={15} />{' '}{tr('Board settings')}</button>
           )}
         </IssueToolbar>
 
         {hiddenCount > 0 && (
           <div className="sb-notice" role="status">
             <Icon name="info" size={15} />
-            <span>
-              {hiddenCount} work item{hiddenCount === 1 ? ' is' : 's are'} hidden because
-              {hiddenCount === 1 ? ' its status is' : ' their statuses are'} not mapped to a column.
-            </span>
-            {can('project.setting') && <button type="button" onClick={() => setSettingsOpen(true)}>Map statuses</button>}
+            <span>{tr('$0 work item$1 hidden because$2 not mapped to a column.', hiddenCount, hiddenCount === 1 ? tr(' is') : tr('s are'), hiddenCount === 1 ? tr(' its status is') : tr(' their statuses are'))}</span>
+            {can('project.setting') && <button type="button" onClick={() => setSettingsOpen(true)}>{tr('Map statuses')}</button>}
           </div>
         )}
 
@@ -112,7 +109,7 @@ export default function SpaceBoard({
           issues={filtered}
           allIssues={inSpace}
           members={space.members}
-          ariaLabel={`${spaceName} board`}
+          ariaLabel={tr('$0 board', spaceName)}
           onUpdateTask={onUpdateTask}
           onOpenIssue={setDetailIssueId}
           onCreateInColumn={(column) => setCreateRequest({ columnId: column.id, parentId: '', allowedIssueTypes: null })}

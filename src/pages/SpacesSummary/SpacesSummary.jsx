@@ -5,6 +5,7 @@ import Icon from '../../components/common/Icon';
 import PersonAvatar from '../../components/common/PersonAvatar';
 import { visibleProjectTabs } from '../SpacesList/projectNavigation';
 import './SpacesSummary.css';
+import { dateLocale, tr } from '../../i18n';
 
 const STATUS_DEFINITIONS = [
   { label: 'Backlog', color: '#97A4B7' },
@@ -59,7 +60,7 @@ function parseDate(value) {
 function formatDate(value) {
   const date = parseDate(value);
   if (!date) return '—';
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(dateLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric'
@@ -69,7 +70,7 @@ function formatDate(value) {
 function formatActivityTime(value) {
   const date = parseDate(value);
   if (!date) return '';
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(dateLocale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -87,9 +88,9 @@ function getInitials(name) {
 }
 
 function getAssigneeName(task) {
-  if (!task?.assignee) return 'Unassigned';
+  if (!task?.assignee) return tr('Unassigned');
   if (typeof task.assignee === 'string') return task.assignee;
-  return task.assignee.name || task.assignee.fullName || 'Unassigned';
+  return task.assignee.name || task.assignee.fullName || tr('Unassigned');
 }
 
 function getTaskCreatedDate(task) {
@@ -108,7 +109,7 @@ function StatusBadge({ status }) {
 
   return (
     <span className={`summary-status-badge summary-status-${className}`}>
-      {status || 'Unclassified'}
+      {status || tr('Unclassified')}
     </span>
   );
 }
@@ -119,7 +120,7 @@ function DonutChart({ counts, total }) {
   let accumulated = 0;
 
   return (
-    <div className="summary-donut-wrap" role="img" aria-label={`${total} tasks across project statuses`}>
+    <div className="summary-donut-wrap" role="img" aria-label={tr('$0 tasks across project statuses', total)}>
       <svg className="summary-donut" viewBox="0 0 180 180" aria-hidden="true">
         <circle cx="90" cy="90" r={radius} fill="none" style={{ stroke: 'var(--tf-bd-eef1f5)' }} strokeWidth="22" />
         {total > 0 && STATUS_DEFINITIONS.map((status) => {
@@ -146,7 +147,7 @@ function DonutChart({ counts, total }) {
       </svg>
       <div className="summary-donut-center">
         <strong>{total}</strong>
-        <span>Tasks in this space</span>
+        <span>{tr('Tasks in this space')}</span>
       </div>
     </div>
   );
@@ -157,7 +158,7 @@ function StatCard({ icon, label, value, tone }) {
     <article className={`summary-stat-card summary-stat-${tone}`}>
       <div className="summary-stat-icon"><Icon name={icon} size={20} /></div>
       <div className="summary-stat-copy">
-        <span>{label}</span>
+        <span>{tr(label)}</span>
         <strong>{value}</strong>
       </div>
     </article>
@@ -184,7 +185,7 @@ function SpaceTabs({ space, activeTab, onNavigate }) {
   }
 
   return (
-    <nav className="space-summary-tabs" aria-label="Space navigation">
+    <nav className="space-summary-tabs" aria-label={tr('Space navigation')}>
       {tabs.map((tab) => (
         <button
           type="button"
@@ -194,7 +195,7 @@ function SpaceTabs({ space, activeTab, onNavigate }) {
           aria-current={activeTab === tab.label ? 'page' : undefined}
         >
           <Icon name={tab.icon} size={15} />
-          <span>{tab.label}</span>
+          <span>{tr(tab.label)}</span>
         </button>
       ))}
     </nav>
@@ -270,7 +271,7 @@ export default function SpacesSummary({
       <main className="spaces-summary-main">
         <div className="spaces-summary-heading">
           <div className="spaces-summary-breadcrumb">
-            <span>Projects</span>
+            <span>{tr('Projects')}</span>
             <span className="summary-breadcrumb-separator">/</span>
             <strong>{spaceName}</strong>
           </div>
@@ -282,11 +283,11 @@ export default function SpacesSummary({
 
         <SpaceTabs space={{ ...space, name: spaceName }} activeTab="Summary" onNavigate={onNavigate} />
 
-        <section className="summary-stats-grid" aria-label="Space statistics">
-          <StatCard icon="tasks" label="Open Task" value={openCount} tone="blue" />
-          <StatCard icon="calendar" label="In Progress" value={inProgressCount} tone="orange" />
-          <StatCard icon="check" label="Completed" value={completedCount} tone="green" />
-          <StatCard icon="user" label="Members" value={members.length} tone="purple" />
+        <section className="summary-stats-grid" aria-label={tr('Space statistics')}>
+          <StatCard icon="tasks" label={tr('Open Task')} value={openCount} tone="blue" />
+          <StatCard icon="calendar" label={tr('In Progress')} value={inProgressCount} tone="orange" />
+          <StatCard icon="check" label={tr('Completed')} value={completedCount} tone="green" />
+          <StatCard icon="user" label={tr('Members')} value={members.length} tone="purple" />
         </section>
 
         <div className="spaces-summary-grid">
@@ -294,12 +295,10 @@ export default function SpacesSummary({
             <section className="summary-panel summary-status-panel">
               <div className="summary-panel-heading">
                 <div>
-                  <h2>Status Overview</h2>
-                  <p>Get a snapshot of the status of work items in this space.</p>
+                  <h2>{tr('Status Overview')}</h2>
+                  <p>{tr('Get a snapshot of the status of work items in this space.')}</p>
                 </div>
-                <button type="button" className="summary-text-link" onClick={() => navigateToTab('List')}>
-                  View All Work Items
-                </button>
+                <button type="button" className="summary-text-link" onClick={() => navigateToTab('List')}>{tr('View All Work Items')}</button>
               </div>
 
               <div className="summary-status-content">
@@ -308,44 +307,42 @@ export default function SpacesSummary({
                   {STATUS_DEFINITIONS.map((status) => (
                     <div className="summary-legend-item" key={status.label}>
                       <span className="summary-legend-dot" style={{ backgroundColor: status.color }} />
-                      <span className="summary-legend-label">{status.label}</span>
+                      <span className="summary-legend-label">{tr(status.label)}</span>
                       <strong>{statusCounts.counts[status.label]}</strong>
                     </div>
                   ))}
                   {statusCounts.unclassified > 0 && (
                     <div className="summary-legend-item">
                       <span className="summary-legend-dot" style={{ backgroundColor: '#B3BAC5' }} />
-                      <span className="summary-legend-label">Unclassified</span>
+                      <span className="summary-legend-label">{tr('Unclassified')}</span>
                       <strong>{statusCounts.unclassified}</strong>
                     </div>
                   )}
                 </div>
               </div>
               {totalTasks === 0 && (
-                <p className="summary-chart-empty-note">Tasks created in this space will appear in this overview.</p>
+                <p className="summary-chart-empty-note">{tr('Tasks created in this space will appear in this overview.')}</p>
               )}
             </section>
 
             <section className="summary-panel summary-work-panel">
               <div className="summary-panel-heading">
                 <div>
-                  <h2>Recent Work Items</h2>
-                  <p>Recently created or updated tasks in this space.</p>
+                  <h2>{tr('Recent Work Items')}</h2>
+                  <p>{tr('Recently created or updated tasks in this space.')}</p>
                 </div>
-                <button type="button" className="summary-text-link" onClick={() => navigateToTab('List')}>
-                  View All
-                </button>
+                <button type="button" className="summary-text-link" onClick={() => navigateToTab('List')}>{tr('View All')}</button>
               </div>
 
               <div className="summary-table-scroll">
                 <table className="summary-work-table">
                   <thead>
                     <tr>
-                      <th>Key</th>
-                      <th>Summary</th>
-                      <th>Status</th>
-                      <th>Assignee</th>
-                      <th>Create Date</th>
+                      <th>{tr('Key')}</th>
+                      <th>{tr('Summary')}</th>
+                      <th>{tr('Status')}</th>
+                      <th>{tr('Assignee')}</th>
+                      <th>{tr('Create Date')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -354,11 +351,11 @@ export default function SpacesSummary({
                       return (
                         <tr key={task.id || getTaskKey(task)}>
                           <td className="summary-task-key">{getTaskKey(task)}</td>
-                          <td className="summary-task-title">{task.summary || task.title || task.name || 'Untitled task'}</td>
+                          <td className="summary-task-title">{task.summary || task.title || task.name || tr('Untitled task')}</td>
                           <td><StatusBadge status={task.status} /></td>
                           <td>
                             <div className="summary-assignee">
-                              {assignee === 'Unassigned' ? <span className="summary-person-avatar">—</span> : <PersonAvatar person={task.assignee && typeof task.assignee === 'object' ? task.assignee : assignee} className="summary-person-avatar" />}
+                              {assignee === tr('Unassigned') ? <span className="summary-person-avatar">—</span> : <PersonAvatar person={task.assignee && typeof task.assignee === 'object' ? task.assignee : assignee} className="summary-person-avatar" />}
                               <span>{assignee}</span>
                             </div>
                           </td>
@@ -369,8 +366,8 @@ export default function SpacesSummary({
                       <tr>
                         <td colSpan="5" className="summary-table-empty">
                           <Icon name="file" size={25} />
-                          <strong>No work items yet</strong>
-                          <span>Tasks created in this space will be listed here.</span>
+                          <strong>{tr('No work items yet')}</strong>
+                          <span>{tr('Tasks created in this space will be listed here.')}</span>
                         </td>
                       </tr>
                     )}
@@ -382,11 +379,10 @@ export default function SpacesSummary({
             <section className="summary-panel summary-activity-panel">
               <div className="summary-panel-heading">
                 <div>
-                  <h2>Recent Activity</h2>
-                  <p>Latest changes and actions in this space.</p>
+                  <h2>{tr('Recent Activity')}</h2>
+                  <p>{tr('Latest changes and actions in this space.')}</p>
                 </div>
-                <button type="button" className="summary-text-link" onClick={() => navigateToTab('Timeline')}>
-                  See all <span aria-hidden="true">＋</span>
+                <button type="button" className="summary-text-link" onClick={() => navigateToTab('Timeline')}>{tr('See all')}{' '}<span aria-hidden="true">＋</span>
                 </button>
               </div>
 
@@ -399,7 +395,7 @@ export default function SpacesSummary({
                       <div className="summary-activity-item" key={activity.id || `${index}-${activity.createdAt}`}>
                         <PersonAvatar person={actor} className="summary-activity-avatar" />
                         <div className="summary-activity-copy">
-                          <p><strong>{actor}</strong> {detail}</p>
+                          <p><strong>{actor}</strong> {tr(detail)}</p>
                           <span>{formatActivityTime(activity.createdAt || activity.timestamp)}</span>
                         </div>
                       </div>
@@ -409,7 +405,7 @@ export default function SpacesSummary({
               ) : (
                 <div className="summary-activity-empty">
                   <Icon name="calendar" size={21} />
-                  <span>No recent activity yet.</span>
+                  <span>{tr('No recent activity yet.')}</span>
                 </div>
               )}
             </section>
@@ -418,34 +414,34 @@ export default function SpacesSummary({
           <aside className="spaces-summary-right-column">
             <section className="summary-panel summary-detail-panel">
               <div className="summary-panel-heading summary-panel-heading-compact">
-                <h2>Space Detail</h2>
+                <h2>{tr('Space Detail')}</h2>
               </div>
               <dl className="summary-detail-list">
                 <div>
-                  <dt>Owner</dt>
+                  <dt>{tr('Owner')}</dt>
                   <dd>
                     <span className="summary-person-avatar summary-owner-avatar">{ownerInitials}</span>
                     <strong>{ownerName}</strong>
                   </dd>
                 </div>
                 <div>
-                  <dt>Created Date</dt>
+                  <dt>{tr('Created Date')}</dt>
                   <dd>{formatDate(space.createdAt)}</dd>
                 </div>
                 <div>
-                  <dt>Visibility</dt>
+                  <dt>{tr('Visibility')}</dt>
                   <dd>
                     <Icon name="lock" size={14} />
-                    {space.visibility || 'Not specified'}
+                    {space.visibility || tr('Not specified')}
                   </dd>
                 </div>
                 <div className="summary-description-row">
-                  <dt>Description</dt>
-                  <dd>{description || 'No description provided.'}</dd>
+                  <dt>{tr('Description')}</dt>
+                  <dd>{tr(description) || tr('No description provided.')}</dd>
                 </div>
                 {space.projectManager && (
                   <div>
-                    <dt>Project Manager</dt>
+                    <dt>{tr('Project Manager')}</dt>
                     <dd>{space.projectManager}</dd>
                   </div>
                 )}
@@ -454,10 +450,8 @@ export default function SpacesSummary({
 
             <section className="summary-panel summary-members-panel">
               <div className="summary-panel-heading summary-panel-heading-compact">
-                <h2>Members</h2>
-                <button type="button" className="summary-text-link" onClick={() => navigateToTab('Teams')}>
-                  View All
-                </button>
+                <h2>{tr('Members')}</h2>
+                <button type="button" className="summary-text-link" onClick={() => navigateToTab('Teams')}>{tr('View All')}</button>
               </div>
 
               {members.length > 0 ? (
@@ -468,7 +462,7 @@ export default function SpacesSummary({
                       <div className="summary-member" key={member.id || `${memberName}-${index}`}>
                         <PersonAvatar person={member} className="summary-member-avatar" />
                         <strong title={memberName}>{memberName}</strong>
-                        <span>{member.role || 'Member'}</span>
+                        <span>{member.role || tr('Member')}</span>
                       </div>
                     );
                   })}
@@ -476,8 +470,8 @@ export default function SpacesSummary({
               ) : (
                 <div className="summary-members-empty">
                   <Icon name="user" size={23} />
-                  <strong>No members yet</strong>
-                  <span>Members added to this space will appear here.</span>
+                  <strong>{tr('No members yet')}</strong>
+                  <span>{tr('Members added to this space will appear here.')}</span>
                 </div>
               )}
             </section>

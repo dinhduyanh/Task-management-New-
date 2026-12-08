@@ -26,7 +26,7 @@ const USERNAME_RE = /^[A-Za-z0-9._-]{3,40}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OAUTH_COOKIE = 'taskflow_oauth';
 const OAUTH_MINUTES = 10;
-const USER_SELECT = 'SELECT id, username, email, full_name, avatar_url, is_active, role, google_sub FROM users';
+const USER_SELECT = 'SELECT id, username, email, full_name, avatar_url, is_active, role, google_sub, language FROM users';
 
 /** New accounts (email sign-up and first-time Google sign-in) are allowed unless ALLOW_SIGNUP=false. */
 const signupAllowed = () => String(process.env.ALLOW_SIGNUP ?? 'true').toLowerCase() !== 'false';
@@ -35,7 +35,8 @@ function publicUser(user) {
   return {
     id: user.id, username: user.username, email: user.email,
     fullName: user.full_name, avatarUrl: user.avatar_url,
-    role: user.role === 'admin' ? 'admin' : 'user'
+    role: user.role === 'admin' ? 'admin' : 'user',
+    language: user.language === 'en' || user.language === 'vi' ? user.language : null
   };
 }
 
@@ -187,7 +188,7 @@ router.post('/login', async (req, res, next) => {
     const password = String(req.body?.password || '');
     if (!identity || !password) return res.status(400).json({ error: 'Username/Email and password are required.' });
 
-    const user = db.prepare(`SELECT id, username, email, full_name, password_hash, avatar_url, is_active, role
+    const user = db.prepare(`SELECT id, username, email, full_name, password_hash, avatar_url, is_active, role, language
       FROM users WHERE lower(username) = lower(?) OR lower(email) = lower(?) LIMIT 1`).get(identity, identity);
     if (!user || !user.is_active || !(await verifyPassword(password, user.password_hash))) {
       return res.status(401).json({ error: 'Username/Email or password is incorrect.' });

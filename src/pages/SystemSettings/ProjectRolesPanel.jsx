@@ -3,6 +3,7 @@ import Icon from '../../components/common/Icon';
 import { api } from '../../services/api';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import SettingsModal from './SettingsModal';
+import { tr } from '../../i18n';
 
 function RoleFormModal({ role = null, onClose, onSaved }) {
   const [name, setName] = useState(role?.name || '');
@@ -11,7 +12,7 @@ function RoleFormModal({ role = null, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
 
   async function save() {
-    if (!name.trim()) return setError('Role name is required.');
+    if (!name.trim()) return setError(tr('Role name is required.'));
     setSaving(true);
     setError('');
     try {
@@ -28,25 +29,25 @@ function RoleFormModal({ role = null, onClose, onSaved }) {
 
   return (
     <SettingsModal
-      title={role ? `Edit ${role.name}` : 'New project role'}
+      title={role ? tr('Edit $0', role.name) : tr('New project role')}
       onClose={onClose}
       onSubmit={save}
       footer={<>
         {error && <span className="ss-form-error" role="alert">{error}</span>}
-        <button type="button" className="ss-button" onClick={onClose}>Cancel</button>
-        <button type="submit" className="ss-button is-primary" disabled={saving}>{saving ? 'Saving…' : role ? 'Save changes' : 'Create role'}</button>
+        <button type="button" className="ss-button" onClick={onClose}>{tr('Cancel')}</button>
+        <button type="submit" className="ss-button is-primary" disabled={saving}>{saving ? tr('Saving…') : role ? tr('Save changes') : tr('Create role')}</button>
       </>}
     >
       <div className="ss-form-grid">
         <label className="ss-field ss-span-2">
-          <span>Role name <b>*</b></span>
-          <input value={name} maxLength={60} autoFocus={!role?.isSystem} readOnly={role?.isSystem} onChange={(event) => setName(event.target.value)} placeholder="e.g. Business Analyst" />
-          {role?.isSystem && <small className="ss-hint">Built-in roles cannot be renamed; you can change the description.</small>}
-          {role?.memberCount > 0 && <small className="ss-hint">Renaming updates the {role.memberCount} project member{role.memberCount === 1 ? '' : 's'} who have this role.</small>}
+          <span>{tr('Role name')}{' '}<b>*</b></span>
+          <input value={name} maxLength={60} autoFocus={!role?.isSystem} readOnly={role?.isSystem} onChange={(event) => setName(event.target.value)} placeholder={tr('e.g. Business Analyst')} />
+          {role?.isSystem && <small className="ss-hint">{tr('Built-in roles cannot be renamed; you can change the description.')}</small>}
+          {role?.memberCount > 0 && <small className="ss-hint">{tr('Renaming updates the $0 project member$1 who have this role.', role.memberCount, role.memberCount === 1 ? '' : 's')}</small>}
         </label>
         <label className="ss-field ss-span-2">
-          <span>Description</span>
-          <textarea rows={3} maxLength={300} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What does this role do in a project?" />
+          <span>{tr('Description')}</span>
+          <textarea rows={3} maxLength={300} value={description} onChange={(event) => setDescription(event.target.value)} placeholder={tr('What does this role do in a project?')} />
         </label>
       </div>
     </SettingsModal>
@@ -71,12 +72,12 @@ export default function ProjectRolesPanel({ onToast, onDataChanged }) {
   function remove(role) {
     setConfirm({
       title: `Delete ${role.name}?`,
-      message: 'The role will no longer be available for project members and is removed from every project permission rule.',
+      message: tr('The role will no longer be available for project members and is removed from every project permission rule.'),
       onConfirm: async () => {
         try {
           await api.admin.deleteProjectRole(role.id);
           setRoles((current) => current.filter((item) => item.id !== role.id));
-          onToast({ type: 'success', message: `${role.name} deleted.` });
+          onToast({ type: 'success', message: tr('$0 deleted.', role.name) });
         } catch (deleteError) {
           onToast({ type: 'error', message: deleteError.message });
         }
@@ -88,35 +89,35 @@ export default function ProjectRolesPanel({ onToast, onDataChanged }) {
     <>
       <div className="ss-panel-head">
         <div>
-          <h2>Project Roles</h2>
-          <p>Roles given to members inside a project (Space settings › People) and used by project permission rules. “Admin Project” always has every permission; “All Member” means every member.</p>
+          <h2>{tr('Project Roles')}</h2>
+          <p>{tr('Roles given to members inside a project (Space settings › People) and used by project permission rules. “Admin Project” always has every permission; “All Member” means every member.')}</p>
         </div>
-        <button type="button" className="ss-button is-primary" onClick={() => setForm({ role: null })}><Icon name="plus" size={15} /> New role</button>
+        <button type="button" className="ss-button is-primary" onClick={() => setForm({ role: null })}><Icon name="plus" size={15} />{' '}{tr('New role')}</button>
       </div>
 
       {roles === null ? (
-        <div className="ss-card ss-empty">{error ? <>{error} <button type="button" className="ss-link" onClick={() => setReloadKey((value) => value + 1)}>Retry</button></> : 'Loading roles…'}</div>
+        <div className="ss-card ss-empty">{error ? <>{error} <button type="button" className="ss-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></> : tr('Loading roles…')}</div>
       ) : (
         <div className="ss-role-list">
           {roles.map((role) => (
             <article key={role.id} className="ss-role-card">
               <span className="ss-role-icon"><Icon name="shield" size={18} /></span>
               <div className="ss-role-text">
-                <strong>{role.name}{role.isSystem && <span className="ss-pill ss-builtin">Built-in</span>}</strong>
-                <p>{role.description || <span className="ss-muted">No description</span>}</p>
+                <strong>{role.name}{role.isSystem && <span className="ss-pill ss-builtin">{tr('Built-in')}</span>}</strong>
+                <p>{tr(role.description) || <span className="ss-muted">{tr('No description')}</span>}</p>
               </div>
-              <span className="ss-role-usage" title="Project members with this role">
-                <Icon name="users" size={14} /> {role.memberCount === null ? 'Every member' : `${role.memberCount} member${role.memberCount === 1 ? '' : 's'}`}
+              <span className="ss-role-usage" title={tr('Project members with this role')}>
+                <Icon name="users" size={14} /> {role.memberCount === null ? tr('Every member') : tr('$0 member$1', role.memberCount, role.memberCount === 1 ? '' : 's')}
               </span>
               <div className="ss-role-actions">
-                <button type="button" className="ss-icon-button" onClick={() => setForm({ role })} aria-label={`Edit ${role.name}`} title="Edit"><Icon name="edit" size={15} /></button>
+                <button type="button" className="ss-icon-button" onClick={() => setForm({ role })} aria-label={tr('Edit $0', role.name)} title={tr('Edit')}><Icon name="edit" size={15} /></button>
                 <button
                   type="button"
                   className="ss-icon-button is-danger"
                   onClick={() => remove(role)}
                   disabled={role.isSystem || role.memberCount > 0}
-                  aria-label={`Delete ${role.name}`}
-                  title={role.isSystem ? 'Built-in roles cannot be deleted' : role.memberCount > 0 ? 'In use: change these members’ roles first' : 'Delete'}
+                  aria-label={tr('Delete $0', role.name)}
+                  title={role.isSystem ? tr('Built-in roles cannot be deleted') : role.memberCount > 0 ? tr('In use: change these members’ roles first') : tr('Delete')}
                 >
                   <Icon name="trash" size={15} />
                 </button>
@@ -133,7 +134,7 @@ export default function ProjectRolesPanel({ onToast, onDataChanged }) {
           onSaved={(saved, editing) => {
             setRoles((current) => (editing ? current.map((item) => (item.id === saved.id ? saved : item)) : [...current, saved]));
             if (editing) onDataChanged(); // renamed roles appear on project members
-            onToast({ type: 'success', message: `${saved.name} ${editing ? 'updated' : 'created'}.` });
+            onToast({ type: 'success', message: editing ? tr('$0 updated.', saved.name) : tr('$0 created.', saved.name) });
           }}
         />
       )}

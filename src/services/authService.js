@@ -1,4 +1,5 @@
 import { API_BASE_URL, json, request } from './api';
+import { tr } from '../i18n';
 
 const AUTH_FLAG_KEY = 'taskflow.authenticated';
 const USER_KEY = 'taskflow.user';
@@ -46,7 +47,7 @@ export function clearSession() {
 
 function startLocalSession(user) {
   if (!user || typeof user !== 'object') {
-    throw new Error('Sign-in response did not include a valid user.');
+    throw new Error(tr('Sign-in response did not include a valid user.'));
   }
   storeUser(user);
   safeStorage(() => localStorage.setItem(AUTH_FLAG_KEY, 'true'));

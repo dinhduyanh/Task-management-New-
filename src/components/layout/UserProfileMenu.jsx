@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '../common/Icon';
 import UserAvatar from '../common/UserAvatar';
 import { useAppShell } from '../../context/appShellContext';
+import { LANGUAGES, tr } from '../../i18n';
 import './UserProfileMenu.css';
 
 export default function UserProfileMenu() {
-  const { user, theme, setTheme, navigate, signOut } = useAppShell();
+  const { user, theme, setTheme, language, setLanguage, navigate, signOut } = useAppShell();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
 
@@ -35,14 +36,14 @@ export default function UserProfileMenu() {
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Open user menu"
+        aria-label={tr('Open user menu')}
         title={displayName}
       >
         <UserAvatar user={user} size={36} />
       </button>
 
       {open && (
-        <div className="tf-profile-dropdown" role="menu" aria-label="User menu">
+        <div className="tf-profile-dropdown" role="menu" aria-label={tr('User menu')}>
           <div className="tf-profile-summary">
             <UserAvatar user={user} size={40} />
             <div>
@@ -60,19 +61,19 @@ export default function UserProfileMenu() {
             }}
           >
             <Icon name="user" size={17} />
-            <span>Your profile</span>
+            <span>{tr('Your profile')}</span>
           </button>
 
           <div className="tf-theme-row">
-            <span>Theme</span>
-            <div className="tf-theme-switch" role="radiogroup" aria-label="Theme">
+            <span>{tr('Theme')}</span>
+            <div className="tf-theme-switch" role="radiogroup" aria-label={tr('Theme')}>
               <button
                 type="button"
                 role="radio"
                 className={theme === 'light' ? 'active' : ''}
-                aria-label="Light theme"
+                aria-label={tr('Light theme')}
                 aria-checked={theme === 'light'}
-                title="Light"
+                title={tr('Light')}
                 onClick={() => setTheme('light')}
               >
                 <Icon name="sun" size={17} />
@@ -81,13 +82,34 @@ export default function UserProfileMenu() {
                 type="button"
                 role="radio"
                 className={theme === 'dark' ? 'active' : ''}
-                aria-label="Dark theme"
+                aria-label={tr('Dark theme')}
                 aria-checked={theme === 'dark'}
-                title="Dark"
+                title={tr('Dark')}
                 onClick={() => setTheme('dark')}
               >
                 <Icon name="moon" size={17} />
               </button>
+            </div>
+          </div>
+
+          <div className="tf-theme-row tf-language-row">
+            <span>{tr('Language')}</span>
+            <div className="tf-theme-switch tf-language-switch" role="radiogroup" aria-label={tr('Language')}>
+              {LANGUAGES.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  className={language === option.id ? 'active' : ''}
+                  aria-checked={language === option.id}
+                  aria-label={option.label}
+                  title={option.label}
+                  lang={option.id}
+                  onClick={() => setLanguage(option.id)}
+                >
+                  {option.short}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -101,7 +123,7 @@ export default function UserProfileMenu() {
             }}
           >
             <Icon name="power" size={17} />
-            <span>Sign out</span>
+            <span>{tr('Sign out')}</span>
           </button>
         </div>
       )}

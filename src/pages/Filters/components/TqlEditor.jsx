@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../../../components/common/Icon';
 import { searchText } from '../../../services/searchText';
 import { FIELDS, FUNCTIONS, classifyTokens, contextAt, fieldByName, formatValue, operatorsFor, validate } from '../../../../shared/tql';
+import { tr } from '../../../i18n';
 
 const MAX_SUGGESTIONS = 12;
 const DATE_FUNCTIONS = Object.values(FUNCTIONS).filter((fn) => fn.kinds.includes('date'));
@@ -30,7 +31,7 @@ function valueSuggestions(field, meta, currentUser) {
       const names = new Map();
       meta.users.forEach((user) => names.set(searchText(user.fullName), (names.get(searchText(user.fullName)) || 0) + 1));
       return [
-        { text: 'currentUser()', label: 'currentUser()', detail: currentUser?.fullName ? `${currentUser.fullName} (Current user)` : 'The signed-in user', raw: true },
+        { text: 'currentUser()', label: 'currentUser()', detail: currentUser?.fullName ? tr('$0 (Current user)', currentUser.fullName) : tr('The signed-in user'), raw: true },
         ...meta.users.filter((user) => String(user.id) !== String(currentUser?.id)).map((user) => ({
           text: names.get(searchText(user.fullName)) > 1 && user.email ? user.email : user.fullName,
           label: user.fullName,
@@ -42,8 +43,8 @@ function valueSuggestions(field, meta, currentUser) {
       if (field.kind === 'date' || field.kind === 'datetime') {
         return [
           ...DATE_FUNCTIONS.map((fn) => ({ text: `${fn.name}()`, label: `${fn.name}()`, detail: fn.description, raw: true })),
-          { text: todayText(), label: todayText(), detail: 'A date (YYYY-MM-DD)' },
-          { text: '-7d', label: '-7d', detail: '7 days ago (also +1w, -3h…)', raw: true }
+          { text: todayText(), label: todayText(), detail: tr('A date (YYYY-MM-DD)') },
+          { text: '-7d', label: '-7d', detail: tr('7 days ago (also +1w, -3h…)'), raw: true }
         ];
       }
       return [];
@@ -91,10 +92,10 @@ function buildSuggestions(ctx, meta, currentUser) {
       FIELDS.forEach((f) => push(f.name, `${f.name} `, 'field', f.label));
       break;
     case 'orderDirection':
-      push('ASC', 'ASC', 'keyword', 'Ascending'); push('DESC', 'DESC', 'keyword', 'Descending'); push(',', ', ', 'operator', 'Then by…');
+      push('ASC', 'ASC', 'keyword', 'Ascending'); push('DESC', 'DESC', 'keyword', 'Descending'); push(',', ', ', 'operator', tr('Then by…'));
       break;
     case 'orderNext':
-      push(',', ', ', 'operator', 'Then by…');
+      push(',', ', ', 'operator', tr('Then by…'));
       break;
     default: break;
   }
@@ -227,8 +228,8 @@ export default function TqlEditor({ value, onChange, onSubmit, meta, currentUser
             spellCheck={false}
             autoCapitalize="off"
             autoComplete="off"
-            placeholder={placeholder}
-            aria-label="TQL query"
+            placeholder={tr(placeholder)}
+            aria-label={tr('TQL query')}
             aria-invalid={Boolean(error) || undefined}
             aria-describedby={error ? 'tql-error' : undefined}
             aria-autocomplete="list"
@@ -246,23 +247,23 @@ export default function TqlEditor({ value, onChange, onSubmit, meta, currentUser
         {actions}
       </div>
       {open && (
-        <ul id="tql-suggestions" className="tql-suggestions" role="listbox" aria-label="Suggestions" onMouseDown={(event) => event.preventDefault()}>
+        <ul id="tql-suggestions" className="tql-suggestions" role="listbox" aria-label={tr('Suggestions')} onMouseDown={(event) => event.preventDefault()}>
           {suggestions.map((item, index) => (
             <li key={`${item.kind}-${item.label}-${index}`} role="option" aria-selected={index === activeIndex}>
               <button type="button" className={`tql-suggestion is-${item.kind} ${index === activeIndex ? 'is-active' : ''}`} onMouseEnter={() => setActive(index)} onClick={() => accept(item)}>
                 <span className="tql-suggestion-label">{item.label}</span>
-                {item.detail && <small>{item.detail}</small>}
+                {item.detail && <small>{tr(item.detail)}</small>}
               </button>
             </li>
           ))}
-          <li className="tql-suggestions-hint" aria-hidden="true">↑↓ to move · Tab to insert · Enter to search</li>
+          <li className="tql-suggestions-hint" aria-hidden="true">{tr('↑↓ to move · Tab to insert · Enter to search')}</li>
         </ul>
       )}
       {error && (
         <p id="tql-error" className="tql-error" role="alert">
           <Icon name="info" size={13} />
           <span>{error.message}</span>
-          {Number.isFinite(error.start) && <span className="tql-error-pos">(at character {error.start + 1})</span>}
+          {Number.isFinite(error.start) && <span className="tql-error-pos">{tr('(at character $0)', error.start + 1)}</span>}
         </p>
       )}
     </div>

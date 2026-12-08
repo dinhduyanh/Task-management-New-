@@ -4,6 +4,7 @@ import { authService, clearSession, getStoredUser, isAuthenticated, storeUser } 
 import { userProfileService } from './services/userProfileService';
 import { AppShellContext } from './context/appShellContext';
 import { applyTheme, getInitialTheme } from './theme/theme';
+import { getLanguage, loadTranslations, normalizeLanguage, setLanguage as applyLanguage, useI18n } from './i18n';
 import Login from './pages/Login/Login';
 import SpaceInvolved from './pages/SpaceInvolved/SpaceInvolved';
 import MyTasks from './pages/MyTasks/MyTasks';
@@ -34,6 +35,7 @@ import Timesheet from './pages/Timesheet/Timesheet';
 import PlaceholderPage from './pages/Placeholder/PlaceholderPage';
 import UserProfile from './pages/UserProfile/UserProfile';
 import './App.css';
+import { tr } from './i18n';
 
 const initialRoute = { page: 'myTasks', data: null };
 const SETTINGS_HASH = /^#\/settings(?:\/([a-z-]+))?$/;
@@ -69,6 +71,8 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(getStoredUser);
   const [loginNotice, setLoginNotice] = useState('');
   const [theme, setTheme] = useState(getInitialTheme);
+  // Re-render the whole app when the language (or a translation) changes.
+  const { language } = useI18n();
   const [navigationStack, setNavigationStack] = useState(() => {
     const settings = settingsRouteFromHash();
     return settings ? [initialRoute, settings] : [initialRoute];
@@ -95,10 +99,10 @@ export default function App() {
       setBackendError('');
     } catch (error) {
       if (error?.status === 401) {
-        endLocalSession('Your session has expired. Please sign in again.');
+        endLocalSession(tr('Your session has expired. Please sign in again.'));
         return;
       }
-      setBackendError(error.message || 'Cannot connect to TASKFLOW Backend.');
+      setBackendError(error.message || tr('Cannot connect to TASKFLOW Backend.'));
     }
   }
 
@@ -133,6 +137,35 @@ export default function App() {
     applyTheme(theme);
   }, [theme]);
 
+  // Strings managed in System settings > Multilingual (public: the Sign In page uses them too).
+  useEffect(() => {
+    loadTranslations(api.getI18n);
+  }, [isLoggedIn]);
+
+  // The language saved on the account wins (same language after reload, re-login or on
+  // another device). An account without one adopts the language chosen on this device.
+  const savedLanguage = normalizeLanguage(currentUser?.language);
+  const currentUserId = currentUser?.id;
+  useEffect(() => {
+    if (!isLoggedIn || !currentUserId) return;
+    if (savedLanguage) {
+      if (savedLanguage !== getLanguage()) applyLanguage(savedLanguage);
+    } else {
+      userProfileService.updateLanguage(getLanguage()).then((user) => setCurrentUser(user)).catch(() => {});
+    }
+  }, [isLoggedIn, currentUserId, savedLanguage]);
+
+  function changeLanguage(next) {
+    const normalized = normalizeLanguage(next);
+    if (!normalized) return;
+    applyLanguage(normalized);
+    if (!isLoggedIn || !currentUser) return;
+    const optimistic = { ...currentUser, language: normalized };
+    setCurrentUser(optimistic);
+    storeUser(optimistic);
+    userProfileService.updateLanguage(normalized).then(handleUserUpdated).catch(() => {});
+  }
+
   useEffect(() => {
     applySidebarCollapsed(sidebarCollapsed);
   }, [sidebarCollapsed]);
@@ -146,7 +179,7 @@ export default function App() {
       .then((user) => { if (active) setCurrentUser(user); })
       .catch((error) => {
         if (!active || error?.status !== 401) return;
-        endLocalSession('Your session has expired. Please sign in again.');
+        endLocalSession(tr('Your session has expired. Please sign in again.'));
       });
     return () => { active = false; };
   }, [isLoggedIn]);
@@ -238,7 +271,7 @@ export default function App() {
       createdBy: 'You',
       owner: { name: 'You', initials: 'YO' },
       members: [{ id: 'current-user', name: 'You', initials: 'YO', role: 'Owner' }],
-      activities: [{ id: 'space-created', actor: 'You', description: 'created this space', createdAt }]
+      activities: [{ id: 'space-created', actor: 'You', description: tr('created this space'), createdAt }]
     };
     try {
       const newSpace = await api.createSpace(spacePayload);
@@ -252,7 +285,7 @@ export default function App() {
       });
       return newSpace;
     } catch (error) {
-      setBackendError(error.message || 'Unable to save Space.');
+      setBackendError(error.message || tr('Unable to save Space.'));
       return null;
     }
   }
@@ -264,7 +297,7 @@ export default function App() {
       setBackendError('');
       return savedSpace;
     } catch (error) {
-      setBackendError(error.message || 'Unable to update Space.');
+      setBackendError(error.message || tr('Unable to update Space.'));
       return null;
     }
   }
@@ -277,7 +310,7 @@ export default function App() {
       setSpaces((currentSpaces) => currentSpaces.map((space) => (space.id === saved.id ? saved : space)));
       return '';
     } catch (error) {
-      return error.message || 'Unable to save the project features.';
+      return error.message || tr('Unable to save the project features.');
     }
   }
 
@@ -288,7 +321,7 @@ export default function App() {
       setSpaces((currentSpaces) => currentSpaces.map((space) => (space.id === saved.id ? saved : space)));
       return '';
     } catch (error) {
-      return error.message || 'Unable to save the project.';
+      return error.message || tr('Unable to save the project.');
     }
   }
 
@@ -301,7 +334,7 @@ export default function App() {
       ));
       return '';
     } catch (error) {
-      return error.message || 'Unable to add people.';
+      return error.message || tr('Unable to add people.');
     }
   }
 
@@ -313,7 +346,7 @@ export default function App() {
       ));
       return '';
     } catch (error) {
-      return error.message || 'Unable to add the member.';
+      return error.message || tr('Unable to add the member.');
     }
   }
 
@@ -326,7 +359,7 @@ export default function App() {
       ));
       return '';
     } catch (error) {
-      return error.message || 'Unable to remove the member.';
+      return error.message || tr('Unable to remove the member.');
     }
   }
 
@@ -398,7 +431,7 @@ export default function App() {
       });
       return true;
     } catch (error) {
-      setBackendError(error?.status === 404 ? 'This work item no longer exists or you no longer have access to it.' : (error.message || 'Unable to open the work item.'));
+      setBackendError(error?.status === 404 ? tr('This work item no longer exists or you no longer have access to it.') : (error.message || tr('Unable to open the work item.')));
       return false;
     }
   }
@@ -410,7 +443,7 @@ export default function App() {
       setBackendError('');
       return newTask;
     } catch (error) {
-      setBackendError(error.message || 'Unable to create Work Item.');
+      setBackendError(error.message || tr('Unable to create Work Item.'));
       return null;
     }
   }
@@ -422,7 +455,7 @@ export default function App() {
       setBackendError('');
       return updatedTask;
     } catch (error) {
-      setBackendError(error.message || 'Unable to update Work Item.');
+      setBackendError(error.message || tr('Unable to update Work Item.'));
       return null;
     }
   }
@@ -440,7 +473,7 @@ export default function App() {
       setBackendError('');
       return true;
     } catch (error) {
-      setBackendError(error.message || 'Unable to move Work Items.');
+      setBackendError(error.message || tr('Unable to move Work Items.'));
       loadPersistentData();
       return false;
     }
@@ -456,7 +489,7 @@ export default function App() {
       setTasks((currentTasks) => currentTasks.filter((task) => !ids.has(String(task.id))));
       setBackendError('');
     } catch (error) {
-      setBackendError(error.message || 'Unable to delete Work Items.');
+      setBackendError(error.message || tr('Unable to delete Work Items.'));
     }
   }
 
@@ -474,7 +507,7 @@ export default function App() {
       loadPersistentData();
       return result?.items || [];
     } catch (error) {
-      setBackendError(error.message || 'Unable to move Work Items.');
+      setBackendError(error.message || tr('Unable to move Work Items.'));
       return null;
     }
   }
@@ -487,7 +520,7 @@ export default function App() {
       setNavigationStack([initialRoute]);
       setBackendError('');
     } catch (error) {
-      setBackendError(error.message || 'Unable to delete Space.');
+      setBackendError(error.message || tr('Unable to delete Space.'));
     }
   }
 
@@ -534,6 +567,8 @@ export default function App() {
     users,
     theme,
     setTheme,
+    language,
+    setLanguage: changeLanguage,
     navigate,
     signOut: handleSignOut,
     isAdmin,
@@ -578,8 +613,8 @@ export default function App() {
         {...sharedNavigationProps}
         user={currentUser}
         onUserUpdated={handleUserUpdated}
-        onPasswordChanged={() => endLocalSession('Password changed. Please sign in again with your new password.')}
-        onSessionExpired={() => endLocalSession('Your session has expired. Please sign in again.')}
+        onPasswordChanged={() => endLocalSession(tr('Password changed. Please sign in again with your new password.'))}
+        onSessionExpired={() => endLocalSession(tr('Your session has expired. Please sign in again.'))}
         onBack={goBack}
       />
     );
@@ -643,7 +678,7 @@ export default function App() {
       pageContent = (
         <PlaceholderPage
           {...sharedNavigationProps}
-          title="Space not found"
+          title={tr('Space not found')}
           activeSection="Spaces"
           onBack={goBack}
         />
@@ -653,8 +688,8 @@ export default function App() {
       pageContent = (
         <AccessDenied
           {...sharedNavigationProps}
-          message={`You need the Project Setting permission to open the settings of ${selectedSpace.name}. Ask a project admin if you need access.`}
-          backLabel="Back to project"
+          message={tr('You need the Project Setting permission to open the settings of $0. Ask a project admin if you need access.', selectedSpace.name)}
+          backLabel={tr('Back to project')}
           onBack={() => navigate('space', { id: selectedSpace.id, name: selectedSpace.name })}
         />
       );
@@ -781,7 +816,7 @@ export default function App() {
     pageContent = (
       <PlaceholderPage
         {...sharedNavigationProps}
-        title={placeholderTitles[currentRoute.page] || 'TASKFLOW'}
+        title={placeholderTitles[currentRoute.page] || tr('TASKFLOW')}
         activeSection={placeholderTitles[currentRoute.page] || 'My Tasks'}
         onBack={goBack}
       />
@@ -805,8 +840,8 @@ export default function App() {
     <AppShellContext.Provider value={appShell}>
       {backendError && (
         <div role="alert" style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 2000, maxWidth: 520, padding: '12px 14px', border: '1px solid #F1C6C8', borderRadius: 8, background: '#FFF1F0', color: '#9F2D2D', boxShadow: '0 4px 16px rgba(9,30,66,.12)', fontSize: 12 }}>
-          <strong>Backend:</strong> {backendError}
-          <button type="button" onClick={loadPersistentData} style={{ marginLeft: 12, border: 0, background: 'transparent', color: '#0052CC', fontWeight: 700, cursor: 'pointer' }}>Retry</button>
+          <strong>{tr('Backend:')}</strong> {backendError}
+          <button type="button" onClick={loadPersistentData} style={{ marginLeft: 12, border: 0, background: 'transparent', color: '#0052CC', fontWeight: 700, cursor: 'pointer' }}>{tr('Retry')}</button>
         </div>
       )}
       <SidebarSlotContext.Provider value={setSidebarSlot}>

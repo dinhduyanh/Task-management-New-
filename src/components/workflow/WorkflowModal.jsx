@@ -4,6 +4,7 @@ import Icon from '../common/Icon';
 import { api } from '../../services/api';
 import WorkflowDiagram, { StateChip } from './WorkflowDiagram';
 import './WorkflowModal.css';
+import { tr } from '../../i18n';
 
 /** The workflow serving an issue type (the default workflow for unknown types). */
 function workflowFor(workflows, issueType) {
@@ -44,34 +45,34 @@ export default function WorkflowModal({ spaceId, issueType, status, issueKey, on
 
   return createPortal(
     <div className="wfm-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="wfm-dialog" role="dialog" aria-modal="true" aria-label={workflow ? workflow.name : 'Workflow'}>
+      <div className="wfm-dialog" role="dialog" aria-modal="true" aria-label={workflow ? workflow.name : tr('Workflow')}>
         <header className="wfm-head">
           <span className="wfm-icon" aria-hidden="true"><Icon name="workflow" size={16} /></span>
           <div className="wfm-title">
-            <h2>{workflow ? workflow.name : 'Workflow'}</h2>
-            <span>{issueKey ? `${issueType} · ${issueKey}` : `Workflow of ${issueType}`}</span>
+            <h2>{workflow ? workflow.name : tr('Workflow')}</h2>
+            <span>{issueKey ? `${issueType} · ${issueKey}` : tr('Workflow of $0', issueType)}</span>
           </div>
-          <button type="button" className="wfm-close" onClick={onClose} aria-label="Close"><Icon name="close" size={16} /></button>
+          <button type="button" className="wfm-close" onClick={onClose} aria-label={tr('Close')}><Icon name="close" size={16} /></button>
         </header>
         {error && <div className="wfm-empty">{error}</div>}
-        {!workflow && !error && <div className="wfm-empty">Loading workflow…</div>}
+        {!workflow && !error && <div className="wfm-empty">{tr('Loading workflow…')}</div>}
         {workflow && (
           <>
             {status && <div className="wfm-summary">
               <div>
-                <span className="wfm-label">Current status</span>
+                <span className="wfm-label">{tr('Current status')}</span>
                 {current ? <StateChip state={current} /> : <span className="wfm-muted">{status || '—'}</span>}
               </div>
               <div className="wfm-next">
-                <span className="wfm-label">Can move to</span>
+                <span className="wfm-label">{tr('Can move to')}</span>
                 {next.length ? next.map(({ transition, state }) => (
-                  <span key={transition.id} className="wfm-next-item" title={`Transition: ${transition.name}`}>
+                  <span key={transition.id} className="wfm-next-item" title={tr('Transition: $0', transition.name)}>
                     <StateChip state={state} /><small>{transition.name}</small>
                   </span>
-                )) : <span className="wfm-muted">{current ? 'No further transitions (final status)' : 'This status is not part of the workflow'}</span>}
+                )) : <span className="wfm-muted">{current ? tr('No further transitions (final status)') : tr('This status is not part of the workflow')}</span>}
               </div>
             </div>}
-            {!status && <p className="wfm-desc">{workflow.description} <span>Used by {workflow.issueTypes.join(', ')}.</span></p>}
+            {!status && <p className="wfm-desc">{tr(workflow.description)} <span>{tr('Used by $0.', workflow.issueTypes.join(', '))}</span></p>}
             <WorkflowDiagram workflow={workflow} currentStatus={status} height="min(560px, calc(100vh - 220px))" />
           </>
         )}

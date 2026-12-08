@@ -4,6 +4,7 @@ import Icon from './Icon';
 import UserAvatar from './UserAvatar';
 import { searchText } from '../../services/searchText';
 import './ChipSelect.css';
+import { tr } from '../../i18n';
 
 /**
  * Searchable multi-select shown as chips (like the Nexus "User" / "User in Field" pickers).
@@ -15,10 +16,10 @@ export default function ChipSelect({
   options = [],
   value = [],
   onChange = () => {},
-  placeholder = 'Select',
+  placeholder = tr('Select'),
   ariaLabel,
   chipLabel = (option) => option.label,
-  emptyText = 'No matches',
+  emptyText = tr('No matches'),
   disabled = false,
   id
 }) {
@@ -96,7 +97,7 @@ export default function ChipSelect({
               <span className="cs-chip" key={item}>
                 {option.user && <UserAvatar user={option.user} size={18} />}
                 <span className="cs-chip-label">{chipLabel(option)}</span>
-                {!disabled && <button type="button" onClick={() => remove(item)} aria-label={`Remove ${option.label}`}><Icon name="close" size={10} /></button>}
+                {!disabled && <button type="button" onClick={() => remove(item)} aria-label={tr('Remove $0', option.label)}><Icon name="close" size={10} /></button>}
               </span>
             );
           })}
@@ -109,7 +110,7 @@ export default function ChipSelect({
             onFocus={() => setOpen(true)}
             onBlur={() => setOpen(false)}
             onKeyDown={onKeyDown}
-            placeholder={value.length ? '' : placeholder}
+            placeholder={value.length ? '' : tr(placeholder)}
             role="combobox"
             aria-label={ariaLabel}
             aria-expanded={open}
@@ -142,11 +143,11 @@ export default function ChipSelect({
             >
               {option.user && <UserAvatar user={option.user} size={24} />}
               <span className="cs-option-text">
-                <strong>{option.label}</strong>
+                <strong>{tr(option.label)}</strong>
                 {option.sublabel && <small>{option.sublabel}</small>}
               </span>
             </li>
-          )) : <li className="cs-empty" role="status">{query.trim() ? emptyText : value.length ? 'Everything is already selected.' : emptyText}</li>}
+          )) : <li className="cs-empty" role="status">{query.trim() ? tr(emptyText) : value.length ? tr('Everything is already selected.') : tr(emptyText)}</li>}
         </ul>,
         document.body
       )}

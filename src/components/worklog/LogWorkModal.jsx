@@ -7,6 +7,7 @@ import {
   MAX_MINUTES_PER_DAY, MAX_RANGE_DAYS, countDays, effectiveTo, formatDay, formatDuration, logWindow, parseDay, toMinutes, todayIn, validateWorkLog
 } from '../../../shared/worklog';
 import './LogWorkModal.css';
+import { tr } from '../../i18n';
 
 const QUICK_HOURS = [1, 2, 4, 8];
 
@@ -78,7 +79,7 @@ export default function LogWorkModal({ issue, space, onClose, onSaved }) {
       const result = await api.createWorkLog(issue.id, { fromDate: from, toDate: toDate || '', timezoneOffset: new Date().getTimezoneOffset(), hours: hours === '' ? 0 : Number(hours), minutes: minutes === '' ? 0 : Number(minutes), description: description.trim() });
       onSaved?.(result);
     } catch (error) {
-      setServerError(error.message || 'Could not save the work log.');
+      setServerError(error.message || tr('Could not save the work log.'));
       setSaving(false);
     }
   }
@@ -92,25 +93,25 @@ export default function LogWorkModal({ issue, space, onClose, onSaved }) {
     <div className="lw-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <form className="lw-modal" role="dialog" aria-modal="true" aria-labelledby="lw-title" onSubmit={save} noValidate>
         <header className="lw-head">
-          <h2 id="lw-title">Log work</h2>
-          <button type="button" className="lw-close" onClick={onClose} aria-label="Close"><Icon name="close" size={15} /></button>
+          <h2 id="lw-title">{tr('Log work')}</h2>
+          <button type="button" className="lw-close" onClick={onClose} aria-label={tr('Close')}><Icon name="close" size={15} /></button>
         </header>
 
         <div className="lw-body">
           {/* 1. Task */}
           <section className="lw-card" aria-labelledby="lw-task">
-            <h3 id="lw-task"><Icon name="tasks" size={15} /> Task</h3>
+            <h3 id="lw-task"><Icon name="tasks" size={15} />{' '}{tr('Task')}</h3>
             <dl className="lw-info">
               <div>
-                <dt>Issue type</dt>
+                <dt>{tr('Issue type')}</dt>
                 <dd className="lw-type"><span className={`slv-type-icon type-${type.toLowerCase().replace(/[^a-z]+/g, '-')}`}><Icon name={iconForType(type)} size={13} /></span>{type}</dd>
               </div>
               <div>
-                <dt>Project</dt>
+                <dt>{tr('Project')}</dt>
                 <dd>{space?.name || issue.project?.name || issue.spaceCode || '—'}</dd>
               </div>
               <div className="lw-info-wide">
-                <dt>Work item</dt>
+                <dt>{tr('Work item')}</dt>
                 <dd className="lw-task-name" title={`${issueKey(issue)} - ${issueSummary(issue)}`}><strong>{issueKey(issue)}</strong> - {issueSummary(issue)}</dd>
               </div>
             </dl>
@@ -118,15 +119,15 @@ export default function LogWorkModal({ issue, space, onClose, onSaved }) {
 
           {/* 2. Time */}
           <section className="lw-card" aria-labelledby="lw-time">
-            <h3 id="lw-time"><Icon name="calendar" size={15} /> Time</h3>
+            <h3 id="lw-time"><Icon name="calendar" size={15} />{' '}{tr('Time')}</h3>
             <div className="lw-row">
               <div className="lw-field">
-                <label className="lw-label" htmlFor="lw-from"><span className="lw-required">*</span> From</label>
-                <DatePicker id="lw-from" value={fromDate} min={allowed.min} max={allowed.max} clearable={false} onChange={(value) => { setFromDate(value || ''); if (value && toDate && toDate < value) setToDate(''); }} ariaLabel="From date" className={show.range ? 'lw-invalid' : ''} />
+                <label className="lw-label" htmlFor="lw-from"><span className="lw-required">*</span>{' '}{tr('From')}</label>
+                <DatePicker id="lw-from" value={fromDate} min={allowed.min} max={allowed.max} clearable={false} onChange={(value) => { setFromDate(value || ''); if (value && toDate && toDate < value) setToDate(''); }} ariaLabel={tr('From date')} className={show.range ? 'lw-invalid' : ''} />
               </div>
               <div className="lw-field">
-                <label className="lw-label" htmlFor="lw-to">To <small className="lw-optional">(optional)</small></label>
-                <DatePicker id="lw-to" value={toDate} min={fromDate || allowed.min} max={allowed.max} placeholder="Same day" onChange={(value) => setToDate(value || '')} ariaLabel="To date" className={show.range ? 'lw-invalid' : ''} />
+                <label className="lw-label" htmlFor="lw-to">{tr('To')}{' '}<small className="lw-optional">{tr('(optional)')}</small></label>
+                <DatePicker id="lw-to" value={toDate} min={fromDate || allowed.min} max={allowed.max} placeholder={tr('Same day')} onChange={(value) => setToDate(value || '')} ariaLabel={tr('To date')} className={show.range ? 'lw-invalid' : ''} />
               </div>
             </div>
             {show.range && <p className="lw-error" role="alert">{check.errors.range}</p>}
@@ -134,56 +135,56 @@ export default function LogWorkModal({ issue, space, onClose, onSaved }) {
               <p className="lw-summary" role="status">
                 <Icon name="info" size={13} />
                 {multiple
-                  ? <>Applies to <strong>{days} days</strong>: {formatDay(from)} - {formatDay(to)}{!check.errors.duration && perDay > 0 && <> · {formatDuration(perDay)}/day · total <strong>{formatDuration(check.totalMinutes)}</strong></>}</>
-                  : <>Logs work for <strong>1 day</strong>: {formatDay(from)}</>}
+                  ? <>{tr('Applies to')}{' '}<strong>{tr('$0 days', days)}</strong>: {formatDay(from)} - {formatDay(to)}{!check.errors.duration && perDay > 0 && <>{' '}{tr('· $0/day · total', formatDuration(perDay))}{' '}<strong>{formatDuration(check.totalMinutes)}</strong></>}</>
+                  : <>{tr('Logs work for')}{' '}<strong>{tr('1 day')}</strong>: {formatDay(from)}</>}
               </p>
             )}
-            <p className="lw-hint">Leave To empty to log a single day. You can log work from {formatDay(allowed.min)} to today ({formatDay(allowed.max)}).</p>
+            <p className="lw-hint">{tr('Leave To empty to log a single day. You can log work from $0 to today ($1).', formatDay(allowed.min), formatDay(allowed.max))}</p>
           </section>
 
           {/* 3. Hours */}
           <section className="lw-card" aria-labelledby="lw-hours-title">
-            <h3 id="lw-hours-title"><Icon name="clock" size={15} /> Time spent {multiple && <small>(per day)</small>}</h3>
+            <h3 id="lw-hours-title"><Icon name="clock" size={15} />{' '}{tr('Time spent')}{' '}{multiple && <small>{tr('(per day)')}</small>}</h3>
             <div className="lw-row">
               <div className="lw-field">
-                <label className="lw-label" htmlFor="lw-hours"><span className="lw-required">*</span> Hours</label>
+                <label className="lw-label" htmlFor="lw-hours"><span className="lw-required">*</span>{' '}{tr('Hours')}</label>
                 <input id="lw-hours" ref={hoursRef} className={`lw-input ${show.duration || show.daily ? 'lw-invalid' : ''}`} type="number" inputMode="numeric" min="1" max="12" step="1" value={hours} onKeyDown={blockNonDigits} onChange={(event) => setHours(event.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="1 - 12" aria-describedby="lw-hours-help" />
               </div>
               <div className="lw-field">
-                <label className="lw-label" htmlFor="lw-minutes">Minutes</label>
+                <label className="lw-label" htmlFor="lw-minutes">{tr('Minutes')}</label>
                 <input id="lw-minutes" className={`lw-input ${show.duration || show.daily ? 'lw-invalid' : ''}`} type="number" inputMode="numeric" min="0" step="5" value={minutes} onKeyDown={blockNonDigits} onChange={(event) => setMinutes(event.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="0" />
               </div>
             </div>
-            <div className="lw-quick" role="group" aria-label="Quick select">
-              <span>Quick select</span>
+            <div className="lw-quick" role="group" aria-label={tr('Quick select')}>
+              <span>{tr('Quick select')}</span>
               {QUICK_HOURS.map((value) => (
                 <button key={value} type="button" className={String(hours) === String(value) && !Number(minutes) ? 'is-active' : ''} onClick={() => { setHours(String(value)); setMinutes(''); }}>{value}h</button>
               ))}
             </div>
-            <p id="lw-hours-help" className="lw-hint">Hours: a whole number from 1 to 12. Minutes are optional. At most 12 hours a day.</p>
+            <p id="lw-hours-help" className="lw-hint">{tr('Hours: a whole number from 1 to 12. Minutes are optional. At most 12 hours a day.')}</p>
             {!Number.isNaN(perDay) && Number(minutes) >= 60 && <p className="lw-note">= {formatDuration(perDay)}</p>}
             {show.duration && <p className="lw-error" role="alert">{check.errors.duration}</p>}
             {!show.duration && show.daily && <p className="lw-error" role="alert">{check.errors.daily}</p>}
             {!multiple && alreadyThatDay > 0 && !show.daily && (
-              <p className="lw-note">You already logged {formatDuration(alreadyThatDay)} on this day · {formatDuration(Math.max(0, MAX_MINUTES_PER_DAY - alreadyThatDay))} left.</p>
+              <p className="lw-note">{tr('You already logged $0 on this day · $1 left.', formatDuration(alreadyThatDay), formatDuration(Math.max(0, MAX_MINUTES_PER_DAY - alreadyThatDay)))}</p>
             )}
           </section>
 
           {/* 4. Description */}
           <section className="lw-card" aria-labelledby="lw-desc-title">
-            <h3 id="lw-desc-title"><Icon name="file" size={15} /> Work detail</h3>
-            <label className="lw-label" htmlFor="lw-description"><span className="lw-required">*</span> Notes</label>
-            <textarea id="lw-description" className={`lw-input lw-textarea ${show.description ? 'lw-invalid' : ''}`} rows={4} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe the work you did..." />
-            {show.description && <p className="lw-error" role="alert">{check.errors.description}</p>}
+            <h3 id="lw-desc-title"><Icon name="file" size={15} />{' '}{tr('Work detail')}</h3>
+            <label className="lw-label" htmlFor="lw-description"><span className="lw-required">*</span>{' '}{tr('Notes')}</label>
+            <textarea id="lw-description" className={`lw-input lw-textarea ${show.description ? 'lw-invalid' : ''}`} rows={4} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder={tr('Describe the work you did...')} />
+            {show.description && <p className="lw-error" role="alert">{tr(check.errors.description)}</p>}
           </section>
           {serverError && <p className="lw-error lw-server-error" role="alert">{serverError}</p>}
         </div>
 
         {/* 5. Actions */}
         <footer className="lw-foot">
-          <button type="button" className="lw-button" onClick={onClose}>Cancel</button>
+          <button type="button" className="lw-button" onClick={onClose}>{tr('Cancel')}</button>
           <button type="submit" className="lw-button is-primary" disabled={saving || (submitted && blocked) || Boolean(check.errors.daily) || (durationTouched && Boolean(check.errors.duration)) || Boolean(show.range)}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? tr('Saving…') : tr('Save')}
           </button>
         </footer>
       </form>

@@ -1,5 +1,7 @@
 // Accept VITE_API_BASE_URL either as the server origin (http://localhost:4000)
 // or including the /api prefix (http://localhost:4000/api).
+import { tr } from '../i18n';
+
 const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000')
   .replace(/\/+$/, '')
   .replace(/\/api$/, '');
@@ -38,9 +40,10 @@ export async function request(path, options = {}) {
     : await response.text();
 
   if (!response.ok) {
+    // Server messages are English; show them in the user's language when translated.
     const message = typeof payload === 'object' && payload?.error
-      ? payload.error
-      : `API request failed (${response.status}).`;
+      ? tr(payload.error)
+      : tr('API request failed ($0).', response.status);
 
     throw new ApiError(message, response.status, payload);
   }
@@ -55,6 +58,9 @@ export const json = (method, body) => ({
 
 export const api = {
   health: () => request('/health'),
+
+  // Multilingual strings (public)
+  getI18n: () => request('/i18n/translations'),
 
   // Spaces
   getSpaces: () => request('/spaces'),
@@ -138,7 +144,16 @@ export const api = {
     createWidget: (data) => request('/admin/widgets', json('POST', data)),
     updateWidget: (id, data) => request(`/admin/widgets/${encodeURIComponent(id)}`, json('PATCH', data)),
     deleteWidget: (id) => request(`/admin/widgets/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-    previewWidget: (sql) => request('/admin/widgets/preview', json('POST', { sql }))
+    previewWidget: (sql) => request('/admin/widgets/preview', json('POST', { sql })),
+    getTranslations: (query = {}) => {
+      const params = new URLSearchParams();
+      Object.entries(query).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') params.set(key, value); });
+      const search = params.toString();
+      return request(`/admin/translations${search ? `?${search}` : ''}`);
+    },
+    createTranslation: (data) => request('/admin/translations', json('POST', data)),
+    updateTranslation: (id, data) => request(`/admin/translations/${encodeURIComponent(id)}`, json('PATCH', data)),
+    deleteTranslation: (id) => request(`/admin/translations/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 
   // Work Items

@@ -11,6 +11,7 @@ import {
   validateAvatarFile
 } from '../../services/userProfileService';
 import './UserProfile.css';
+import { tr } from '../../i18n';
 
 const PASSWORD_NOTE = 'At least 6 characters and include uppercase letters, lowercase letters, numbers, and at least one special character.';
 
@@ -27,7 +28,7 @@ function PasswordField({ id, label, value, onChange, autoComplete, revealable = 
   const [visible, setVisible] = useState(false);
   return (
     <div className="tf-field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{tr(label)}</label>
       <span className="tf-password-input">
         <input
           id={id}
@@ -42,7 +43,7 @@ function PasswordField({ id, label, value, onChange, autoComplete, revealable = 
           <button
             type="button"
             onClick={() => setVisible((current) => !current)}
-            aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+            aria-label={visible ? tr('Hide $0', label.toLowerCase()) : tr('Show $0', label.toLowerCase())}
             aria-pressed={visible}
           >
             <Icon name={visible ? 'eyeOff' : 'eye'} size={17} />
@@ -94,7 +95,7 @@ export default function UserProfile({
       onSessionExpired();
       return;
     }
-    setFeedback({ type: 'error', message: error?.message || 'Something went wrong. Please try again.' });
+    setFeedback({ type: 'error', message: error?.message || tr('Something went wrong. Please try again.') });
   }
 
   async function handleAvatarChange(event) {
@@ -113,7 +114,7 @@ export default function UserProfile({
     try {
       const updated = await userProfileService.uploadAvatar(file);
       onUserUpdated({ ...user, ...updated });
-      setAvatarFeedback({ type: 'success', message: 'Profile picture updated.' });
+      setAvatarFeedback({ type: 'success', message: tr('Profile picture updated.') });
     } catch (error) {
       handleRequestError(error, setAvatarFeedback);
     } finally {
@@ -127,7 +128,7 @@ export default function UserProfile({
   async function handleSaveAccount(event) {
     event.preventDefault();
     if (!trimmedFullName) {
-      setAccountFeedback({ type: 'error', message: 'Full name is required.' });
+      setAccountFeedback({ type: 'error', message: tr('Full name is required.') });
       return;
     }
     if (!fullNameChanged) return;
@@ -138,7 +139,7 @@ export default function UserProfile({
       const updated = await userProfileService.updateFullName(trimmedFullName);
       onUserUpdated(updated);
       setDraftFullName(null);
-      setAccountFeedback({ type: 'success', message: 'Full name saved.' });
+      setAccountFeedback({ type: 'success', message: tr('Full name saved.') });
     } catch (error) {
       handleRequestError(error, setAccountFeedback);
     } finally {
@@ -153,10 +154,10 @@ export default function UserProfile({
     setPasswordFeedback(null);
 
     let message = '';
-    if (!currentPassword || !newPassword || !confirmPassword) message = 'Please fill in all password fields.';
+    if (!currentPassword || !newPassword || !confirmPassword) message = tr('Please fill in all password fields.');
     else if (!isStrongPassword(newPassword)) message = `New password is too weak. ${PASSWORD_NOTE}`;
-    else if (newPassword !== confirmPassword) message = 'New password and confirmation do not match.';
-    else if (newPassword === currentPassword) message = 'New password must be different from the current password.';
+    else if (newPassword !== confirmPassword) message = tr('New password and confirmation do not match.');
+    else if (newPassword === currentPassword) message = tr('New password must be different from the current password.');
     if (message) {
       setPasswordFeedback({ type: 'error', message });
       return;
@@ -194,15 +195,13 @@ export default function UserProfile({
         <div className="tf-profile-page">
           <div className="tf-profile-heading">
             <button type="button" className="tf-back" onClick={onBack}>
-              <Icon name="arrowLeft" size={16} />
-              Back
-            </button>
-            <h1>Your profile</h1>
-            <p>Manage your personal information and account security.</p>
+              <Icon name="arrowLeft" size={16} />{tr('Back')}</button>
+            <h1>{tr('Your profile')}</h1>
+            <p>{tr('Manage your personal information and account security.')}</p>
           </div>
 
           <section className="tf-profile-card" aria-labelledby="profile-picture-title">
-            <h2 id="profile-picture-title">PROFILE PICTURE</h2>
+            <h2 id="profile-picture-title">{tr('PROFILE PICTURE')}</h2>
             <div className="tf-avatar-editor">
               <UserAvatar user={user} size={84} className="tf-avatar-large" />
               <div className="tf-avatar-actions">
@@ -213,7 +212,7 @@ export default function UserProfile({
                   disabled={avatarBusy}
                 >
                   <Icon name="camera" size={16} />
-                  {avatarBusy ? 'Uploading…' : 'Change Image'}
+                  {avatarBusy ? tr('Uploading…') : tr('Change Image')}
                 </button>
                 <input
                   ref={fileInputRef}
@@ -224,17 +223,17 @@ export default function UserProfile({
                   tabIndex={-1}
                   aria-hidden="true"
                 />
-                <small>PNG, JPG, WEBP or GIF. Up to 2 MB.</small>
+                <small>{tr('PNG, JPG, WEBP or GIF. Up to 2 MB.')}</small>
               </div>
             </div>
             <Feedback state={avatarFeedback} />
           </section>
 
           <section className="tf-profile-card" aria-labelledby="account-title">
-            <h2 id="account-title">ACCOUNT</h2>
+            <h2 id="account-title">{tr('ACCOUNT')}</h2>
             <form className="tf-profile-form" onSubmit={handleSaveAccount} noValidate>
               <div className="tf-field">
-                <label htmlFor="profile-full-name">Full name</label>
+                <label htmlFor="profile-full-name">{tr('Full name')}</label>
                 <input
                   id="profile-full-name"
                   value={fullName}
@@ -245,35 +244,35 @@ export default function UserProfile({
                 />
               </div>
               <div className="tf-field">
-                <label htmlFor="profile-username">Username</label>
+                <label htmlFor="profile-username">{tr('Username')}</label>
                 <input id="profile-username" value={user?.username || ''} readOnly />
               </div>
               <div className="tf-field">
-                <label htmlFor="profile-email">Email</label>
+                <label htmlFor="profile-email">{tr('Email')}</label>
                 <input id="profile-email" type="email" value={user?.email || ''} readOnly />
               </div>
               <Feedback state={accountFeedback} />
               <div className="tf-profile-actions">
                 <button type="submit" disabled={accountBusy || !fullNameChanged || !trimmedFullName}>
-                  {accountBusy ? 'Saving…' : 'Save changes'}
+                  {accountBusy ? tr('Saving…') : tr('Save changes')}
                 </button>
               </div>
             </form>
           </section>
 
           <section className="tf-profile-card" aria-labelledby="change-password-title">
-            <h2 id="change-password-title">CHANGE PASSWORD</h2>
+            <h2 id="change-password-title">{tr('CHANGE PASSWORD')}</h2>
             <form className="tf-profile-form" onSubmit={handleChangePassword} noValidate>
               <PasswordField
                 id="current-password"
-                label="Current password"
+                label={tr('Current password')}
                 value={currentPassword}
                 onChange={setCurrentPassword}
                 autoComplete="current-password"
               />
               <PasswordField
                 id="new-password"
-                label="New password"
+                label={tr('New password')}
                 value={newPassword}
                 onChange={setNewPassword}
                 autoComplete="new-password"
@@ -283,7 +282,7 @@ export default function UserProfile({
               />
               <PasswordField
                 id="confirm-password"
-                label="Confirm new password"
+                label={tr('Confirm new password')}
                 value={confirmPassword}
                 onChange={setConfirmPassword}
                 autoComplete="new-password"
@@ -292,19 +291,19 @@ export default function UserProfile({
                 describedBy={confirmMismatch ? 'confirm-password-error' : undefined}
               />
               {confirmMismatch && (
-                <small id="confirm-password-error" className="tf-field-error">Passwords do not match.</small>
+                <small id="confirm-password-error" className="tf-field-error">{tr('Passwords do not match.')}</small>
               )}
 
               <div id="password-note" className="tf-password-note">
-                <small>{PASSWORD_NOTE}</small>
+                <small>{tr(PASSWORD_NOTE)}</small>
                 {newPassword && (
-                  <ul className="tf-password-rules" aria-label="Password requirements">
+                  <ul className="tf-password-rules" aria-label={tr('Password requirements')}>
                     {PASSWORD_RULES.map((rule) => {
                       const met = rule.test(newPassword);
                       return (
                         <li key={rule.id} className={met ? 'met' : ''}>
                           <Icon name={met ? 'check' : 'close'} size={13} />
-                          {rule.label}
+                          {tr(rule.label)}
                         </li>
                       );
                     })}
@@ -315,7 +314,7 @@ export default function UserProfile({
               <Feedback state={passwordFeedback} />
               <div className="tf-profile-actions">
                 <button type="submit" disabled={passwordBusy}>
-                  {passwordBusy ? 'Changing…' : 'Change password'}
+                  {passwordBusy ? tr('Changing…') : tr('Change password')}
                 </button>
               </div>
             </form>

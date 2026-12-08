@@ -1,6 +1,7 @@
 import DatePicker from '../../components/common/DatePicker';
 import { useState } from 'react';
 import { todayIso } from './backlogModel';
+import { tr } from '../../i18n';
 
 const DURATIONS = [
   { value: '1', label: '1 week', days: 7 },
@@ -23,7 +24,7 @@ function Modal({ titleId, title, children, footer, onClose }) {
       <div className="slv-modal bl-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="slv-modal-head">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close">×</button>
+          <button type="button" onClick={onClose} aria-label={tr('Close')}>×</button>
         </div>
         <div className="slv-modal-content">{children}</div>
         <div className="slv-modal-foot">{footer}</div>
@@ -70,9 +71,9 @@ export function SprintFormModal({ sprint, mode = 'edit', itemCount = 0, onClose,
 
   async function submit(event) {
     event.preventDefault();
-    if (!name.trim()) return setError('Sprint name is required.');
-    if (starting && (!startDate || !endDate)) return setError('Start and end dates are required to start a sprint.');
-    if (startDate && endDate && endDate < startDate) return setError('End date cannot be earlier than the start date.');
+    if (!name.trim()) return setError(tr('Sprint name is required.'));
+    if (starting && (!startDate || !endDate)) return setError(tr('Start and end dates are required to start a sprint.'));
+    if (startDate && endDate && endDate < startDate) return setError(tr('End date cannot be earlier than the start date.'));
     setSaving(true);
     setError('');
     const message = await onSubmit({ name: name.trim(), goal: goal.trim(), startDate: startDate || null, endDate: endDate || null });
@@ -85,44 +86,43 @@ export function SprintFormModal({ sprint, mode = 'edit', itemCount = 0, onClose,
   return (
     <Modal
       titleId={titleId}
-      title={starting ? 'Start sprint' : 'Edit sprint'}
+      title={starting ? tr('Start sprint') : tr('Edit sprint')}
       onClose={onClose}
       footer={<>
-        <button type="button" className="slv-btn secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="slv-btn secondary" onClick={onClose}>{tr('Cancel')}</button>
         <button type="submit" form={`${titleId}-form`} className="slv-btn primary" disabled={saving}>
-          {saving ? 'Saving…' : starting ? 'Start' : 'Update'}
+          {saving ? tr('Saving…') : starting ? tr('Start') : tr('Update')}
         </button>
       </>}
     >
       <form id={`${titleId}-form`} className="bl-form" onSubmit={submit} noValidate>
         {starting && (
           <p className="bl-form-note">
-            <strong>{itemCount}</strong> work item{itemCount === 1 ? '' : 's'} will be included in this sprint.
-          </p>
+            <strong>{itemCount}</strong>{' '}{tr('work item$0 will be included in this sprint.', itemCount === 1 ? '' : 's')}</p>
         )}
         <label>
-          <span>Sprint name <b aria-hidden="true">*</b></span>
+          <span>{tr('Sprint name')}{' '}<b aria-hidden="true">*</b></span>
           <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} autoFocus />
         </label>
         <label>
-          <span>Duration</span>
+          <span>{tr('Duration')}</span>
           <select value={duration} onChange={(event) => changeDuration(event.target.value)}>
-            {DURATIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            {DURATIONS.map((item) => <option key={item.value} value={item.value}>{tr(item.label)}</option>)}
           </select>
         </label>
         <div className="bl-form-row">
           <div className="bl-date-field">
-            <span>Start date{starting && <b aria-hidden="true"> *</b>}</span>
-            <DatePicker value={startDate} onChange={changeStart} ariaLabel="Start date" />
+            <span>{tr('Start date')}{starting && <b aria-hidden="true"> *</b>}</span>
+            <DatePicker value={startDate} onChange={changeStart} ariaLabel={tr('Start date')} />
           </div>
           <div className="bl-date-field">
-            <span>End date{starting && <b aria-hidden="true"> *</b>}</span>
-            <DatePicker value={endDate} min={startDate || undefined} onChange={(value) => { setEndDate(value); setDuration('custom'); }} ariaLabel="End date" />
+            <span>{tr('End date')}{starting && <b aria-hidden="true"> *</b>}</span>
+            <DatePicker value={endDate} min={startDate || undefined} onChange={(value) => { setEndDate(value); setDuration('custom'); }} ariaLabel={tr('End date')} />
           </div>
         </div>
         <label>
-          <span>Sprint goal</span>
-          <textarea rows={3} maxLength={500} value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="What should this sprint achieve?" />
+          <span>{tr('Sprint goal')}</span>
+          <textarea rows={3} maxLength={500} value={goal} onChange={(event) => setGoal(event.target.value)} placeholder={tr('What should this sprint achieve?')} />
         </label>
         {error && <p className="bl-form-error" role="alert">{error}</p>}
       </form>
@@ -149,28 +149,28 @@ export function CompleteSprintModal({ sprint, summary, futureSprints, onClose, o
   return (
     <Modal
       titleId={`bl-complete-${sprint.id}`}
-      title={`Complete ${sprint.name}`}
+      title={tr('Complete $0', sprint.name)}
       onClose={onClose}
       footer={<>
-        <button type="button" className="slv-btn secondary" onClick={onClose}>Cancel</button>
-        <button type="button" className="slv-btn primary" onClick={submit} disabled={saving}>{saving ? 'Completing…' : 'Complete sprint'}</button>
+        <button type="button" className="slv-btn secondary" onClick={onClose}>{tr('Cancel')}</button>
+        <button type="button" className="slv-btn primary" onClick={submit} disabled={saving}>{saving ? tr('Completing…') : tr('Complete sprint')}</button>
       </>}
     >
       <div className="bl-form">
         <ul className="bl-complete-summary">
-          <li><strong>{summary.counts.done}</strong> completed work item{summary.counts.done === 1 ? '' : 's'}</li>
-          <li><strong>{open}</strong> open work item{open === 1 ? '' : 's'}</li>
+          <li><strong>{summary.counts.done}</strong>{' '}{tr('completed work item$0', summary.counts.done === 1 ? '' : 's')}</li>
+          <li><strong>{open}</strong>{' '}{tr('open work item$0', open === 1 ? '' : 's')}</li>
         </ul>
         {open > 0 ? (
           <label>
-            <span>Move open work items to</span>
+            <span>{tr('Move open work items to')}</span>
             <select value={moveTo} onChange={(event) => setMoveTo(event.target.value)}>
-              <option value="backlog">Backlog</option>
+              <option value="backlog">{tr('Backlog')}</option>
               {futureSprints.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              <option value="new">New sprint</option>
+              <option value="new">{tr('New sprint')}</option>
             </select>
           </label>
-        ) : <p className="bl-form-note">All work items in this sprint are done.</p>}
+        ) : <p className="bl-form-note">{tr('All work items in this sprint are done.')}</p>}
         {error && <p className="bl-form-error" role="alert">{error}</p>}
       </div>
     </Modal>
@@ -178,14 +178,14 @@ export function CompleteSprintModal({ sprint, summary, futureSprints, onClose, o
 }
 
 /** Generic confirmation for destructive actions. */
-export function ConfirmModal({ title, message, confirmLabel = 'Delete', onClose, onConfirm }) {
+export function ConfirmModal({ title, message, confirmLabel = tr('Delete'), onClose, onConfirm }) {
   return (
     <Modal
       titleId="bl-confirm"
       title={title}
       onClose={onClose}
       footer={<>
-        <button type="button" className="slv-btn secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="slv-btn secondary" onClick={onClose}>{tr('Cancel')}</button>
         <button type="button" className="slv-btn danger" onClick={onConfirm}>{confirmLabel}</button>
       </>}
     >

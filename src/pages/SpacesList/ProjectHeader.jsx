@@ -1,5 +1,6 @@
 import Icon from '../../components/common/Icon';
 import { navigateProjectTab, visibleProjectTabs } from './projectNavigation';
+import { tr } from '../../i18n';
 
 /** Breadcrumb, page title and the project tab bar shared by List, Board and Timeline. */
 export default function ProjectHeader({ space = {}, title, activeTab, onNavigate = () => {} }) {
@@ -7,10 +8,10 @@ export default function ProjectHeader({ space = {}, title, activeTab, onNavigate
   return (
     <>
       <div className="slv-project-heading">
-        <div className="slv-breadcrumb"><span>Projects</span><span>/</span><strong>{spaceName}</strong></div>
+        <div className="slv-breadcrumb"><span>{tr('Projects')}</span><span>/</span><strong>{spaceName}</strong></div>
         <h1>{title || spaceName}</h1>
       </div>
-      <nav className="slv-tabs" aria-label="Project navigation">
+      <nav className="slv-tabs" aria-label={tr('Project navigation')}>
         {visibleProjectTabs(space).map(({ key: label, icon }) => (
           <button
             key={label}
@@ -19,7 +20,7 @@ export default function ProjectHeader({ space = {}, title, activeTab, onNavigate
             aria-current={label === activeTab ? 'page' : undefined}
             onClick={() => { if (label !== activeTab) navigateProjectTab(onNavigate, space, label); }}
           >
-            <Icon name={icon} size={15} /><span>{label}</span>
+            <Icon name={icon} size={15} /><span>{tr(label)}</span>
           </button>
         ))}
       </nav>

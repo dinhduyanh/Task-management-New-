@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import './Toast.css';
+import { tr } from '../../i18n';
 
 /** Bottom-right notification. `toast` is { type: 'success' | 'error' | 'info', message } or null. */
 export default function Toast({ toast, onClose, duration = 4500 }) {
@@ -19,7 +20,7 @@ export default function Toast({ toast, onClose, duration = 4500 }) {
   return (
     <div className={`tf-toast is-${toast.type || 'info'}`} role={toast.type === 'error' ? 'alert' : 'status'}>
       <span>{toast.message}</span>
-      <button type="button" onClick={onClose} aria-label="Dismiss">×</button>
+      <button type="button" onClick={onClose} aria-label={tr('Dismiss')}>×</button>
     </div>
   );
 }

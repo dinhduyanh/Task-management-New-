@@ -7,6 +7,7 @@ import { api } from '../../services/api';
 import { useProjectPermissions } from '../../services/projectPermissions';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import SettingsModal from '../SystemSettings/SettingsModal';
+import { tr } from '../../i18n';
 
 const ADMIN_PROJECT = 'Admin Project';
 
@@ -35,9 +36,9 @@ function RoleChecklist({ roles, value, onChange, disabled = false, idPrefix }) {
     onChange(value.includes(name) ? value.filter((role) => role !== name) : [...value, name]);
   }
   return (
-    <div className="sp-role-checks" role="group" aria-label="Project roles">
+    <div className="sp-role-checks" role="group" aria-label={tr('Project roles')}>
       {roles.map((role) => (
-        <label key={role.id} className={`sp-role-check ${value.includes(role.name) ? 'active' : ''}`} title={role.description || role.name}>
+        <label key={role.id} className={`sp-role-check ${value.includes(role.name) ? 'active' : ''}`} title={tr(role.description) || role.name}>
           <input id={`${idPrefix}-${role.id}`} type="checkbox" checked={value.includes(role.name)} disabled={disabled} onChange={() => toggle(role.name)} />
           <span>{role.name}</span>
         </label>
@@ -139,7 +140,7 @@ function AddPeopleModal({ space, roles, onAdd, onClose }) {
   }
 
   async function submit() {
-    if (!selected.length) return setError('Choose at least one person.');
+    if (!selected.length) return setError(tr('Choose at least one person.'));
     setSaving(true);
     setError('');
     const message = await onAdd({ userIds: selected.map((user) => user.id), roles: chosenRoles });
@@ -151,27 +152,27 @@ function AddPeopleModal({ space, roles, onAdd, onClose }) {
   const listId = 'sp-people-options';
   return (
     <SettingsModal
-      title="Add people"
+      title={tr('Add people')}
       onClose={() => onClose(0)}
       onSubmit={submit}
       footer={<>
         {error && <span className="ss-form-error" role="alert">{error}</span>}
-        <button type="button" className="ss-button" onClick={() => onClose(0)}>Cancel</button>
+        <button type="button" className="ss-button" onClick={() => onClose(0)}>{tr('Cancel')}</button>
         <button type="submit" className="ss-button is-primary" disabled={saving || !selected.length}>
-          {saving ? 'Adding…' : selected.length ? `Add ${selected.length} ${selected.length === 1 ? 'person' : 'people'}` : 'Add'}
+          {saving ? tr('Adding…') : selected.length ? tr('Add $0 $1', selected.length, selected.length === 1 ? 'person' : 'people') : tr('Add')}
         </button>
       </>}
     >
       <div className="sp-people-form">
         <div className="sp-field">
-          <span id="sp-people-label">User <b className="sp-required">*</b></span>
+          <span id="sp-people-label">{tr('User')}{' '}<b className="sp-required">*</b></span>
           <div className="sp-combo">
             <div ref={fieldRef} className={`sp-tag-input ${showDropdown ? 'is-open' : ''}`} onMouseDown={(event) => { if (event.target === event.currentTarget || event.target.closest('.sp-tag-chevron')) { event.preventDefault(); inputRef.current?.focus(); setOpen(true); } }}>
               {selected.map((user) => (
                 <span className="sp-chip" key={user.id}>
                   <UserAvatar user={user} size={20} />
                   <span className="sp-chip-name">{user.fullName || user.username}</span>
-                  <button type="button" onClick={() => unpick(user.id)} aria-label={`Remove ${user.fullName || user.username}`}><Icon name="close" size={11} /></button>
+                  <button type="button" onClick={() => unpick(user.id)} aria-label={tr('Remove $0', user.fullName || user.username)}><Icon name="close" size={11} /></button>
                 </span>
               ))}
               <input
@@ -182,7 +183,7 @@ function AddPeopleModal({ space, roles, onAdd, onClose }) {
                 onMouseDown={() => setOpen(true)}
                 onBlur={() => setOpen(false)}
                 onKeyDown={onKeyDown}
-                placeholder={selected.length ? 'Add more…' : 'Select'}
+                placeholder={selected.length ? tr('Add more…') : tr('Select')}
                 role="combobox"
                 aria-labelledby="sp-people-label"
                 aria-autocomplete="list"
@@ -193,15 +194,15 @@ function AddPeopleModal({ space, roles, onAdd, onClose }) {
               <Icon name="chevron" size={14} className="sp-tag-chevron" />
             </div>
             {showDropdown && listPos && createPortal(
-              <ul className="sp-dropdown is-floating" id={listId} role="listbox" aria-label="Matching people" style={listPos} onMouseDown={(event) => event.preventDefault()}>
-                {loading && <li className="sp-dropdown-status"><span className="sp-spinner" aria-hidden="true" /> Searching…</li>}
+              <ul className="sp-dropdown is-floating" id={listId} role="listbox" aria-label={tr('Matching people')} style={listPos} onMouseDown={(event) => event.preventDefault()}>
+                {loading && <li className="sp-dropdown-status"><span className="sp-spinner" aria-hidden="true" />{' '}{tr('Searching…')}</li>}
                 {!loading && searchError && <li className="sp-dropdown-status is-error">{searchError}</li>}
                 {!loading && !searchError && !options.length && (
                   <li className="sp-dropdown-status is-empty" role="status">
                     <Icon name="user" size={16} />
                     {query.trim()
-                      ? <span><strong>User not found</strong><small>No one outside this project matches “{query.trim()}”.</small></span>
-                      : <span><strong>No one to add</strong><small>Everyone is already in this project.</small></span>}
+                      ? <span><strong>{tr('User not found')}</strong><small>{tr('No one outside this project matches “$0”.', query.trim())}</small></span>
+                      : <span><strong>{tr('No one to add')}</strong><small>{tr('Everyone is already in this project.')}</small></span>}
                   </li>
                 )}
                 {!loading && options.map((user, index) => (
@@ -216,7 +217,7 @@ function AddPeopleModal({ space, roles, onAdd, onClose }) {
                   >
                     <UserAvatar user={user} size={28} />
                     <span className="sp-user-text">
-                      <strong>{user.fullName || user.username}{user.isCurrentUser && <span className="sp-current-tag">Current user</span>}</strong>
+                      <strong>{user.fullName || user.username}{user.isCurrentUser && <span className="sp-current-tag">{tr('Current user')}</span>}</strong>
                       <small>@{user.username}{user.email ? ` · ${user.email}` : ''}</small>
                     </span>
                     <Icon name="plus" size={14} />
@@ -226,12 +227,12 @@ function AddPeopleModal({ space, roles, onAdd, onClose }) {
               document.body
             )}
           </div>
-          <small className="sp-hint">{selected.length ? `${selected.length} selected · ` : ''}Type a name, username or email to find people who are not in this project yet.</small>
+          <small className="sp-hint">{tr('$0Type a name, username or email to find people who are not in this project yet.', selected.length ? tr('$0 selected · ', selected.length) : '')}</small>
         </div>
 
         <div className="sp-field sp-role-field">
           <div className="sp-role-head">
-            <span id="sp-roles-label">Role <small className="sp-optional">(optional)</small></span>
+            <span id="sp-roles-label">{tr('Role')}{' '}<small className="sp-optional">{tr('(optional)')}</small></span>
             {roles.length > 1 && (
               <label className="sp-select-all">
                 <input
@@ -239,26 +240,24 @@ function AddPeopleModal({ space, roles, onAdd, onClose }) {
                   checked={allRolesChecked}
                   ref={(el) => { if (el) el.indeterminate = !allRolesChecked && chosenRoles.length > 0; }}
                   onChange={() => { setChosenRoles(allRolesChecked ? [] : roles.map((item) => item.name)); setError(''); }}
-                />
-                Select all role
-              </label>
+                />{tr('Select all role')}</label>
             )}
           </div>
           <div className="sp-role-list" role="group" aria-labelledby="sp-roles-label">
             {roles.map((item) => {
               const checked = chosenRoles.includes(item.name);
               return (
-                <label key={item.id} className={`sp-role-row ${checked ? 'is-checked' : ''}`} title={item.description || item.name}>
+                <label key={item.id} className={`sp-role-row ${checked ? 'is-checked' : ''}`} title={tr(item.description) || item.name}>
                   <input type="checkbox" checked={checked} onChange={() => toggleRole(item.name)} />
                   <span className="sp-role-name">{item.name}</span>
-                  {item.description && <span className="sp-role-desc">{item.description}</span>}
+                  {item.description && <span className="sp-role-desc">{tr(item.description)}</span>}
                 </label>
               );
             })}
           </div>
           <small className="sp-hint">{chosenRoles.length
-            ? `${chosenRoles.length} role${chosenRoles.length === 1 ? '' : 's'} selected · every person you add gets all ticked roles.`
-            : 'No role ticked: people join as members (All Member) and you can give roles later.'}</small>
+            ? tr('$0 role$1 selected · every person you add gets all ticked roles.', chosenRoles.length, chosenRoles.length === 1 ? '' : 's')
+            : tr('No role ticked: people join as members (All Member) and you can give roles later.')}</small>
         </div>
       </div>
     </SettingsModal>
@@ -281,7 +280,7 @@ function MemberRow({ member, space, roles, canManage, isProjectAdmin, onAdd, onR
   const name = member.name || member.fullName || member.username || 'Unnamed member';
 
   async function save() {
-    if (!draft.length) return setError('Choose at least one project role.');
+    if (!draft.length) return setError(tr('Choose at least one project role.'));
     setSaving(true);
     const message = await onAdd({ userId, roles: draft });
     setSaving(false);
@@ -297,26 +296,26 @@ function MemberRow({ member, space, roles, canManage, isProjectAdmin, onAdd, onR
         <div className="sp-member-name">
           <strong>
             {name}
-            {isOwner && <span className="sp-tag is-owner">Owner</span>}
-            {currentUser?.id === userId && <span className="sp-tag">You</span>}
+            {isOwner && <span className="sp-tag is-owner">{tr('Owner')}</span>}
+            {currentUser?.id === userId && <span className="sp-tag">{tr('You')}</span>}
           </strong>
           <small>{member.email || member.username || ''}</small>
         </div>
         {!editing && (
           <div className="sp-member-roles">
-            {current.length ? current.map((role) => <span key={role} className="sp-role-chip">{role}</span>) : <span className="sp-role-chip is-empty">No role</span>}
+            {current.length ? current.map((role) => <span key={role} className="sp-role-chip">{role}</span>) : <span className="sp-role-chip is-empty">{tr('No role')}</span>}
           </div>
         )}
         {canManage && !lockedAdmin && !editing && (
           <div className="sp-member-actions">
-            <button type="button" className="sp-icon-button" onClick={() => { setDraft(current); setEditing(true); }} aria-label={`Change roles of ${name}`} title="Change roles"><Icon name="edit" size={15} /></button>
+            <button type="button" className="sp-icon-button" onClick={() => { setDraft(current); setEditing(true); }} aria-label={tr('Change roles of $0', name)} title={tr('Change roles')}><Icon name="edit" size={15} /></button>
             <button
               type="button"
               className="sp-icon-button is-danger"
               onClick={() => onRemove(member, name)}
               disabled={isOwner}
-              aria-label={`Remove ${name}`}
-              title={isOwner ? 'The project owner cannot be removed' : 'Remove from project'}
+              aria-label={tr('Remove $0', name)}
+              title={isOwner ? tr('The project owner cannot be removed') : tr('Remove from project')}
             >
               <Icon name="trash" size={15} />
             </button>
@@ -328,8 +327,8 @@ function MemberRow({ member, space, roles, canManage, isProjectAdmin, onAdd, onR
           <RoleChecklist roles={roles} value={draft} onChange={setDraft} idPrefix={`sp-role-${userId}`} />
           {error && <p className="sp-error" role="alert">{error}</p>}
           <div className="sp-member-edit-actions">
-            <button type="button" className="sp-button" onClick={() => { setEditing(false); setError(''); }}>Cancel</button>
-            <button type="button" className="sp-button is-primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save roles'}</button>
+            <button type="button" className="sp-button" onClick={() => { setEditing(false); setError(''); }}>{tr('Cancel')}</button>
+            <button type="button" className="sp-button is-primary" onClick={save} disabled={saving}>{saving ? tr('Saving…') : tr('Save roles')}</button>
           </div>
         </div>
       )}
@@ -353,20 +352,19 @@ export function PeopleSettings({ space, onAddMember, onAddMembers, onRemoveMembe
   return (
     <section className="settings-secondary-content">
       <div className="settings-content-heading">
-        <h1>People</h1>
-        <p>{canManage ? 'People in this project and their project roles. Only members can see the project.' : 'People who have access to this project. Only people with the Project Setting permission can change members.'}</p>
+        <h1>{tr('People')}</h1>
+        <p>{canManage ? tr('People in this project and their project roles. Only members can see the project.') : tr('People who have access to this project. Only people with the Project Setting permission can change members.')}</p>
       </div>
 
       <div className="settings-section-card sp-card">
         <div className="settings-section-card-header">
-          <strong>Project members <span className="sp-count">{members.length}</span></strong>
+          <strong>{tr('Project members')}{' '}<span className="sp-count">{members.length}</span></strong>
           {canManage && (
             <button type="button" className="sp-button is-primary" onClick={() => setAddOpen(true)} disabled={roles === null}>
-              <Icon name="plus" size={14} /> Add people
-            </button>
+              <Icon name="plus" size={14} />{' '}{tr('Add people')}</button>
           )}
         </div>
-        {added > 0 && <p className="sp-success sp-pad" role="status">{added} {added === 1 ? 'person was' : 'people were'} added to the project.</p>}
+        {added > 0 && <p className="sp-success sp-pad" role="status">{tr('$0 $1 added to the project.', added, added === 1 ? tr('person was') : tr('people were'))}</p>}
         {rolesError && <p className="sp-error sp-pad" role="alert">{rolesError}</p>}
         {notice && <p className="sp-error sp-pad" role="alert">{notice}</p>}
         {members.length ? members.map((member, index) => (
@@ -385,12 +383,12 @@ export function PeopleSettings({ space, onAddMember, onAddMembers, onRemoveMembe
             <div className="sp-member is-legacy" key={member.id || index}>
               <div className="sp-member-main">
                 <UserAvatar user={{ fullName: member.name || 'Member' }} size={34} />
-                <div className="sp-member-name"><strong>{member.name || 'Unnamed member'}</strong><small>Not linked to an account — add the person again to give them access.</small></div>
-                <div className="sp-member-roles"><span className="sp-role-chip is-empty">{member.role || 'Member'}</span></div>
+                <div className="sp-member-name"><strong>{member.name || tr('Unnamed member')}</strong><small>{tr('Not linked to an account — add the person again to give them access.')}</small></div>
+                <div className="sp-member-roles"><span className="sp-role-chip is-empty">{member.role || tr('Member')}</span></div>
               </div>
             </div>
           )
-        )) : <div className="settings-empty-state">No members have been added to this project yet.</div>}
+        )) : <div className="settings-empty-state">{tr('No members have been added to this project yet.')}</div>}
       </div>
 
       {addOpen && roles && (
@@ -404,9 +402,9 @@ export function PeopleSettings({ space, onAddMember, onAddMembers, onRemoveMembe
 
       {confirm && (
         <ConfirmModal
-          title={`Remove ${confirm.name}?`}
-          message="They will lose access to this project and its work items."
-          confirmLabel="Remove"
+          title={tr('Remove $0?', confirm.name)}
+          message={tr('They will lose access to this project and its work items.')}
+          confirmLabel={tr('Remove')}
           onClose={() => setConfirm(null)}
           onConfirm={async () => {
             const target = confirm.target;

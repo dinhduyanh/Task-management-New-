@@ -5,6 +5,7 @@ import { StateChip } from '../../components/workflow/WorkflowDiagram';
 import { api } from '../../services/api';
 import { CHILD_TYPES_BY_PARENT, iconForType } from '../SpacesList/issueHelpers';
 import './SpaceWorkItems.css';
+import { tr } from '../../i18n';
 
 // Hierarchy order: large containers first, then everyday work, then sub-tasks.
 const ISSUE_TYPES = [
@@ -47,21 +48,21 @@ export default function WorkItemsSettings({ space }) {
   return (
     <section className="settings-secondary-content">
       <div className="settings-content-heading">
-        <h1>Work Items</h1>
-        <p>Issue types that can be used in this space, the workflow each one follows and which types it can contain.</p>
+        <h1>{tr('Work Items')}</h1>
+        <p>{tr('Issue types that can be used in this space, the workflow each one follows and which types it can contain.')}</p>
       </div>
       <div className="settings-section-card swi-card">
-        <div className="settings-section-card-header"><strong>Issue types</strong><span>{ISSUE_TYPES.length} types</span></div>
+        <div className="settings-section-card-header"><strong>{tr('Issue types')}</strong><span>{tr('$0 types', ISSUE_TYPES.length)}</span></div>
         {error && <div className="settings-empty-state">{error}</div>}
         <div className="swi-scroll">
           <table className="swi-table">
             <thead>
               <tr>
-                <th>Issue type</th>
-                <th>Workflow</th>
-                <th className="swi-center">Initial status</th>
-                <th>Can contain</th>
-                <th className="swi-center">Work items</th>
+                <th>{tr('Issue type')}</th>
+                <th>{tr('Workflow')}</th>
+                <th className="swi-center">{tr('Initial status')}</th>
+                <th>{tr('Can contain')}</th>
+                <th className="swi-center">{tr('Work items')}</th>
               </tr>
             </thead>
             <tbody>
@@ -77,19 +78,19 @@ export default function WorkItemsSettings({ space }) {
                         <span className={`swi-icon ${typeClass(type.name)}`} aria-hidden="true"><Icon name={iconForType(type.name)} size={16} /></span>
                         <span className="swi-type-text">
                           <strong>{type.name}</strong>
-                          <small>{type.description}</small>
+                          <small>{tr(type.description)}</small>
                         </span>
                       </div>
                     </td>
                     <td>
                       {workflow ? (
-                        <button type="button" className="swi-workflow" onClick={() => setOpen(type.name)} title={`View ${workflow.name}`}>
+                        <button type="button" className="swi-workflow" onClick={() => setOpen(type.name)} title={tr('View $0', workflow.name)}>
                           <Icon name="workflow" size={13} /> {workflow.name}
                         </button>
-                      ) : <span className="swi-muted">{workflows ? '—' : 'Loading…'}</span>}
+                      ) : <span className="swi-muted">{workflows ? '—' : tr('Loading…')}</span>}
                     </td>
                     <td className="swi-center">{initial ? <StateChip state={initial} /> : <span className="swi-muted">—</span>}</td>
-                    <td>{children.length ? <div className="swi-tags">{children.map((child) => <TypeTag key={child} type={child} />)}</div> : <span className="swi-muted">No child items</span>}</td>
+                    <td>{children.length ? <div className="swi-tags">{children.map((child) => <TypeTag key={child} type={child} />)}</div> : <span className="swi-muted">{tr('No child items')}</span>}</td>
                     <td className="swi-center swi-count">{count}</td>
                   </tr>
                 );
@@ -97,7 +98,7 @@ export default function WorkItemsSettings({ space }) {
             </tbody>
           </table>
         </div>
-        <p className="settings-note">Workflows are shared by every project. Open a workflow to see its states and transitions.</p>
+        <p className="settings-note">{tr('Workflows are shared by every project. Open a workflow to see its states and transitions.')}</p>
       </div>
       {open && <WorkflowModal spaceId={space.id} issueType={open} onClose={() => setOpen(null)} />}
     </section>

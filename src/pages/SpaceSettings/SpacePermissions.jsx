@@ -6,6 +6,7 @@ import ChipSelect from '../../components/common/ChipSelect';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import SettingsModal from '../SystemSettings/SettingsModal';
 import './SpacePermissions.css';
+import { tr } from '../../i18n';
 
 const KIND_LABEL = { role: 'Role', user: 'User', field: 'Field' };
 
@@ -14,10 +15,10 @@ function RuleBadge({ rule, label, locked = false, onRemove = null, disabled = fa
   return (
     <span className={`sp-rule is-${rule.type} ${locked ? 'is-locked' : ''}`}>
       <span className="sp-rule-kind">{kind}</span>
-      <span className="sp-rule-value">{label}</span>
+      <span className="sp-rule-value">{tr(label)}</span>
       {locked && <Icon name="lock" size={12} />}
       {onRemove && (
-        <button type="button" className="sp-rule-remove" onClick={onRemove} disabled={disabled} aria-label={`Remove ${kind} ${label}`} title="Remove rule">
+        <button type="button" className="sp-rule-remove" onClick={onRemove} disabled={disabled} aria-label={tr('Remove $0 $1', kind, label)} title={tr('Remove rule')}>
           <Icon name="close" size={11} />
         </button>
       )}
@@ -58,46 +59,44 @@ function RuleModal({ permission, rules, data, onSave, onClose }) {
 
   return (
     <SettingsModal
-      title={`UPDATE FOR ${permission.label.toUpperCase()} PERMISSION`}
+      title={tr('UPDATE FOR $0 PERMISSION', permission.label.toUpperCase())}
       onClose={onClose}
       onSubmit={submit}
       footer={<>
         {error && <span className="ss-form-error" role="alert">{error}</span>}
-        <button type="button" className="ss-button" onClick={onClose}>Cancel</button>
-        <button type="submit" className="ss-button is-primary" disabled={saving}>{saving ? 'Updating…' : 'Update'}</button>
+        <button type="button" className="ss-button" onClick={onClose}>{tr('Cancel')}</button>
+        <button type="submit" className="ss-button is-primary" disabled={saving}>{saving ? tr('Updating…') : tr('Update')}</button>
       </>}
     >
       <div className="spr-modal">
-        <div className="spr-grant">Grant to</div>
+        <div className="spr-grant">{tr('Grant to')}</div>
 
         <div className="sp-field sp-role-field">
           <div className="sp-role-head">
-            <span id="spr-roles">Role</span>
+            <span id="spr-roles">{tr('Role')}</span>
             <label className="sp-select-all">
               <input
                 type="checkbox"
                 checked={allChecked}
                 ref={(el) => { if (el) el.indeterminate = !allChecked && roleNames.length > 0; }}
                 onChange={() => setRoleNames(allChecked ? [] : roles.map((role) => role.name))}
-              />
-              Select all role
-            </label>
+              />{tr('Select all role')}</label>
           </div>
           <div className="sp-role-list" role="group" aria-labelledby="spr-roles">
-            <label className="sp-role-row is-checked is-locked" title={`${data.adminRole} always has every permission.`}>
+            <label className="sp-role-row is-checked is-locked" title={tr('$0 always has every permission.', data.adminRole)}>
               <input type="checkbox" checked disabled />
               <span className="sp-role-name">{data.adminRole}</span>
               <Icon name="lock" size={11} />
-              <span className="sp-role-desc">always has every permission</span>
+              <span className="sp-role-desc">{tr('always has every permission')}</span>
             </label>
             {roles.map((role) => {
               const checked = roleNames.includes(role.name);
               const description = role.name === data.allMemberRole ? 'every member of the project' : role.description;
               return (
-                <label key={role.id} className={`sp-role-row ${checked ? 'is-checked' : ''}`} title={description || role.name}>
+                <label key={role.id} className={`sp-role-row ${checked ? 'is-checked' : ''}`} title={tr(description) || role.name}>
                   <input type="checkbox" checked={checked} onChange={() => toggleRole(role.name)} />
                   <span className="sp-role-name">{role.name}</span>
-                  {description && <span className="sp-role-desc">{description}</span>}
+                  {description && <span className="sp-role-desc">{tr(description)}</span>}
                 </label>
               );
             })}
@@ -105,33 +104,33 @@ function RuleModal({ permission, rules, data, onSave, onClose }) {
         </div>
 
         <label className="sp-field" htmlFor="spr-users">
-          <span>User</span>
+          <span>{tr('User')}</span>
           <ChipSelect
             id="spr-users"
             options={userOptions}
             value={userIds}
             onChange={setUserIds}
-            placeholder="Search project members by name or email"
-            ariaLabel="Users"
+            placeholder={tr('Search project members by name or email')}
+            ariaLabel={tr('Users')}
             chipLabel={(option) => (option.user?.email ? `${option.label} - ${option.user.email}` : option.label)}
-            emptyText={data.users.length ? 'User not found' : 'This project has no members yet.'}
+            emptyText={data.users.length ? tr('User not found') : tr('This project has no members yet.')}
           />
-          <small className="sp-hint">Only members of this project can be chosen.</small>
+          <small className="sp-hint">{tr('Only members of this project can be chosen.')}</small>
         </label>
 
         <label className="sp-field" htmlFor="spr-fields">
-          <span>User in Field</span>
+          <span>{tr('User in Field')}</span>
           <ChipSelect
             id="spr-fields"
             options={fieldOptions}
             value={fields}
             onChange={setFields}
-            placeholder="Select fields"
-            ariaLabel="User in Field"
+            placeholder={tr('Select fields')}
+            ariaLabel={tr('User in Field')}
           />
           <small className="sp-hint">{projectLevel
-            ? `"${permission.label}" is not tied to one work item: anyone who is in the chosen field of any work item of this project gets it.`
-            : 'The person in that field of a work item gets this permission for that item.'}</small>
+            ? tr('"$0" is not tied to one work item: anyone who is in the chosen field of any work item of this project gets it.', permission.label)
+            : tr('The person in that field of a work item gets this permission for that item.')}</small>
         </label>
       </div>
     </SettingsModal>
@@ -169,7 +168,7 @@ export default function PermissionsSettings({ space, onChanged = () => {} }) {
     setSaving(permission.key);
     try {
       setData(await api.updateSpacePermission(space.id, permission.key, rules));
-      setNotice({ type: 'success', message: `${permission.label} updated.` });
+      setNotice({ type: 'success', message: tr('$0 updated.', permission.label) });
       onChanged();
       return '';
     } catch (saveError) {
@@ -185,7 +184,7 @@ export default function PermissionsSettings({ space, onChanged = () => {} }) {
     setConfirmReset(false);
     try {
       setData(await api.resetSpacePermissions(space.id));
-      setNotice({ type: 'success', message: 'Permissions were reset to the defaults.' });
+      setNotice({ type: 'success', message: tr('Permissions were reset to the defaults.') });
       onChanged();
     } catch (resetError) {
       setNotice({ type: 'error', message: resetError.message });
@@ -195,9 +194,9 @@ export default function PermissionsSettings({ space, onChanged = () => {} }) {
   if (!data) {
     return (
       <section className="settings-secondary-content">
-        <div className="settings-content-heading"><h1>Permissions</h1></div>
+        <div className="settings-content-heading"><h1>{tr('Permissions')}</h1></div>
         <div className="settings-section-card"><div className="settings-empty-state">
-          {error ? <>{error} <button type="button" className="sp-link" onClick={() => setReloadKey((value) => value + 1)}>Retry</button></> : 'Loading permissions…'}
+          {error ? <>{error} <button type="button" className="sp-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></> : tr('Loading permissions…')}
         </div></div>
       </section>
     );
@@ -213,20 +212,17 @@ export default function PermissionsSettings({ space, onChanged = () => {} }) {
     <section className="settings-secondary-content sp-permissions">
       <div className="sp-perm-heading">
         <div className="settings-content-heading">
-          <h1>Permissions</h1>
-          <p>Choose who can do what in this project. Rules can name a project role, a specific member, or a person field of the work item (its Assignee or Creator / Reporter).</p>
+          <h1>{tr('Permissions')}</h1>
+          <p>{tr('Choose who can do what in this project. Rules can name a project role, a specific member, or a person field of the work item (its Assignee or Creator / Reporter).')}</p>
         </div>
-        {canEdit && <button type="button" className="sp-button" onClick={() => setConfirmReset(true)}><Icon name="refresh" size={14} /> Reset to defaults</button>}
+        {canEdit && <button type="button" className="sp-button" onClick={() => setConfirmReset(true)}><Icon name="refresh" size={14} />{' '}{tr('Reset to defaults')}</button>}
       </div>
 
       <div className={`sp-perm-banner ${canEdit ? '' : 'is-readonly'}`} role="note">
         <Icon name={canEdit ? 'shield' : 'lock'} size={16} />
         <div>
-          <strong>{canEdit ? 'You are a project admin.' : 'Only project admins can change these rules.'}</strong>
-          <span>
-            {data.adminRole} (the project owner, system administrators and members with that role) always has every permission.
-            {' '}{data.allMemberRole} means every member of the project.
-            {isAdmin && <> Project roles are managed in <button type="button" className="sp-link" onClick={() => navigate('systemSettings', { tab: 'project-roles' })}>System settings</button>.</>}
+          <strong>{canEdit ? tr('You are a project admin.') : tr('Only project admins can change these rules.')}</strong>
+          <span>{tr('$0 (the project owner, system administrators and members with that role) always has every permission.$1$2 means every member of the project.', data.adminRole, ' ', data.allMemberRole)}{isAdmin && <>{' '}{tr('Project roles are managed in')}{' '}<button type="button" className="sp-link" onClick={() => navigate('systemSettings', { tab: 'project-roles' })}>{tr('System settings')}</button>.</>}
           </span>
         </div>
       </div>
@@ -235,11 +231,11 @@ export default function PermissionsSettings({ space, onChanged = () => {} }) {
 
       {data.groups.map((group) => (
         <div className="sp-perm-group" key={group.id}>
-          <h2>{group.label}</h2>
-          <div className="sp-perm-table" role="table" aria-label={group.label}>
+          <h2>{tr(group.label)}</h2>
+          <div className="sp-perm-table" role="table" aria-label={tr(group.label)}>
             <div className="sp-perm-row sp-perm-head" role="row">
-              <span role="columnheader">Permission</span>
-              <span role="columnheader">Access Rules</span>
+              <span role="columnheader">{tr('Permission')}</span>
+              <span role="columnheader">{tr('Access Rules')}</span>
             </div>
             {group.permissions.map((permission) => {
               const rules = data.rules[permission.key] || [];
@@ -247,8 +243,8 @@ export default function PermissionsSettings({ space, onChanged = () => {} }) {
               return (
                 <div className={`sp-perm-row ${busy ? 'is-saving' : ''}`} role="row" key={permission.key} data-permission={permission.key}>
                   <div className="sp-perm-name" role="cell">
-                    <strong>{permission.label}</strong>
-                    <small>{permission.description}</small>
+                    <strong>{tr(permission.label)}</strong>
+                    <small>{tr(permission.description)}</small>
                   </div>
                   <div className="sp-perm-rules" role="cell">
                     <RuleBadge rule={adminRule} label={data.adminRole} locked />
@@ -262,9 +258,8 @@ export default function PermissionsSettings({ space, onChanged = () => {} }) {
                       />
                     ))}
                     {canEdit && (
-                      <button type="button" className="sp-add-rule-button" onClick={() => setEditing(permission)} disabled={busy} aria-label={`Add access rule to ${permission.label}`}>
-                        <Icon name="plus" size={12} /> Add rule
-                      </button>
+                      <button type="button" className="sp-add-rule-button" onClick={() => setEditing(permission)} disabled={busy} aria-label={tr('Add access rule to $0', permission.label)}>
+                        <Icon name="plus" size={12} />{' '}{tr('Add rule')}</button>
                     )}
                   </div>
                 </div>
@@ -286,9 +281,9 @@ export default function PermissionsSettings({ space, onChanged = () => {} }) {
 
       {confirmReset && (
         <ConfirmModal
-          title="Reset permissions?"
-          message="Every permission of this project goes back to its default rules. Changes you made are lost."
-          confirmLabel="Reset"
+          title={tr('Reset permissions?')}
+          message={tr('Every permission of this project goes back to its default rules. Changes you made are lost.')}
+          confirmLabel={tr('Reset')}
           onClose={() => setConfirmReset(false)}
           onConfirm={reset}
         />

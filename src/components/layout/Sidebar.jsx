@@ -6,6 +6,7 @@ import { SIDEBAR_DASHBOARD_LIMIT, sidebarDashboards } from '../../services/dashb
 import { canInSpace } from '../../services/projectPermissions';
 import Icon from '../common/Icon';
 import './Sidebar.css';
+import { tr } from '../../i18n';
 
 const SIDEBAR_SPACE_LIMIT = 8;
 
@@ -120,16 +121,16 @@ export function SidebarPanel({
   return (
     <aside className={`sidebar ${spaceToDelete ? 'sidebar-with-dialog' : ''}`}>
 
-      <nav className="sidebar-nav" aria-label="Main navigation">
+      <nav className="sidebar-nav" aria-label={tr('Main navigation')}>
         <button
           type="button"
           className={`nav-item nav-item-button ${activeSection === 'My Tasks' ? 'nav-item-active' : ''}`}
           onClick={() => navigate('myTasks')}
           aria-current={activeSection === 'My Tasks' ? 'page' : undefined}
-          data-tip="My Tasks"
+          data-tip={tr('My Tasks')}
         >
           <Icon name="tasks" />
-          <span className="nav-label">My Tasks</span>
+          <span className="nav-label">{tr('My Tasks')}</span>
         </button>
 
         <button
@@ -137,10 +138,10 @@ export function SidebarPanel({
           className={`nav-item nav-item-button ${activeSection === 'Space Involved' ? 'nav-item-active' : ''}`}
           onClick={() => navigate('spaceInvolved')}
           aria-current={activeSection === 'Space Involved' ? 'page' : undefined}
-          data-tip="Space Involved"
+          data-tip={tr('Space Involved')}
         >
           <Icon name="users" />
-          <span className="nav-label">Space Involved</span>
+          <span className="nav-label">{tr('Space Involved')}</span>
         </button>
 
         <button
@@ -148,10 +149,10 @@ export function SidebarPanel({
           className={`nav-item nav-item-button ${activeSection === 'Documents' ? 'nav-item-active' : ''}`}
           onClick={() => navigate('documents')}
           aria-current={activeSection === 'Documents' ? 'page' : undefined}
-          data-tip="Documents"
+          data-tip={tr('Documents')}
         >
           <Icon name="file" />
-          <span className="nav-label">Documents</span>
+          <span className="nav-label">{tr('Documents')}</span>
         </button>
 
         <div className="sidebar-divider" role="separator" />
@@ -163,19 +164,19 @@ export function SidebarPanel({
             className="spaces-main-toggle"
             onClick={() => navigate('dashboards')}
             aria-current={activeSection === 'Dashboard' && !activeDashboardId ? 'page' : undefined}
-            title="All dashboards"
-            data-tip="Dashboard"
+            title={tr('All dashboards')}
+            data-tip={tr('Dashboard')}
           >
             <Icon name="dashboard" />
-            <span className="nav-label">Dashboard</span>
+            <span className="nav-label">{tr('Dashboard')}</span>
           </button>
           <div className="spaces-nav-actions">
             <button
               type="button"
               className="spaces-add-button"
               onClick={() => navigate('dashboardBuilder')}
-              aria-label="New dashboard"
-              title="New dashboard"
+              aria-label={tr('New dashboard')}
+              title={tr('New dashboard')}
             >
               <Icon name="plus" size={15} />
             </button>
@@ -183,7 +184,7 @@ export function SidebarPanel({
               type="button"
               className={`spaces-chevron-button ${dashboardsExpanded ? 'is-expanded' : ''}`}
               onClick={() => setDashboardsExpanded((current) => !current)}
-              aria-label={dashboardsExpanded ? 'Collapse Dashboards' : 'Expand Dashboards'}
+              aria-label={dashboardsExpanded ? tr('Collapse Dashboards') : tr('Expand Dashboards')}
               aria-expanded={dashboardsExpanded}
             >
               <Icon name="chevron" size={15} />
@@ -192,7 +193,7 @@ export function SidebarPanel({
         </div>
 
         {dashboardsExpanded && !sidebarCollapsed && (
-          <div className="spaces-submenu sidebar-dashboards" aria-label="Dashboards">
+          <div className="spaces-submenu sidebar-dashboards" aria-label={tr('Dashboards')}>
             {shortcutDashboards.map((dashboard) => (
               <div className={`space-item-row ${activeDashboardId === dashboard.id ? 'space-item-row-active' : ''}`} key={dashboard.id}>
                 <button
@@ -204,18 +205,17 @@ export function SidebarPanel({
                 >
                   <span className="sidebar-dashboard-icon"><Icon name="chart" size={15} /></span>
                   <span className="space-item-name">{dashboard.name}</span>
-                  {dashboard.starred && <span className="sidebar-dashboard-star" aria-label="Starred"><Icon name="starFilled" size={13} /></span>}
+                  {dashboard.starred && <span className="sidebar-dashboard-star" aria-label={tr('Starred')}><Icon name="starFilled" size={13} /></span>}
                 </button>
               </div>
             ))}
             {!shortcutDashboards.length && (
               <button type="button" className="sidebar-more-link" onClick={() => navigate('dashboardBuilder')}>
-                <Icon name="plus" size={13} /> Create a dashboard
-              </button>
+                <Icon name="plus" size={13} />{' '}{tr('Create a dashboard')}</button>
             )}
             {dashboards.length > SIDEBAR_DASHBOARD_LIMIT && (
               <button type="button" className="sidebar-more-link" onClick={() => navigate('dashboards')}>
-                <span>Show more dashboard</span>
+                <span>{tr('Show more dashboard')}</span>
                 <Icon name="chevronsRight" size={14} />
               </button>
             )}
@@ -232,10 +232,10 @@ export function SidebarPanel({
               setSpacesExpanded((current) => !current);
             }}
             aria-expanded={spacesExpanded && !sidebarCollapsed}
-            data-tip="Spaces"
+            data-tip={tr('Spaces')}
           >
             <Icon name="spaces" />
-            <span className="nav-label">Spaces</span>
+            <span className="nav-label">{tr('Spaces')}</span>
           </button>
 
           <div className="spaces-nav-actions">
@@ -243,8 +243,8 @@ export function SidebarPanel({
               type="button"
               className="spaces-add-button"
               onClick={onCreateSpace}
-              aria-label="Create Space"
-              title="Create Space"
+              aria-label={tr('Create Space')}
+              title={tr('Create Space')}
             >
               <Icon name="plus" size={15} />
             </button>
@@ -252,7 +252,7 @@ export function SidebarPanel({
               type="button"
               className={`spaces-chevron-button ${spacesExpanded ? 'is-expanded' : ''}`}
               onClick={() => setSpacesExpanded((current) => !current)}
-              aria-label={spacesExpanded ? 'Collapse Spaces' : 'Expand Spaces'}
+              aria-label={spacesExpanded ? tr('Collapse Spaces') : tr('Expand Spaces')}
               aria-expanded={spacesExpanded}
             >
               <Icon name="chevron" size={15} />
@@ -278,17 +278,17 @@ export function SidebarPanel({
                     </span>
                   )}
                   <span className="space-item-name">{space.name}</span>
-                  {space.pinned && <span className="sidebar-space-star" aria-label="Starred" title="Starred"><Icon name="starFilled" size={13} /></span>}
+                  {space.pinned && <span className="sidebar-space-star" aria-label={tr('Starred')} title={tr('Starred')}><Icon name="starFilled" size={13} /></span>}
                 </button>
 
                 {(canInSpace(space, 'project.setting') || space.permissions?.manage) && <button
                   type="button"
                   className={`space-more-button ${openMenuId === space.id ? 'is-open' : ''}`}
                   onClick={(event) => openSpaceMenu(event, space)}
-                  aria-label={`More options for ${space.name}`}
+                  aria-label={tr('More options for $0', space.name)}
                   aria-haspopup="menu"
                   aria-expanded={openMenuId === space.id}
-                  title="More options"
+                  title={tr('More options')}
                 >
                   <Icon name="moreVertical" size={16} />
                 </button>}
@@ -308,7 +308,7 @@ export function SidebarPanel({
                         }}
                       >
                         <Icon name="settings" size={15} />
-                        <span>Space setting</span>
+                        <span>{tr('Space setting')}</span>
                       </button>
                     )}
                     {/* Only the project owner or an administrator may delete a project. */}
@@ -323,7 +323,7 @@ export function SidebarPanel({
                         }}
                       >
                         <Icon name="trash" size={15} />
-                        <span>Delete space</span>
+                        <span>{tr('Delete space')}</span>
                       </button>
                     )}
                   </div>,
@@ -331,11 +331,11 @@ export function SidebarPanel({
                 )}
               </div>
             )) : (
-              <div className="spaces-empty">No spaces yet</div>
+              <div className="spaces-empty">{tr('No spaces yet')}</div>
             )}
             {spaces.length > sidebarSpaces.length && (
               <button type="button" className="sidebar-more-link" onClick={() => navigate('spaceInvolved')}>
-                <span>Show more spaces</span>
+                <span>{tr('Show more spaces')}</span>
                 <Icon name="chevronsRight" size={14} />
               </button>
             )}
@@ -354,18 +354,18 @@ export function SidebarPanel({
               setFiltersExpanded((current) => !current);
             }}
             aria-expanded={filtersExpanded}
-            title="Filters"
-            data-tip="Filters"
+            title={tr('Filters')}
+            data-tip={tr('Filters')}
           >
             <Icon name="filter" />
-            <span className="nav-label">Filters</span>
+            <span className="nav-label">{tr('Filters')}</span>
           </button>
           <div className="spaces-nav-actions">
             <button
               type="button"
               className={`spaces-chevron-button ${filtersExpanded ? 'is-expanded' : ''}`}
               onClick={() => setFiltersExpanded((current) => !current)}
-              aria-label={filtersExpanded ? 'Collapse Filters' : 'Expand Filters'}
+              aria-label={filtersExpanded ? tr('Collapse Filters') : tr('Expand Filters')}
               aria-expanded={filtersExpanded}
             >
               <Icon name="chevron" size={15} />
@@ -374,10 +374,10 @@ export function SidebarPanel({
         </div>
 
         {filtersExpanded && !sidebarCollapsed && (
-          <div className="spaces-submenu sidebar-filters" aria-label="Filters">
+          <div className="spaces-submenu sidebar-filters" aria-label={tr('Filters')}>
             {[
-              { view: 'search', page: 'filterSearch', icon: 'search', label: 'Search work items' },
-              { view: 'all', page: 'filters', icon: 'list', label: 'View all filters' }
+              { view: 'search', page: 'filterSearch', icon: 'search', label: tr('Search work items') },
+              { view: 'all', page: 'filters', icon: 'list', label: tr('View all filters') }
             ].map((item) => {
               const active = activeSection === 'Filters' && activeFilterView === item.view;
               return (
@@ -389,7 +389,7 @@ export function SidebarPanel({
                     aria-current={active ? 'page' : undefined}
                   >
                     <span className="sidebar-dashboard-icon"><Icon name={item.icon} size={15} /></span>
-                    <span className="space-item-name">{item.label}</span>
+                    <span className="space-item-name">{tr(item.label)}</span>
                   </button>
                 </div>
               );
@@ -402,19 +402,19 @@ export function SidebarPanel({
           className={`nav-item nav-item-button ${activeSection === 'Timesheet' ? 'nav-item-active' : ''}`}
           onClick={() => navigate('timesheet')}
           aria-current={activeSection === 'Timesheet' ? 'page' : undefined}
-          data-tip="Timesheet"
+          data-tip={tr('Timesheet')}
         >
           <Icon name="clock" />
-          <span className="nav-label">Timesheet</span>
+          <span className="nav-label">{tr('Timesheet')}</span>
         </button>
       </nav>
 
       <div className="sidebar-bottom">
-        <div className="workspace-profile" data-tip="TASKFLOW · Personal workspace">
+        <div className="workspace-profile" data-tip={tr('TASKFLOW · Personal workspace')}>
           <div className="workspace-avatar">T</div>
           <div className="workspace-text">
-            <strong>TASKFLOW</strong>
-            <span>Personal workspace</span>
+            <strong>{tr('TASKFLOW')}</strong>
+            <span>{tr('Personal workspace')}</span>
           </div>
         </div>
       </div>
@@ -430,13 +430,11 @@ export function SidebarPanel({
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="space-delete-icon"><Icon name="trash" size={21} /></div>
-            <h2 id="delete-space-title">Delete space?</h2>
-            <p id="delete-space-description">
-              Are you sure you want to delete <strong>{spaceToDelete.name || spaceToDelete.code}</strong>? This action cannot be undone.
-            </p>
+            <h2 id="delete-space-title">{tr('Delete space?')}</h2>
+            <p id="delete-space-description">{tr('Are you sure you want to delete')}{' '}<strong>{spaceToDelete.name || spaceToDelete.code}</strong>{tr('? This action cannot be undone.')}</p>
             <div className="space-delete-actions">
-              <button type="button" className="space-delete-cancel" onClick={() => setSpaceToDelete(null)}>Cancel</button>
-              <button type="button" className="space-delete-confirm" onClick={confirmDelete}>Delete space</button>
+              <button type="button" className="space-delete-cancel" onClick={() => setSpaceToDelete(null)}>{tr('Cancel')}</button>
+              <button type="button" className="space-delete-confirm" onClick={confirmDelete}>{tr('Delete space')}</button>
             </div>
           </section>
         </div>

@@ -5,6 +5,7 @@ import Icon from '../common/Icon';
 import { useAppShell } from '../../context/appShellContext';
 import { CATEGORY_LABEL } from './workflowMeta';
 import './WorkflowDiagram.css';
+import { tr } from '../../i18n';
 
 const SELECTED = '#e56910';
 const START_EDGE = '__start-edge';
@@ -18,7 +19,7 @@ const SIDES = [['t', Position.Top], ['r', Position.Right], ['b', Position.Bottom
 /** A workflow state: coloured box with handles on every side (both directions). */
 function StateNode({ data }) {
   return (
-    <div className={`wf-node is-${data.color} ${data.current ? 'is-current' : ''}`} title={`${data.name} · ${CATEGORY_LABEL[data.category] || data.category}${data.current ? ' · current status' : ''}`}>
+    <div className={`wf-node is-${data.color} ${data.current ? 'is-current' : ''}`} title={`${data.name} · ${tr(CATEGORY_LABEL[data.category] || data.category)}${data.current ? ` · ${tr('current status')}` : ''}`}>
       {SIDES.map(([id, position]) => (
         <span key={id}>
           <Handle type="target" id={`in-${id}`} position={position} isConnectable={false} />
@@ -26,16 +27,16 @@ function StateNode({ data }) {
         </span>
       ))}
       <span className="wf-node-name">{data.name}</span>
-      {data.count > 0 && <span className="wf-node-count" title={`${data.count} work item${data.count === 1 ? '' : 's'} of this project`}>{data.count}</span>}
-      {data.any && <span className="wf-node-any">Any</span>}
-      {data.current && <span className="wf-node-current">Current</span>}
+      {data.count > 0 && <span className="wf-node-count" title={tr('$0 work item$1 of this project', data.count, data.count === 1 ? '' : 's')}>{data.count}</span>}
+      {data.any && <span className="wf-node-any">{tr('Any')}</span>}
+      {data.current && <span className="wf-node-current">{tr('Current')}</span>}
     </div>
   );
 }
 
 function StartNode() {
   return (
-    <div className="wf-start" title="Start: new work items begin here">
+    <div className="wf-start" title={tr('Start: new work items begin here')}>
       <Handle type="source" id="out-b" position={Position.Bottom} isConnectable={false} />
     </div>
   );
@@ -60,9 +61,9 @@ function TransitionEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
             onClick={(event) => { event.stopPropagation(); select(selected ? null : id); }}
             aria-pressed={selected}
-            title="Show transition details"
+            title={tr('Show transition details')}
           >
-            {label}
+            {tr(label)}
           </button>
         </EdgeLabelRenderer>
       )}
@@ -130,7 +131,7 @@ export function StateChip({ state }) {
 
 
 function statePill(state) {
-  return state ? <StateChip state={state} /> : <span className="wf-chip is-any">Any status</span>;
+  return state ? <StateChip state={state} /> : <span className="wf-chip is-any">{tr('Any status')}</span>;
 }
 
 /** Details of the selected transition, shown over the diagram. */
@@ -139,9 +140,9 @@ function TransitionPanel({ workflow, transitionId, currentStatus, onClose }) {
   const initial = workflow.states.find((state) => state.initial) || workflow.states[0];
   if (transitionId === START_EDGE) {
     return (
-      <div className="wf-panel" role="dialog" aria-label="Start">
-        <div className="wf-panel-head"><strong>Start</strong><button type="button" onClick={onClose} aria-label="Close details"><Icon name="close" size={13} /></button></div>
-        <p className="wf-panel-text">New {workflow.issueTypes.join(' / ')} work items are created in {statePill(initial)}.</p>
+      <div className="wf-panel" role="dialog" aria-label={tr('Start')}>
+        <div className="wf-panel-head"><strong>{tr('Start')}</strong><button type="button" onClick={onClose} aria-label={tr('Close details')}><Icon name="close" size={13} /></button></div>
+        <p className="wf-panel-text">{tr('New $0 work items are created in $1.', workflow.issueTypes.join(' / '), statePill(initial))}</p>
       </div>
     );
   }
@@ -153,40 +154,40 @@ function TransitionPanel({ workflow, transitionId, currentStatus, onClose }) {
   const availableNow = current && (transition.from === current.id || (!transition.from && current.id !== transition.to));
   const reverse = workflow.transitions.find((item) => item.from === transition.to && item.to === transition.from);
   const otherWaysIn = workflow.transitions.filter((item) => item.to === transition.to && item.id !== transition.id);
-  const conditions = ['Needs the "Move task" permission in the project.'];
-  if (to?.name === 'In Progress') conditions.push('The work item must have an Assignee.');
-  if (to?.category === 'done' && workflow.completionRequiresChildren) conditions.push('Every child work item must be Done.');
+  const conditions = [tr('Needs the "Move task" permission in the project.')];
+  if (to?.name === 'In Progress') conditions.push(tr('The work item must have an Assignee.'));
+  if (to?.category === 'done' && workflow.completionRequiresChildren) conditions.push(tr('Every child work item must be Done.'));
 
   return (
-    <div className="wf-panel" role="dialog" aria-label={`Transition ${transition.name}`}>
+    <div className="wf-panel" role="dialog" aria-label={tr('Transition $0', transition.name)}>
       <div className="wf-panel-head">
-        <span className="wf-panel-kind">Transition</span>
+        <span className="wf-panel-kind">{tr('Transition')}</span>
         <strong>{transition.name}</strong>
-        <button type="button" onClick={onClose} aria-label="Close details"><Icon name="close" size={13} /></button>
+        <button type="button" onClick={onClose} aria-label={tr('Close details')}><Icon name="close" size={13} /></button>
       </div>
       <dl className="wf-panel-grid">
-        <dt>From</dt><dd>{statePill(from)}</dd>
-        <dt>To</dt><dd>{statePill(to)}</dd>
-        <dt>Stage</dt><dd>{from ? (CATEGORY_LABEL[from.category] || from.category) : 'Any'} → {CATEGORY_LABEL[to?.category] || to?.category}</dd>
-        {from && typeof from.workItemCount === 'number' && <><dt>Work items</dt><dd>{from.workItemCount} in {from.name} can use it</dd></>}
+        <dt>{tr('From')}</dt><dd>{statePill(from)}</dd>
+        <dt>{tr('To')}</dt><dd>{statePill(to)}</dd>
+        <dt>{tr('Stage')}</dt><dd>{from ? tr(CATEGORY_LABEL[from.category] || from.category) : tr('Any')} → {tr(CATEGORY_LABEL[to?.category] || to?.category)}</dd>
+        {from && typeof from.workItemCount === 'number' && <><dt>{tr('Work items')}</dt><dd>{tr('$0 in $1 can use it', from.workItemCount, from.name)}</dd></>}
       </dl>
       {current && (
         <p className={`wf-panel-status ${availableNow ? 'is-ok' : ''}`}>
           <Icon name={availableNow ? 'check' : 'info'} size={13} />
-          {availableNow ? `Available now: this work item is in ${current.name}.` : `Not available now: this work item is in ${current.name}.`}
+          {availableNow ? tr('Available now: this work item is in $0.', current.name) : tr('Not available now: this work item is in $0.', current.name)}
         </p>
       )}
       <div className="wf-panel-section">
-        <span>Conditions</span>
+        <span>{tr('Conditions')}</span>
         <ul>{conditions.map((text) => <li key={text}>{text}</li>)}</ul>
       </div>
       <div className="wf-panel-section">
-        <span>Way back</span>
-        <p className="wf-panel-text">{reverse ? <>{reverse.name}: {statePill(to)} → {statePill(from)}</> : 'No direct transition back.'}</p>
+        <span>{tr('Way back')}</span>
+        <p className="wf-panel-text">{reverse ? <>{reverse.name}: {statePill(to)} → {statePill(from)}</> : tr('No direct transition back.')}</p>
       </div>
       {otherWaysIn.length > 0 && (
         <div className="wf-panel-section">
-          <span>Other ways into {to?.name}</span>
+          <span>{tr('Other ways into $0', to?.name)}</span>
           <p className="wf-panel-text">{otherWaysIn.map((item) => `${item.name} (from ${item.from ? byId[item.from]?.name : 'any'})`).join(', ')}</p>
         </div>
       )}
@@ -229,7 +230,7 @@ export default function WorkflowDiagram({ workflow, currentStatus = null, height
   const userMovedRef = useRef(false);
   const moveStartRef = useRef(null);
   return (
-    <div className="wf-canvas" ref={containerRef} style={{ height }} aria-label={`${workflow.name} diagram`}>
+    <div className="wf-canvas" ref={containerRef} style={{ height }} aria-label={tr('$0 diagram', workflow.name)}>
       <SelectionContext.Provider value={{ selectedId, select }}>
           <ReactFlowProvider>
             <ReactFlow
@@ -279,11 +280,11 @@ export default function WorkflowDiagram({ workflow, currentStatus = null, height
           </ReactFlowProvider>
           {selectedId && <TransitionPanel workflow={workflow} transitionId={selectedId} currentStatus={currentStatus} onClose={() => select(null)} />}
       </SelectionContext.Provider>
-          <button type="button" className="wf-reset" onClick={() => { userMovedRef.current = false; setFlowKey((value) => value + 1); }} title="Put the states back in place"><Icon name="refresh" size={13} /> Reset layout</button>
-          <div className="wf-legend" aria-label="Legend">
-            <span><i className="wf-start-dot" /> Start</span>
-            <span><i className="wf-arrow" /> Transition</span>
-            <span>Click an arrow for details · scroll or drag to move · Ctrl + scroll to zoom</span>
+          <button type="button" className="wf-reset" onClick={() => { userMovedRef.current = false; setFlowKey((value) => value + 1); }} title={tr('Put the states back in place')}><Icon name="refresh" size={13} />{' '}{tr('Reset layout')}</button>
+          <div className="wf-legend" aria-label={tr('Legend')}>
+            <span><i className="wf-start-dot" />{' '}{tr('Start')}</span>
+            <span><i className="wf-arrow" />{' '}{tr('Transition')}</span>
+            <span>{tr('Click an arrow for details · scroll or drag to move · Ctrl + scroll to zoom')}</span>
           </div>
         </div>
 

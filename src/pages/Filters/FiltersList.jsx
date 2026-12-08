@@ -14,6 +14,7 @@ import './Filters.css';
 import '../SpacesList/SpacesList.css';
 import '../MyTasks/components/TaskTable.css';
 import '../../components/common/Pagination.css';
+import { tr } from '../../i18n';
 
 let openCount = 0;
 
@@ -26,7 +27,7 @@ const TABS = [
 
 /** A query with the TQL colours (read-only). */
 export function TqlText({ text }) {
-  if (!text) return <span className="fl-tql-empty">All work items</span>;
+  if (!text) return <span className="fl-tql-empty">{tr('All work items')}</span>;
   const tokens = classifyTokens(text);
   const parts = [];
   let at = 0;
@@ -51,7 +52,7 @@ export default function FiltersList({ spaces = [], allTasks = [], onNavigate, on
 
   const load = () => api.getSavedFilters()
     .then((rows) => { setFilters(rows); setError(''); })
-    .catch((loadError) => setError(loadError.message || 'Could not load the filters.'));
+    .catch((loadError) => setError(loadError.message || tr('Could not load the filters.')));
   useEffect(() => { load(); }, []);
 
   const counts = useMemo(() => {
@@ -72,7 +73,7 @@ export default function FiltersList({ spaces = [], allTasks = [], onNavigate, on
     try {
       const created = await api.copySavedFilter(filter.id);
       setFilters((current) => [...(current || []), created]);
-      setToast({ type: 'success', message: `"${created.name}" created in My filters.` });
+      setToast({ type: 'success', message: tr('"$0" created in My filters.', created.name) });
     } catch (copyError) { setToast({ type: 'error', message: copyError.message }); }
   }
 
@@ -81,7 +82,7 @@ export default function FiltersList({ spaces = [], allTasks = [], onNavigate, on
       const saved = await api.updateSavedFilter(editing.id, values);
       setFilters((current) => current.map((item) => (item.id === saved.id ? saved : item)));
       setEditing(null);
-      setToast({ type: 'success', message: `"${saved.name}" updated.` });
+      setToast({ type: 'success', message: tr('"$0" updated.', saved.name) });
       return '';
     } catch (saveError) { return saveError.message; }
   }
@@ -90,7 +91,7 @@ export default function FiltersList({ spaces = [], allTasks = [], onNavigate, on
     try {
       await api.deleteSavedFilter(deleting.id);
       setFilters((current) => current.filter((item) => item.id !== deleting.id));
-      setToast({ type: 'success', message: `"${deleting.name}" deleted.` });
+      setToast({ type: 'success', message: tr('"$0" deleted.', deleting.name) });
     } catch (deleteError) { setToast({ type: 'error', message: deleteError.message }); }
     setDeleting(null);
   }
@@ -100,25 +101,25 @@ export default function FiltersList({ spaces = [], allTasks = [], onNavigate, on
       <Header spaces={spaces} tasks={allTasks} onGlobalCreate={onGlobalCreate} onOpenTask={onOpenTask} />
       <Sidebar activeSection="Filters" activeFilterView="all" spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
       <main className="main-content fs-page">
-        <nav className="breadcrumb fs-breadcrumb" aria-label="Breadcrumb"><span>Filters</span><span>/</span><strong>View all filters</strong></nav>
+        <nav className="breadcrumb fs-breadcrumb" aria-label={tr('Breadcrumb')}><span>{tr('Filters')}</span><span>/</span><strong>{tr('View all filters')}</strong></nav>
         <div className="fs-head">
-          <div className="fs-title"><h1>Filters</h1></div>
+          <div className="fs-title"><h1>{tr('Filters')}</h1></div>
           <div className="fs-head-actions">
-            <button type="button" className="slv-btn primary fl-create" onClick={() => onNavigate('filterSearch', { tql: '', openRequestId: `new-${++openCount}` })}><Icon name="plus" size={14} /> Create filter</button>
+            <button type="button" className="slv-btn primary fl-create" onClick={() => onNavigate('filterSearch', { tql: '', openRequestId: `new-${++openCount}` })}><Icon name="plus" size={14} />{' '}{tr('Create filter')}</button>
           </div>
         </div>
 
         <div className="fl-toolbar">
-          <div className="fl-tabs" role="tablist" aria-label="Which filters">
+          <div className="fl-tabs" role="tablist" aria-label={tr('Which filters')}>
             {TABS.map((item) => (
               <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? 'is-active' : ''} onClick={() => setTab(item.id)}>
-                {item.label}<span>{counts[item.id]}</span>
+                {tr(item.label)}<span>{counts[item.id]}</span>
               </button>
             ))}
           </div>
           <label className="fs-search fl-search">
             <Icon name="search" size={14} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search filters" aria-label="Search filters" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr('Search filters')} aria-label={tr('Search filters')} />
           </label>
         </div>
 
@@ -127,59 +128,59 @@ export default function FiltersList({ spaces = [], allTasks = [], onNavigate, on
             <table className="task-table fl-table">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Description</th>
-                  <th>Query (TQL)</th>
-                  <th>Owner</th>
-                  <th>Access</th>
-                  <th className="fl-actions-col" aria-label="Actions" />
+                  <th>{tr('Name')}</th>
+                  <th>{tr('Description')}</th>
+                  <th>{tr('Query (TQL)')}</th>
+                  <th>{tr('Owner')}</th>
+                  <th>{tr('Access')}</th>
+                  <th className="fl-actions-col" aria-label={tr('Actions')} />
                 </tr>
               </thead>
               <tbody>
                 {rows.map((filter) => (
                   <tr key={filter.id}>
                     <td>
-                      <button type="button" className="fl-name" onClick={() => open(filter)} title={`Open ${filter.name}`}>
+                      <button type="button" className="fl-name" onClick={() => open(filter)} title={tr('Open $0', filter.name)}>
                         <Icon name={filter.isSystem ? 'starFilled' : 'filter'} size={14} />
                         <span>{filter.name}</span>
                       </button>
                     </td>
-                    <td className="fl-desc" title={filter.description}>{filter.description || <span className="fl-muted">—</span>}</td>
+                    <td className="fl-desc" title={tr(filter.description)}>{tr(filter.description) || <span className="fl-muted">—</span>}</td>
                     <td><code className="fl-tql" title={filter.tql}><TqlText text={filter.tql} /></code></td>
                     <td>
                       {filter.owner
-                        ? <span className="fl-owner"><PersonAvatar person={filter.owner} className="fl-owner-avatar" /><span>{filter.owner.fullName}{filter.isMine && <small> (You)</small>}</span></span>
-                        : <span className="fl-owner"><span className="fl-owner-avatar fl-system-avatar" aria-hidden="true">T</span><span>TASKFLOW</span></span>}
+                        ? <span className="fl-owner"><PersonAvatar person={filter.owner} className="fl-owner-avatar" /><span>{filter.owner.fullName}{filter.isMine && <small>{' '}{tr('(You)')}</small>}</span></span>
+                        : <span className="fl-owner"><span className="fl-owner-avatar fl-system-avatar" aria-hidden="true">T</span><span>{tr('TASKFLOW')}</span></span>}
                     </td>
-                    <td><span className={`fl-access-badge is-${filter.isSystem ? 'system' : filter.visibility}`}><Icon name={filter.visibility === 'public' || filter.isSystem ? 'users' : 'lock'} size={11} />{filter.isSystem ? 'Default' : filter.visibility === 'public' ? 'Public' : 'Private'}</span></td>
+                    <td><span className={`fl-access-badge is-${filter.isSystem ? 'system' : filter.visibility}`}><Icon name={filter.visibility === 'public' || filter.isSystem ? 'users' : 'lock'} size={11} />{filter.isSystem ? tr('Default') : filter.visibility === 'public' ? tr('Public') : tr('Private')}</span></td>
                     <td className="fl-actions">
-                      <button type="button" onClick={() => open(filter)} aria-label={`Open ${filter.name}`} title="Open"><Icon name="search" size={14} /></button>
-                      <button type="button" onClick={() => setEditing(filter)} disabled={!filter.permissions.edit} aria-label={`Edit ${filter.name}`} title={filter.permissions.edit ? 'Rename / edit' : filter.isSystem ? 'Default filters cannot be changed' : 'Only the owner can edit'}><Icon name="edit" size={14} /></button>
-                      <button type="button" onClick={() => copy(filter)} aria-label={`Copy ${filter.name}`} title="Copy to My filters"><Icon name="copy" size={14} /></button>
-                      <button type="button" className="danger" onClick={() => setDeleting(filter)} disabled={!filter.permissions.delete} aria-label={`Delete ${filter.name}`} title={filter.permissions.delete ? 'Delete' : 'You cannot delete this filter'}><Icon name="trash" size={14} /></button>
+                      <button type="button" onClick={() => open(filter)} aria-label={tr('Open $0', filter.name)} title={tr('Open')}><Icon name="search" size={14} /></button>
+                      <button type="button" onClick={() => setEditing(filter)} disabled={!filter.permissions.edit} aria-label={tr('Edit $0', filter.name)} title={filter.permissions.edit ? tr('Rename / edit') : filter.isSystem ? tr('Default filters cannot be changed') : tr('Only the owner can edit')}><Icon name="edit" size={14} /></button>
+                      <button type="button" onClick={() => copy(filter)} aria-label={tr('Copy $0', filter.name)} title={tr('Copy to My filters')}><Icon name="copy" size={14} /></button>
+                      <button type="button" className="danger" onClick={() => setDeleting(filter)} disabled={!filter.permissions.delete} aria-label={tr('Delete $0', filter.name)} title={filter.permissions.delete ? tr('Delete') : tr('You cannot delete this filter')}><Icon name="trash" size={14} /></button>
                     </td>
                   </tr>
                 ))}
                 {filters && !rows.length && (
                   <tr><td colSpan="6" className="empty-state">
                     <Icon name="filter" size={28} />
-                    <strong>{query ? 'No filters match your search' : tab === 'mine' ? 'You have not saved any filters yet' : 'No filters here'}</strong>
-                    <span>{tab === 'mine' && !query ? 'Search work items, then click "Save filter".' : 'Try another tab or search.'}</span>
+                    <strong>{query ? tr('No filters match your search') : tab === 'mine' ? tr('You have not saved any filters yet') : tr('No filters here')}</strong>
+                    <span>{tab === 'mine' && !query ? tr('Search work items, then click "Save filter".') : tr('Try another tab or search.')}</span>
                   </td></tr>
                 )}
-                {!filters && <tr><td colSpan="6" className="empty-state">{error || 'Loading filters…'}</td></tr>}
+                {!filters && <tr><td colSpan="6" className="empty-state">{error || tr('Loading filters…')}</td></tr>}
               </tbody>
             </table>
           </div>
-          <footer className="pg-foot fl-foot"><span>{rows.length}/{counts.all} filters</span><button type="button" onClick={load} aria-label="Refresh filters" title="Refresh"><Icon name="refresh" size={13} /></button></footer>
+          <footer className="pg-foot fl-foot"><span>{tr('$0/$1 filters', rows.length, counts.all)}</span><button type="button" onClick={load} aria-label={tr('Refresh filters')} title={tr('Refresh')}><Icon name="refresh" size={13} /></button></footer>
         </section>
       </main>
 
       {editing && (
-        <SaveFilterModal title="Edit filter" submitLabel="Save" initial={editing} tql={editing.tql} showQuery onClose={() => setEditing(null)} onSubmit={saveEdit} />
+        <SaveFilterModal title={tr('Edit filter')} submitLabel={tr('Save')} initial={editing} tql={editing.tql} showQuery onClose={() => setEditing(null)} onSubmit={saveEdit} />
       )}
       {deleting && (
-        <ConfirmModal title={`Delete "${deleting.name}"?`} message={deleting.visibility === 'public' ? 'Other people using this public filter will lose it too. This cannot be undone.' : 'This cannot be undone.'} onClose={() => setDeleting(null)} onConfirm={remove} />
+        <ConfirmModal title={tr('Delete "$0"?', deleting.name)} message={deleting.visibility === 'public' ? tr('Other people using this public filter will lose it too. This cannot be undone.') : tr('This cannot be undone.')} onClose={() => setDeleting(null)} onConfirm={remove} />
       )}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>

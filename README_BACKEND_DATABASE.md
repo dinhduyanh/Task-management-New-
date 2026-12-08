@@ -145,3 +145,26 @@ The start-up log shows `Google sign-in: on (...)` when it is configured.
 It then sets the usual HttpOnly session cookie and redirects to the app (`APP_URL/?auth=google`), which loads the user and opens the home screen. Set `ALLOW_SIGNUP=false` to stop new accounts (email sign-up and unknown Google emails); existing users can still sign in with Google.
 
 Database: `users.google_sub` (unique) stores the linked Google account; `oauth_states` holds short-lived sign-in attempts.
+
+## 10. Language (English / Vietnamese) and Multilingual
+
+The interface supports **English** and **Vietnamese** only (English is the default).
+
+**Switching language:** avatar menu → **Language** (right below Theme) → `EN` / `VI`. The change applies at once, is stored in the browser (`localStorage` key `taskflow.language`) and on the account (`users.language`), so the same language comes back after a reload, after signing in again and on another device.
+
+**Multilingual (System settings › Multilingual, admins only):** list, search (name / Vietnamese / English, status), create, edit inline or in a dialog, activate / deactivate and delete the interface strings. Changes apply immediately for everyone. An inactive string shows its *Default value*.
+
+Database: table `translations` (`id`, `name` unique key, `default_value`, `vi`, `en`, `status` active|inactive, timestamps). The strings shipped with the UI are in `backend/src/i18n/seed.json` and are added at start-up with `INSERT OR IGNORE`, so edits made by an administrator are never overwritten.
+
+API:
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET | `/api/i18n/translations` | public | all strings `{ name, defaultValue, vi, en, status }` used by the UI |
+| GET | `/api/admin/translations?name=&vi=&en=&status=all\|active\|inactive&page=1&pageSize=10\|20\|50\|100` | admin | filtered page `{ items, total, page, pageSize, summary }` |
+| POST | `/api/admin/translations` | admin | create `{ name, defaultValue, vi, en, status }` |
+| PATCH | `/api/admin/translations/:id` | admin | change any of those fields |
+| DELETE | `/api/admin/translations/:id` | admin | delete |
+| PATCH | `/api/users/me` | signed in | `{ language: "en" \| "vi" }` saves the user's language |
+
+Frontend: `src/i18n/index.js` — `tr(text, ...params)` returns the text in the current language. `text` is the English source text (or a translation `name`); `$0`, `$1`, … are replaced by the parameters, e.g. `tr('Exported $0/$1 files.', 3, 5)` → `Đã xuất 3/5 tệp.` Unknown text is shown as is. `useI18n()` re-renders a component when the language or the strings change (App uses it, so the whole UI follows).

@@ -7,6 +7,7 @@ import { useAppShell } from '../../context/appShellContext';
 import { api } from '../../services/api';
 import WidgetCard from './WidgetCard';
 import './Dashboards.css';
+import { tr } from '../../i18n';
 
 const DRAG_TYPE = 'application/x-taskflow-dashboard';
 const SIZES = [
@@ -43,7 +44,7 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
         if (!active) return;
         setWidgets(widgetRows);
         if (dashboard) {
-          if (!dashboard.canEdit) { setLoadError('Only the owner or an administrator can edit this dashboard.'); return; }
+          if (!dashboard.canEdit) { setLoadError(tr('Only the owner or an administrator can edit this dashboard.')); return; }
           setCurrent(dashboard);
           setForm({ name: dashboard.name, code: dashboard.code, description: dashboard.description, status: dashboard.status, visibility: dashboard.visibility });
           setLayout(dashboard.layout.map((slot) => ({ ...newSlot(slot.widgetId, slot.size), widget: slot.widget, available: slot.available })));
@@ -75,7 +76,7 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
 
   function addWidget(widget) {
     setLayout((items) => [...items, newSlot(widget.id, widget.chartType === 'table' || widget.chartType === 'line' ? 2 : 1)]);
-    setToast({ type: 'success', message: `${widget.name} added.` });
+    setToast({ type: 'success', message: tr('$0 added.', widget.name) });
   }
 
   function moveSlot(from, to) {
@@ -120,7 +121,7 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
       const widget = widgetById.get(payload.widgetId);
       if (!widget) return;
       insertAt(targetIndex, newSlot(widget.id, widget.chartType === 'table' || widget.chartType === 'line' ? 2 : 1));
-      setToast({ type: 'success', message: `${widget.name} added.` });
+      setToast({ type: 'success', message: tr('$0 added.', widget.name) });
       return;
     }
     // Moving within the grid: account for the removed item before the target.
@@ -134,7 +135,7 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
   }
 
   async function save() {
-    if (!form.name.trim()) { setError('Dashboard name is required.'); return; }
+    if (!form.name.trim()) { setError(tr('Dashboard name is required.')); return; }
     setSaving(true);
     setError('');
     const values = {
@@ -160,36 +161,36 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
       <Header spaces={spaces} tasks={tasks} onGlobalCreate={onGlobalCreate} onOpenTask={onOpenTask} />
       <div className="dbx-builder-bar">
         <div className="dbx-title">
-          <button type="button" className="dbx-icon-button" onClick={onCancel} aria-label="Back" title="Back"><Icon name="arrowLeft" size={17} /></button>
+          <button type="button" className="dbx-icon-button" onClick={onCancel} aria-label={tr('Back')} title={tr('Back')}><Icon name="arrowLeft" size={17} /></button>
           <div>
-            <h1>{current ? `Edit ${current.name}` : 'New dashboard'}</h1>
-            <small>Drag widgets from the left onto the grid. Drag cards to reorder them.</small>
+            <h1>{current ? tr('Edit $0', current.name) : tr('New dashboard')}</h1>
+            <small>{tr('Drag widgets from the left onto the grid. Drag cards to reorder them.')}</small>
           </div>
         </div>
         <div className="dbx-head-actions">
           {error && <span className="dbx-error" role="alert">{error}</span>}
-          <button type="button" className="dbx-button" onClick={onCancel}>Cancel</button>
+          <button type="button" className="dbx-button" onClick={onCancel}>{tr('Cancel')}</button>
           <button type="button" className="dbx-button is-primary" onClick={save} disabled={saving || Boolean(loadError) || widgets === null}>
-            <Icon name="check" size={14} /> {saving ? 'Saving…' : 'Save dashboard'}
+            <Icon name="check" size={14} /> {saving ? tr('Saving…') : tr('Save dashboard')}
           </button>
         </div>
       </div>
 
       {loadError ? (
-        <div className="dbx-state" role="alert"><Icon name="lock" size={28} /><strong>{loadError}</strong><button type="button" className="dbx-button" onClick={onCancel}>Back</button></div>
+        <div className="dbx-state" role="alert"><Icon name="lock" size={28} /><strong>{loadError}</strong><button type="button" className="dbx-button" onClick={onCancel}>{tr('Back')}</button></div>
       ) : (
         <div className="dbx-builder">
-          <aside className="dbx-palette" aria-label="Available widgets">
-            <h2>Widgets <span>{widgets ? widgets.length : ''}</span></h2>
-            <p>SQL widgets configured by administrators in System settings.</p>
+          <aside className="dbx-palette" aria-label={tr('Available widgets')}>
+            <h2>{tr('Widgets')}{' '}<span>{widgets ? widgets.length : ''}</span></h2>
+            <p>{tr('SQL widgets configured by administrators in System settings.')}</p>
             <label className="dbx-input">
               <Icon name="search" size={14} />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search widgets" aria-label="Search widgets" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr('Search widgets')} aria-label={tr('Search widgets')} />
             </label>
             <div className="dbx-palette-list">
-              {widgets === null && <div className="dbx-palette-empty">Loading widgets…</div>}
-              {widgets !== null && !widgets.length && <div className="dbx-palette-empty">No widgets are available yet. An administrator can create them in System settings › Widgets.</div>}
-              {widgets !== null && widgets.length > 0 && !palette.length && <div className="dbx-palette-empty">No widgets match “{query}”.</div>}
+              {widgets === null && <div className="dbx-palette-empty">{tr('Loading widgets…')}</div>}
+              {widgets !== null && !widgets.length && <div className="dbx-palette-empty">{tr('No widgets are available yet. An administrator can create them in System settings › Widgets.')}</div>}
+              {widgets !== null && widgets.length > 0 && !palette.length && <div className="dbx-palette-empty">{tr('No widgets match “$0”.', query)}</div>}
               {palette.map((widget) => (
                 <div
                   key={widget.id}
@@ -203,45 +204,45 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
                   <span className="dbx-palette-icon"><Icon name={CHART_ICONS[widget.chartType] || 'chart'} size={15} /></span>
                   <span className="dbx-palette-text">
                     <strong>{widget.name}</strong>
-                    <small>{CHART_TYPE_LABELS[widget.chartType]}{usedIds.has(widget.id) ? ' · on dashboard' : ''}</small>
+                    <small>{CHART_TYPE_LABELS[widget.chartType]}{usedIds.has(widget.id) ? tr(' · on dashboard') : ''}</small>
                   </span>
-                  <button type="button" className="dbx-icon-button" onClick={() => addWidget(widget)} aria-label={`Add ${widget.name}`} title="Add to the dashboard"><Icon name="plus" size={14} /></button>
+                  <button type="button" className="dbx-icon-button" onClick={() => addWidget(widget)} aria-label={tr('Add $0', widget.name)} title={tr('Add to the dashboard')}><Icon name="plus" size={14} /></button>
                 </div>
               ))}
             </div>
           </aside>
 
           <div className="dbx-canvas-wrap">
-            <section className="dbx-settings" aria-label="Dashboard details">
+            <section className="dbx-settings" aria-label={tr('Dashboard details')}>
               <label className="dbx-field dbx-span-2">
-                <span>Name <b>*</b></span>
-                <input value={form.name} maxLength={80} onChange={(event) => setField('name', event.target.value)} placeholder="e.g. Sprint health" autoFocus={!dashboardId} />
+                <span>{tr('Name')}{' '}<b>*</b></span>
+                <input value={form.name} maxLength={80} onChange={(event) => setField('name', event.target.value)} placeholder={tr('e.g. Sprint health')} autoFocus={!dashboardId} />
               </label>
               <label className="dbx-field">
-                <span>Code</span>
-                <input value={form.code} maxLength={20} onChange={(event) => setField('code', event.target.value.toUpperCase())} placeholder="Generated (DB-001)" />
+                <span>{tr('Code')}</span>
+                <input value={form.code} maxLength={20} onChange={(event) => setField('code', event.target.value.toUpperCase())} placeholder={tr('Generated (DB-001)')} />
               </label>
               <label className="dbx-field">
-                <span>Status</span>
+                <span>{tr('Status')}</span>
                 <select value={form.status} onChange={(event) => setField('status', event.target.value)}>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
+                  <option value="active">{tr('Active')}</option>
+                  <option value="inactive">{tr('Inactive')}</option>
                 </select>
               </label>
               <label className="dbx-field">
-                <span>Publish</span>
+                <span>{tr('Publish')}</span>
                 <select value={form.visibility} onChange={(event) => setField('visibility', event.target.value)}>
-                  <option value="private">Private (only me)</option>
-                  <option value="public">Public (everyone)</option>
+                  <option value="private">{tr('Private (only me)')}</option>
+                  <option value="public">{tr('Public (everyone)')}</option>
                 </select>
               </label>
               <label className="dbx-field dbx-span-all">
-                <span>Description</span>
-                <input value={form.description} maxLength={300} onChange={(event) => setField('description', event.target.value)} placeholder="What is this dashboard for?" />
+                <span>{tr('Description')}</span>
+                <input value={form.description} maxLength={300} onChange={(event) => setField('description', event.target.value)} placeholder={tr('What is this dashboard for?')} />
               </label>
             </section>
 
-            <div className="db-grid dbx-canvas" aria-label="Dashboard layout" onDragOver={(event) => { if (dragRef.current) event.preventDefault(); }} onDrop={(event) => dropAt(event, layout.length)}>
+            <div className="db-grid dbx-canvas" aria-label={tr('Dashboard layout')} onDragOver={(event) => { if (dragRef.current) event.preventDefault(); }} onDrop={(event) => dropAt(event, layout.length)}>
               {layout.map((slot, index) => {
                 const { widget, available } = slotWidget(slot);
                 const marker = drop && drop.index === index ? `drop-${drop.position}` : '';
@@ -261,13 +262,13 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
                     onDrop={(event) => dropAt(event, dropIndexFor(index))}
                     toolbar={(
                       <div className="dbx-slot-tools">
-                        <span className="dbx-slot-grip" title="Drag to move" aria-hidden="true"><Icon name="grip" size={14} /></span>
-                        <select value={slot.size} onChange={(event) => setLayout((items) => items.map((item) => (item.key === slot.key ? { ...item, size: Number(event.target.value) } : item)))} aria-label={`Width of ${widget.name}`}>
-                          {SIZES.map((size) => <option key={size.value} value={size.value}>{size.label}</option>)}
+                        <span className="dbx-slot-grip" title={tr('Drag to move')} aria-hidden="true"><Icon name="grip" size={14} /></span>
+                        <select value={slot.size} onChange={(event) => setLayout((items) => items.map((item) => (item.key === slot.key ? { ...item, size: Number(event.target.value) } : item)))} aria-label={tr('Width of $0', widget.name)}>
+                          {SIZES.map((size) => <option key={size.value} value={size.value}>{tr(size.label)}</option>)}
                         </select>
-                        <button type="button" className="dbx-icon-button" onClick={() => moveSlot(index, index - 1)} disabled={index === 0} aria-label={`Move ${widget.name} earlier`} title="Move earlier"><Icon name="arrowLeft" size={13} /></button>
-                        <button type="button" className="dbx-icon-button dbx-flip" onClick={() => moveSlot(index, index + 1)} disabled={index === layout.length - 1} aria-label={`Move ${widget.name} later`} title="Move later"><Icon name="arrowLeft" size={13} /></button>
-                        <button type="button" className="dbx-icon-button is-danger" onClick={() => setLayout((items) => items.filter((item) => item.key !== slot.key))} aria-label={`Remove ${widget.name}`} title="Remove"><Icon name="trash" size={13} /></button>
+                        <button type="button" className="dbx-icon-button" onClick={() => moveSlot(index, index - 1)} disabled={index === 0} aria-label={tr('Move $0 earlier', widget.name)} title={tr('Move earlier')}><Icon name="arrowLeft" size={13} /></button>
+                        <button type="button" className="dbx-icon-button dbx-flip" onClick={() => moveSlot(index, index + 1)} disabled={index === layout.length - 1} aria-label={tr('Move $0 later', widget.name)} title={tr('Move later')}><Icon name="arrowLeft" size={13} /></button>
+                        <button type="button" className="dbx-icon-button is-danger" onClick={() => setLayout((items) => items.filter((item) => item.key !== slot.key))} aria-label={tr('Remove $0', widget.name)} title={tr('Remove')}><Icon name="trash" size={13} /></button>
                       </div>
                     )}
                   />
@@ -280,7 +281,7 @@ export default function DashboardBuilder({ dashboardId = null, spaces = [], task
                 onDrop={(event) => dropAt(event, layout.length)}
               >
                 <Icon name="plus" size={18} />
-                <span>{layout.length ? 'Drop a widget here to add it at the end' : 'Drag widgets here to build your dashboard'}</span>
+                <span>{layout.length ? tr('Drop a widget here to add it at the end') : tr('Drag widgets here to build your dashboard')}</span>
               </div>
             </div>
           </div>

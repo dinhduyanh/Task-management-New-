@@ -7,6 +7,7 @@ import ProjectRolesPanel from './ProjectRolesPanel';
 import MultilingualPanel from './MultilingualPanel';
 import WidgetsPanel from './WidgetsPanel';
 import './SystemSettings.css';
+import { tr } from '../../i18n';
 
 const TABS = [
   { id: 'users', label: 'User Management', icon: 'users', description: 'Accounts and system roles' },
@@ -35,20 +36,20 @@ export default function SystemSettings({
       <Header spaces={spaces} tasks={tasks} onGlobalCreate={onGlobalCreate} onOpenTask={onOpenTask} />
 
       <aside className="ss-sidebar">
-        <button type="button" className="ss-back" onClick={onBack} aria-label="Back to the previous screen" title="Back">
+        <button type="button" className="ss-back" onClick={onBack} aria-label={tr('Back to the previous screen')} title={tr('Back')}>
           <Icon name="arrowLeft" size={17} />
-          <span>System settings</span>
+          <span>{tr('System settings')}</span>
         </button>
 
         <div className="ss-identity">
           <span className="ss-identity-icon"><Icon name="settings" size={18} /></span>
           <div>
-            <strong>Administration</strong>
-            <small>Only administrators can see this</small>
+            <strong>{tr('Administration')}</strong>
+            <small>{tr('Only administrators can see this')}</small>
           </div>
         </div>
 
-        <nav className="ss-nav" aria-label="System settings sections">
+        <nav className="ss-nav" aria-label={tr('System settings sections')}>
           {TABS.map((item) => (
             <button
               key={item.id}
@@ -59,8 +60,8 @@ export default function SystemSettings({
             >
               <Icon name={item.icon} size={17} />
               <span>
-                <strong>{item.label}</strong>
-                <small>{item.description}</small>
+                <strong>{tr(item.label)}</strong>
+                <small>{tr(item.description)}</small>
               </span>
             </button>
           ))}
@@ -69,11 +70,11 @@ export default function SystemSettings({
 
       <main className="ss-content">
         <div className="ss-content-inner">
-          <div className="ss-crumb">System settings<span>/</span><strong>{active.label}</strong></div>
-          <section className="ss-panel" aria-label={active.label}>
+          <div className="ss-crumb">{tr('System settings')}<span>/</span><strong>{tr(active.label)}</strong></div>
+          <section className="ss-panel" aria-label={tr(active.label)}>
             {active.id === 'users' && <UsersPanel onToast={setToast} onDataChanged={onDataChanged} />}
             {active.id === 'project-roles' && <ProjectRolesPanel onToast={setToast} onDataChanged={onDataChanged} />}
-            {active.id === 'multilingual' && <MultilingualPanel />}
+            {active.id === 'multilingual' && <MultilingualPanel onToast={setToast} />}
             {active.id === 'widgets' && <WidgetsPanel onToast={setToast} onOpenDashboard={() => onNavigate('dashboard')} />}
           </section>
         </div>

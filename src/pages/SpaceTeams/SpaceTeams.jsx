@@ -13,6 +13,7 @@ import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import TeamFormModal from './TeamFormModal';
 import { useProjectPermissions } from '../../services/projectPermissions';
 import './SpaceTeams.css';
+import { tr } from '../../i18n';
 
 const PAGE_SIZES = [10, 20, 50];
 const STATUS_LABELS = { active: 'Active', inactive: 'Inactive' };
@@ -74,7 +75,7 @@ export default function SpaceTeams({
     let active = true;
     api.getTeams(space.id)
       .then((rows) => { if (active) { setTeams(rows); setLoadError(''); } })
-      .catch((error) => { if (active) setLoadError(error.message || 'Unable to load teams.'); });
+      .catch((error) => { if (active) setLoadError(error.message || tr('Unable to load teams.')); });
     return () => { active = false; };
   }, [space.id, reloadKey]);
 
@@ -82,7 +83,7 @@ export default function SpaceTeams({
     let active = true;
     api.getUsers()
       .then((rows) => { if (active) setUsers(rows); })
-      .catch((error) => { if (active) setUsersError(error.status === 401 ? 'Sign in again to load the user directory.' : error.message); });
+      .catch((error) => { if (active) setUsersError(error.status === 401 ? tr('Sign in again to load the user directory.') : error.message); });
     return () => { active = false; };
   }, []);
 
@@ -136,7 +137,7 @@ export default function SpaceTeams({
       const saved = form.team ? await api.updateTeam(form.team.id, values) : await api.createTeam(space.id, values);
       replaceTeam(saved);
       onRefreshData(); // so work item forms see the new/renamed team
-      setToast({ type: 'success', message: `Team ${saved.code} ${form.team ? 'updated' : 'created'}.` });
+      setToast({ type: 'success', message: form.team ? tr('Team $0 updated.', saved.code) : tr('Team $0 created.', saved.code) });
       return '';
     } catch (error) {
       return error.message;
@@ -147,7 +148,7 @@ export default function SpaceTeams({
     try {
       replaceTeam(await api.updateTeam(team.id, { status }));
       onRefreshData();
-      setToast({ type: 'success', message: `Team ${team.code} is now ${STATUS_LABELS[status].toLowerCase()}.` });
+      setToast({ type: 'success', message: tr('Team $0 is now $1.', team.code, STATUS_LABELS[status].toLowerCase()) });
     } catch (error) {
       setToast({ type: 'error', message: error.message });
     }
@@ -158,7 +159,7 @@ export default function SpaceTeams({
     const issues = targets.reduce((sum, team) => sum + team.issueCount, 0);
     setConfirm({
       title: `Delete ${label}?`,
-      message: `${label[0].toUpperCase()}${label.slice(1)} will be deleted.${issues ? ` ${issues} work item${issues === 1 ? '' : 's'} will no longer have a team; the work items are kept.` : ''}`,
+      message: tr('$0$1 will be deleted.$2', label[0].toUpperCase(), label.slice(1), issues ? ` ${issues} work item${issues === 1 ? '' : 's'} will no longer have a team; the work items are kept.` : ''),
       onConfirm: async () => {
         const failures = [];
         for (const team of targets) {
@@ -169,7 +170,7 @@ export default function SpaceTeams({
         onRefreshData();
         setToast(failures.length
           ? { type: 'error', message: failures[0] }
-          : { type: 'success', message: `${label[0].toUpperCase()}${label.slice(1)} deleted.` });
+          : { type: 'success', message: tr('$0$1 deleted.', label[0].toUpperCase(), label.slice(1)) });
       }
     });
   }
@@ -189,33 +190,32 @@ export default function SpaceTeams({
       <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="spaces-list-main tt-main">
-        <ProjectHeader space={space} title={`${space.code || space.name || 'Space'} teams`} activeTab="Teams" onNavigate={onNavigate} />
+        <ProjectHeader space={space} title={tr('$0 teams', space.code || space.name || 'Space')} activeTab="Teams" onNavigate={onNavigate} />
 
-        <section className="slv-toolbar tt-toolbar" aria-label="Team filters">
+        <section className="slv-toolbar tt-toolbar" aria-label={tr('Team filters')}>
           <div className="slv-search">
             <Icon name="search" size={15} />
-            <input placeholder="Search team" value={search} onChange={(event) => filterSetter(setSearch)(event.target.value)} aria-label="Search teams by code, name or description" />
+            <input placeholder={tr('Search team')} value={search} onChange={(event) => filterSetter(setSearch)(event.target.value)} aria-label={tr('Search teams by code, name or description')} />
           </div>
-          <MultiFilter label="Status" options={Object.values(STATUS_LABELS)} selected={statuses} onChange={filterSetter(setStatuses)} />
-          <MultiFilter label="Team lead" options={options.leads} selected={leads} onChange={filterSetter(setLeads)} width={220} />
-          <MultiFilter label="Creator" options={options.creators} selected={creators} onChange={filterSetter(setCreators)} width={220} />
-          <MultiFilter label="Member" options={options.members} selected={memberFilter} onChange={filterSetter(setMemberFilter)} width={220} />
-          <MultiFilter label="Unit" options={options.units} selected={units} onChange={filterSetter(setUnits)} width={220} />
+          <MultiFilter label={tr('Status')} options={Object.values(STATUS_LABELS)} selected={statuses} onChange={filterSetter(setStatuses)} />
+          <MultiFilter label={tr('Team lead')} options={options.leads} selected={leads} onChange={filterSetter(setLeads)} width={220} />
+          <MultiFilter label={tr('Creator')} options={options.creators} selected={creators} onChange={filterSetter(setCreators)} width={220} />
+          <MultiFilter label={tr('Member')} options={options.members} selected={memberFilter} onChange={filterSetter(setMemberFilter)} width={220} />
+          <MultiFilter label={tr('Unit')} options={options.units} selected={units} onChange={filterSetter(setUnits)} width={220} />
           {hasFilters && (
-            <button type="button" className="it-clear-filters" onClick={clearFilters}><Icon name="close" size={13} /> Clear filters</button>
+            <button type="button" className="it-clear-filters" onClick={clearFilters}><Icon name="close" size={13} />{' '}{tr('Clear filters')}</button>
           )}
           {mayManageTeams && (
             <button type="button" className="tt-create" onClick={() => setForm({ team: null })}>
-              <Icon name="plus" size={15} /> Create Team
-            </button>
+              <Icon name="plus" size={15} />{' '}{tr('Create Team')}</button>
           )}
         </section>
 
         {selectedTeams.length > 0 && (
-          <div className="tt-bulk" role="region" aria-label="Selected teams">
-            <strong>{selectedTeams.length} selected</strong>
-            {mayManageTeams && <button type="button" className="danger" onClick={() => confirmDelete(selectedTeams)}><Icon name="trash" size={14} /> Delete</button>}
-            <button type="button" onClick={() => setSelectedIds(new Set())}>Clear selection</button>
+          <div className="tt-bulk" role="region" aria-label={tr('Selected teams')}>
+            <strong>{tr('$0 selected', selectedTeams.length)}</strong>
+            {mayManageTeams && <button type="button" className="danger" onClick={() => confirmDelete(selectedTeams)}><Icon name="trash" size={14} />{' '}{tr('Delete')}</button>}
+            <button type="button" onClick={() => setSelectedIds(new Set())}>{tr('Clear selection')}</button>
           </div>
         )}
 
@@ -234,24 +234,24 @@ export default function SpaceTeams({
                         pageRows.forEach((team) => (allOnPageSelected ? next.delete(team.id) : next.add(team.id)));
                         return next;
                       })}
-                      aria-label="Select all teams on this page"
+                      aria-label={tr('Select all teams on this page')}
                     />
                   </th>
-                  <th>[Code] Name</th>
-                  <th>Team lead</th>
-                  <th className="tt-num">Members</th>
-                  <th className="tt-num">Issues</th>
-                  <th>Status</th>
-                  <th>Creator</th>
-                  <th>Create date</th>
-                  <th className="tt-actions"><span className="tt-visually-hidden">Actions</span></th>
+                  <th>{tr('[Code] Name')}</th>
+                  <th>{tr('Team lead')}</th>
+                  <th className="tt-num">{tr('Members')}</th>
+                  <th className="tt-num">{tr('Issues')}</th>
+                  <th>{tr('Status')}</th>
+                  <th>{tr('Creator')}</th>
+                  <th>{tr('Create date')}</th>
+                  <th className="tt-actions"><span className="tt-visually-hidden">{tr('Actions')}</span></th>
                 </tr>
               </thead>
               <tbody>
                 {pageRows.map((team) => (
                   <tr key={team.id} className={selectedIds.has(team.id) ? 'is-selected' : ''}>
                     <td className="tt-check">
-                      <input type="checkbox" checked={selectedIds.has(team.id)} onChange={() => toggleSelected(team.id)} aria-label={`Select team ${team.code || team.name}`} />
+                      <input type="checkbox" checked={selectedIds.has(team.id)} onChange={() => toggleSelected(team.id)} aria-label={tr('Select team $0', team.code || team.name)} />
                     </td>
                     <td>
                       <button type="button" className="tt-name" onClick={() => setForm({ team })} disabled={!mayManageTeams}>
@@ -262,7 +262,7 @@ export default function SpaceTeams({
                     <td><Person person={team.lead} /></td>
                     <td className="tt-num" title={team.members.map(personName).join(', ')}>{team.memberCount}</td>
                     <td className="tt-num">
-                      <span className="tt-issues" title={`${team.issueCount} work item${team.issueCount === 1 ? '' : 's'} assigned to this team`}>
+                      <span className="tt-issues" title={tr('$0 work item$1 assigned to this team', team.issueCount, team.issueCount === 1 ? '' : 's')}>
                         <Icon name="tasks" size={14} /> {team.issueCount}
                       </span>
                     </td>
@@ -271,24 +271,24 @@ export default function SpaceTeams({
                         className={`tt-status is-${team.status}`}
                         value={team.status}
                         onChange={(event) => setStatus(team, event.target.value)}
-                        aria-label={`Status of team ${team.code || team.name}`}
+                        aria-label={tr('Status of team $0', team.code || team.name)}
                       >
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
+                        <option value="active">{tr('Active')}</option>
+                        <option value="inactive">{tr('Inactive')}</option>
                       </select>
                     </td>
                     <td><Person person={team.creator} /></td>
                     <td className="tt-date">{formatDate(team.createdAt)}</td>
                     <td className="tt-actions">
                       {mayManageTeams && <MenuButton
-                        label={`Actions for team ${team.code || team.name}`}
+                        label={tr('Actions for team $0', team.code || team.name)}
                         icon="moreVertical"
                         items={[
-                          { label: 'Edit team', onSelect: () => setForm({ team }) },
+                          { label: tr('Edit team'), onSelect: () => setForm({ team }) },
                           team.status === 'active'
-                            ? { label: 'Deactivate', onSelect: () => setStatus(team, 'inactive') }
-                            : { label: 'Activate', onSelect: () => setStatus(team, 'active') },
-                          { label: 'Delete', danger: true, onSelect: () => confirmDelete([team]) }
+                            ? { label: tr('Deactivate'), onSelect: () => setStatus(team, 'inactive') }
+                            : { label: tr('Activate'), onSelect: () => setStatus(team, 'active') },
+                          { label: tr('Delete'), danger: true, onSelect: () => confirmDelete([team]) }
                         ]}
                       />}
                     </td>
@@ -298,13 +298,13 @@ export default function SpaceTeams({
                   <tr>
                     <td colSpan={9} className="tt-empty">
                       <Icon name="users" size={28} />
-                      <strong>{list.length ? 'No teams match your filters' : 'No teams in this project yet'}</strong>
-                      <span>{list.length ? 'Try changing the search or filters.' : 'Teams created here are only available in this project.'}</span>
+                      <strong>{list.length ? tr('No teams match your filters') : tr('No teams in this project yet')}</strong>
+                      <span>{list.length ? tr('Try changing the search or filters.') : tr('Teams created here are only available in this project.')}</span>
                     </td>
                   </tr>
                 )}
                 {teams === null && (
-                  <tr><td colSpan={9} className="tt-empty">{loadError ? <>{loadError} <button type="button" className="tt-link" onClick={() => setReloadKey((value) => value + 1)}>Retry</button></> : 'Loading teams…'}</td></tr>
+                  <tr><td colSpan={9} className="tt-empty">{loadError ? <>{loadError} <button type="button" className="tt-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></> : tr('Loading teams…')}</td></tr>
                 )}
               </tbody>
             </table>
@@ -314,7 +314,7 @@ export default function SpaceTeams({
             pageSize={pageSize}
             total={filtered.length}
             pageSizes={PAGE_SIZES}
-            label="Teams"
+            label={tr('Teams')}
             onPageChange={setPage}
             onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
           />

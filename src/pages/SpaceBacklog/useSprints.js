@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
+import { tr } from '../../i18n';
 
 /**
  * Sprints of a Space, fetched from the backend when the view mounts (and on reload()).
@@ -16,7 +17,7 @@ export default function useSprints(spaceId) {
     let active = true;
     api.getSprints(spaceId)
       .then((rows) => { if (active) { setSprints(rows); setError(''); } })
-      .catch((reason) => { if (active) setError(reason.message || 'Unable to load sprints.'); });
+      .catch((reason) => { if (active) setError(reason.message || tr('Unable to load sprints.')); });
     return () => { active = false; };
   }, [spaceId, reloadKey]);
 

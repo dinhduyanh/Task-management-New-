@@ -407,3 +407,18 @@ CREATE TABLE IF NOT EXISTS work_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_work_logs_item ON work_logs(work_item_id, work_date);
 CREATE INDEX IF NOT EXISTS idx_work_logs_user_day ON work_logs(user_id, work_date);
+
+-- Multilingual (i18n): one row per translatable string. `name` is the stable key used by
+-- the UI; `default_value` is the source text (English) and is used when a translation is
+-- missing. Only active rows are served to the client.
+CREATE TABLE IF NOT EXISTS translations (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  default_value TEXT NOT NULL DEFAULT '',
+  vi TEXT NOT NULL DEFAULT '',
+  en TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_translations_status ON translations(status);

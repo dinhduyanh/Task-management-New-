@@ -24,6 +24,7 @@ import {
   DEFAULT_ORDER, ORDER_OPTIONS, configToTql, emptyConfig, orderLabel, stringify, tqlToConfig, validate
 } from '../../../shared/tql';
 import './Filters.css';
+import { tr } from '../../i18n';
 
 const MODE_KEY = 'taskflow:filters-mode';
 const VIEW_KEY = 'taskflow:filters-view';
@@ -54,15 +55,15 @@ function usedMoreFields(config) {
 
 function DateRangeFilter({ label, range = {}, onChange, onRemove }) {
   const trigger = (placeholder) => function DateTrigger({ ref, toggle, label: text, open }) {
-    return <button type="button" ref={ref} className={`fs-date-button ${open ? 'is-open' : ''} ${text ? 'has-value' : ''}`} onClick={toggle}>{text || placeholder}</button>;
+    return <button type="button" ref={ref} className={`fs-date-button ${open ? 'is-open' : ''} ${text ? 'has-value' : ''}`} onClick={toggle}>{text || tr(placeholder)}</button>;
   };
   return (
-    <div className={`fs-pill fs-date-pill ${range.from || range.to ? 'has-value' : ''}`} role="group" aria-label={label}>
-      <span className="fs-pill-label">{label}</span>
-      <DatePicker value={range.from || ''} max={range.to || undefined} onChange={(value) => onChange({ ...range, from: value || '' })} ariaLabel={`${label} from`} renderTrigger={trigger('From')} />
+    <div className={`fs-pill fs-date-pill ${range.from || range.to ? 'has-value' : ''}`} role="group" aria-label={tr(label)}>
+      <span className="fs-pill-label">{tr(label)}</span>
+      <DatePicker value={range.from || ''} max={range.to || undefined} onChange={(value) => onChange({ ...range, from: value || '' })} ariaLabel={tr('$0 from', label)} renderTrigger={trigger('From')} />
       <span className="fs-date-sep" aria-hidden="true">→</span>
-      <DatePicker value={range.to || ''} min={range.from || undefined} onChange={(value) => onChange({ ...range, to: value || '' })} ariaLabel={`${label} to`} renderTrigger={trigger('To')} />
-      <button type="button" className="fs-pill-remove" onClick={onRemove} aria-label={`Remove ${label} filter`} title="Remove"><Icon name="close" size={10} /></button>
+      <DatePicker value={range.to || ''} min={range.from || undefined} onChange={(value) => onChange({ ...range, to: value || '' })} ariaLabel={tr('$0 to', label)} renderTrigger={trigger('To')} />
+      <button type="button" className="fs-pill-remove" onClick={onRemove} aria-label={tr('Remove $0 filter', label)} title={tr('Remove')}><Icon name="close" size={10} /></button>
     </div>
   );
 }
@@ -151,7 +152,7 @@ export default function FilterSearch({
     if (routeFilterId) {
       api.getSavedFilter(routeFilterId)
         .then((saved) => loadQuery(saved.tql, readPref(MODE_KEY, 'default', ['default', 'tql']), saved))
-        .catch((error) => setToast({ type: 'error', message: error.message || 'Could not open the filter.' }));
+        .catch((error) => setToast({ type: 'error', message: error.message || tr('Could not open the filter.') }));
     } else if (routeTql !== null) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the route opened a query
       loadQuery(routeTql, readPref(MODE_KEY, 'default', ['default', 'tql']));
@@ -269,29 +270,29 @@ export default function FilterSearch({
       if (saveRequest.kind === 'edit') {
         const saved = await api.updateSavedFilter(filter.id, { name, description, visibility });
         setFilter(saved);
-        setToast({ type: 'success', message: `Filter "${saved.name}" updated.` });
+        setToast({ type: 'success', message: tr('Filter "$0" updated.', saved.name) });
       } else {
         const saved = await api.createSavedFilter({ name, description, visibility, tql });
         setFilter(saved);
-        setToast({ type: 'success', message: `Filter "${saved.name}" saved. Find it in View all filters.` });
+        setToast({ type: 'success', message: tr('Filter "$0" saved. Find it in View all filters.', saved.name) });
       }
       setSaveRequest(null);
       return '';
     } catch (error) {
-      return error.message || 'Could not save the filter.';
+      return error.message || tr('Could not save the filter.');
     }
   }
 
   async function saveChange() {
     const tql = currentTql.trim();
     const check = validate(tql);
-    if (!check.ok) { setToast({ type: 'error', message: `Fix the query first: ${check.error.message}` }); return; }
+    if (!check.ok) { setToast({ type: 'error', message: tr('Fix the query first: $0', check.error.message) }); return; }
     try {
       const saved = await api.updateSavedFilter(filter.id, { tql });
       setFilter(saved);
-      setToast({ type: 'success', message: `Changes to "${saved.name}" saved.` });
+      setToast({ type: 'success', message: tr('Changes to "$0" saved.', saved.name) });
     } catch (error) {
-      setToast({ type: 'error', message: error.message || 'Could not save the changes.' });
+      setToast({ type: 'error', message: error.message || tr('Could not save the changes.') });
     }
   }
 
@@ -306,7 +307,7 @@ export default function FilterSearch({
   function changeStatus(task, status) {
     const space = spaceOfItem(spaces, task);
     const check = validateIssueTransition(task, status, tasksOf(space));
-    if (!check.allowed) { setToast({ type: 'error', message: check.reason || 'This transition is not allowed.' }); return; }
+    if (!check.allowed) { setToast({ type: 'error', message: check.reason || tr('This transition is not allowed.') }); return; }
     if (status === 'In Progress' && !assigneeName(task)) { setStartRequest({ task, status }); setStartAssigneeId(''); return; }
     onUpdateTask(task.id, { status });
   }
@@ -314,7 +315,7 @@ export default function FilterSearch({
     const target = spaces.find((space) => String(space.id) === String(targetId));
     if (!target || !moveRequest) return;
     const moved = await onMoveTasks(moveRequest.tasks, target);
-    if (moved) { setToast({ type: 'success', message: `${moved.length} work item${moved.length === 1 ? '' : 's'} moved to ${target.name}.` }); moveRequest.done?.(); setRefreshKey((key) => key + 1); }
+    if (moved) { setToast({ type: 'success', message: tr('$0 work item$1 moved to $2.', moved.length, moved.length === 1 ? '' : 's', target.name) }); moveRequest.done?.(); setRefreshKey((key) => key + 1); }
     setMoveRequest(null);
   }
 
@@ -329,7 +330,7 @@ export default function FilterSearch({
       onClose: close,
       onUpdateTask,
       onDeleteTask: (issue) => { onDeleteTasks([issue.id]); close(); setRefreshKey((key) => key + 1); },
-      onCloneTask: async (payload) => { const created = await onCreateTask(payload); if (created) { setToast({ type: 'success', message: `${issueKey(created)} created.` }); setRefreshKey((key) => key + 1); } return created; },
+      onCloneTask: async (payload) => { const created = await onCreateTask(payload); if (created) { setToast({ type: 'success', message: tr('$0 created.', issueKey(created)) }); setRefreshKey((key) => key + 1); } return created; },
       onCreateChild: (parent, allowedIssueTypes) => setCreateRequest({ space, parentId: String(parent.id), allowedIssueTypes }),
       onOpenIssue: (issueId) => (view === 'split' ? setSelectedId(issueId) : setDetailTaskId(issueId)),
       onMoveTask: (issue) => setMoveRequest({ tasks: [issue], space })
@@ -338,7 +339,7 @@ export default function FilterSearch({
 
   /* ---------------------------------------------------------------- view */
 
-  const title = filter?.name || 'All work items';
+  const title = filter?.name || tr('All work items');
   const orderOptions = [...ORDER_OPTIONS.map((option) => ({ value: option.id, label: option.label })),
     ...(ORDER_OPTIONS.some((option) => option.id === config.orderBy) ? [] : [{ value: config.orderBy, label: orderLabel(config.orderBy) }])];
   const visibleMore = [...new Set([...moreFields, ...usedMoreFields(config)])];
@@ -346,10 +347,10 @@ export default function FilterSearch({
 
   const tqlActions = (
     <div className="tql-actions">
-      {tqlDraft && <button type="button" className="tql-icon" onClick={() => { setTqlDraft(''); runTql(''); }} aria-label="Clear query" title="Clear"><Icon name="close" size={13} /></button>}
-      <button type="button" className="tql-icon" onClick={async () => { try { await navigator.clipboard.writeText(tqlDraft); setToast({ type: 'success', message: 'Query copied.' }); } catch { setToast({ type: 'error', message: 'Copy is not available.' }); } }} aria-label="Copy query" title="Copy query"><Icon name="copy" size={14} /></button>
-      <button type="button" className={`tql-icon ${helpOpen ? 'is-active' : ''}`} onClick={() => setHelpOpen((open) => !open)} aria-label="TQL help" title="TQL syntax" aria-expanded={helpOpen}><Icon name="info" size={14} /></button>
-      <button type="button" className="tql-run" onClick={() => runTql()} aria-label="Search" title="Search (Enter)"><Icon name="search" size={15} /></button>
+      {tqlDraft && <button type="button" className="tql-icon" onClick={() => { setTqlDraft(''); runTql(''); }} aria-label={tr('Clear query')} title={tr('Clear')}><Icon name="close" size={13} /></button>}
+      <button type="button" className="tql-icon" onClick={async () => { try { await navigator.clipboard.writeText(tqlDraft); setToast({ type: 'success', message: tr('Query copied.') }); } catch { setToast({ type: 'error', message: tr('Copy is not available.') }); } }} aria-label={tr('Copy query')} title={tr('Copy query')}><Icon name="copy" size={14} /></button>
+      <button type="button" className={`tql-icon ${helpOpen ? 'is-active' : ''}`} onClick={() => setHelpOpen((open) => !open)} aria-label={tr('TQL help')} title={tr('TQL syntax')} aria-expanded={helpOpen}><Icon name="info" size={14} /></button>
+      <button type="button" className="tql-run" onClick={() => runTql()} aria-label={tr('Search')} title={tr('Search (Enter)')}><Icon name="search" size={15} /></button>
     </div>
   );
 
@@ -359,28 +360,28 @@ export default function FilterSearch({
       <Sidebar activeSection="Filters" activeFilterView="search" spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="main-content fs-page">
-        <nav className="breadcrumb fs-breadcrumb" aria-label="Breadcrumb">
-          <span>Filters</span><span>/</span>
-          {filter ? <><button type="button" onClick={() => onNavigate('filters')}>View all filters</button><span>/</span><strong>{filter.name}</strong></> : <strong>Search work items</strong>}
+        <nav className="breadcrumb fs-breadcrumb" aria-label={tr('Breadcrumb')}>
+          <span>{tr('Filters')}</span><span>/</span>
+          {filter ? <><button type="button" onClick={() => onNavigate('filters')}>{tr('View all filters')}</button><span>/</span><strong>{filter.name}</strong></> : <strong>{tr('Search work items')}</strong>}
         </nav>
 
         <div className="fs-head">
           <div className="fs-title">
-            {filter && <button type="button" className="fs-back" onClick={() => onNavigate('filters')} aria-label="Back to all filters"><Icon name="arrowLeft" size={16} /></button>}
+            {filter && <button type="button" className="fs-back" onClick={() => onNavigate('filters')} aria-label={tr('Back to all filters')}><Icon name="arrowLeft" size={16} /></button>}
             <h1>{title}</h1>
-            {filter?.permissions?.edit && <button type="button" className="fs-rename" onClick={() => setSaveRequest({ kind: 'edit' })} aria-label="Edit filter details" title="Rename / edit details"><Icon name="edit" size={15} /></button>}
-            {filter && <span className={`fl-access-badge is-${filter.visibility}`}>{filter.isSystem ? 'Default' : filter.visibility === 'public' ? 'Public' : 'Private'}</span>}
-            {filter && dirty && <span className="fs-dirty">Edited</span>}
+            {filter?.permissions?.edit && <button type="button" className="fs-rename" onClick={() => setSaveRequest({ kind: 'edit' })} aria-label={tr('Edit filter details')} title={tr('Rename / edit details')}><Icon name="edit" size={15} /></button>}
+            {filter && <span className={`fl-access-badge is-${filter.visibility}`}>{filter.isSystem ? tr('Default') : filter.visibility === 'public' ? tr('Public') : tr('Private')}</span>}
+            {filter && dirty && <span className="fs-dirty">{tr('Edited')}</span>}
           </div>
           <div className="fs-head-actions">
-            <button type="button" className="fs-all-filters" onClick={() => onNavigate('filters')} title="View all filters"><Icon name="list" size={14} /> All filters</button>
-            <div className="fs-segment" role="group" aria-label="View">
-              <button type="button" aria-pressed={view === 'list'} className={view === 'list' ? 'is-active' : ''} onClick={() => { setView('list'); writePref(VIEW_KEY, 'list'); }} title="List view" aria-label="List view"><Icon name="list" size={15} /></button>
-              <button type="button" aria-pressed={view === 'split'} className={view === 'split' ? 'is-active' : ''} onClick={() => { setView('split'); writePref(VIEW_KEY, 'split'); }} title="Detail split view" aria-label="Detail split view"><Icon name="layout" size={15} /></button>
+            <button type="button" className="fs-all-filters" onClick={() => onNavigate('filters')} title={tr('View all filters')}><Icon name="list" size={14} />{' '}{tr('All filters')}</button>
+            <div className="fs-segment" role="group" aria-label={tr('View')}>
+              <button type="button" aria-pressed={view === 'list'} className={view === 'list' ? 'is-active' : ''} onClick={() => { setView('list'); writePref(VIEW_KEY, 'list'); }} title={tr('List view')} aria-label={tr('List view')}><Icon name="list" size={15} /></button>
+              <button type="button" aria-pressed={view === 'split'} className={view === 'split' ? 'is-active' : ''} onClick={() => { setView('split'); writePref(VIEW_KEY, 'split'); }} title={tr('Detail split view')} aria-label={tr('Detail split view')}><Icon name="layout" size={15} /></button>
             </div>
-            <div className="fs-segment fs-mode" role="group" aria-label="Search mode">
-              <button type="button" aria-pressed={mode === 'default'} className={mode === 'default' ? 'is-active' : ''} onClick={() => switchMode('default')}>Default</button>
-              <button type="button" aria-pressed={mode === 'tql'} className={mode === 'tql' ? 'is-active' : ''} onClick={() => switchMode('tql')}>TQL</button>
+            <div className="fs-segment fs-mode" role="group" aria-label={tr('Search mode')}>
+              <button type="button" aria-pressed={mode === 'default'} className={mode === 'default' ? 'is-active' : ''} onClick={() => switchMode('default')}>{tr('Default')}</button>
+              <button type="button" aria-pressed={mode === 'tql'} className={mode === 'tql' ? 'is-active' : ''} onClick={() => switchMode('tql')}>{tr('TQL')}</button>
             </div>
           </div>
         </div>
@@ -388,28 +389,28 @@ export default function FilterSearch({
         {notice && (
           <div className="fs-notice" role="status">
             <Icon name="info" size={14} /> <span>{notice}</span>
-            <button type="button" onClick={() => setNotice('')} aria-label="Dismiss"><Icon name="close" size={11} /></button>
+            <button type="button" onClick={() => setNotice('')} aria-label={tr('Dismiss')}><Icon name="close" size={11} /></button>
           </div>
         )}
 
         {mode === 'default' ? (
-          <div className="fs-toolbar" role="search" aria-label="Filter work items">
+          <div className="fs-toolbar" role="search" aria-label={tr('Filter work items')}>
             <label className="fs-search">
               <Icon name="search" size={14} />
-              <input value={textDraft.key} onChange={(event) => setTextDraft((draft) => ({ ...draft, key: event.target.value }))} onKeyDown={(event) => { if (event.key === 'Enter') applyConfig({ ...config, ...textDraft }); }} placeholder="Search issue key" aria-label="Search issue key" />
+              <input value={textDraft.key} onChange={(event) => setTextDraft((draft) => ({ ...draft, key: event.target.value }))} onKeyDown={(event) => { if (event.key === 'Enter') applyConfig({ ...config, ...textDraft }); }} placeholder={tr('Search issue key')} aria-label={tr('Search issue key')} />
             </label>
             <label className="fs-search fs-search-wide">
               <Icon name="search" size={14} />
-              <input value={textDraft.summary} onChange={(event) => setTextDraft((draft) => ({ ...draft, summary: event.target.value }))} onKeyDown={(event) => { if (event.key === 'Enter') applyConfig({ ...config, ...textDraft }); }} placeholder="Search summary" aria-label="Search summary" />
+              <input value={textDraft.summary} onChange={(event) => setTextDraft((draft) => ({ ...draft, summary: event.target.value }))} onKeyDown={(event) => { if (event.key === 'Enter') applyConfig({ ...config, ...textDraft }); }} placeholder={tr('Search summary')} aria-label={tr('Search summary')} />
             </label>
             {MAIN_FIELDS.map(([name, label]) => (
-              <FilterDropdown key={name} label={label} options={options[name]} value={shownConfig[name]} onChange={(values) => setList(name, values)} people={name === 'assignee' || name === 'creator'} testId={`filter-${name}`} />
+              <FilterDropdown key={name} label={tr(label)} options={options[name]} value={shownConfig[name]} onChange={(values) => setList(name, values)} people={name === 'assignee' || name === 'creator'} testId={`filter-${name}`} />
             ))}
             {visibleMore.map((name) => (name === 'labels'
-              ? <span key={name} className="fs-more-field"><FilterDropdown label="Labels" options={options.labels} value={shownConfig.labels} onChange={(values) => setList('labels', values)} testId="filter-labels" /><button type="button" className="fs-pill-remove is-outside" onClick={() => removeMore('labels')} aria-label="Remove Labels filter"><Icon name="close" size={10} /></button></span>
+              ? <span key={name} className="fs-more-field"><FilterDropdown label={tr('Labels')} options={options.labels} value={shownConfig.labels} onChange={(values) => setList('labels', values)} testId="filter-labels" /><button type="button" className="fs-pill-remove is-outside" onClick={() => removeMore('labels')} aria-label={tr('Remove Labels filter')}><Icon name="close" size={10} /></button></span>
               : <DateRangeFilter key={name} label={MORE_FIELDS.find(([field]) => field === name)[1]} range={config.dates?.[name]} onChange={(range) => setDates(name, range)} onRemove={() => removeMore(name)} />))}
             <FilterDropdown
-              label="More filters"
+              label={tr('More filters')}
               options={MORE_FIELDS.map(([value, label]) => ({ value, label }))}
               value={visibleMore}
               searchable={false}
@@ -420,8 +421,8 @@ export default function FilterSearch({
               }}
               testId="filter-more"
             />
-            <FilterDropdown label="Order by" single searchable={false} options={orderOptions} value={config.orderBy} onChange={(value) => applyConfig({ ...config, ...textDraft, orderBy: value })} testId="filter-order" />
-            <button type="button" className="fs-clear" onClick={clearAll} disabled={!activeCount} title="Clear all filters" aria-label="Clear all filters"><Icon name="filter" size={14} /><Icon name="close" size={9} className="fs-clear-x" /></button>
+            <FilterDropdown label={tr('Order by')} single searchable={false} options={orderOptions} value={config.orderBy} onChange={(value) => applyConfig({ ...config, ...textDraft, orderBy: value })} testId="filter-order" />
+            <button type="button" className="fs-clear" onClick={clearAll} disabled={!activeCount} title={tr('Clear all filters')} aria-label={tr('Clear all filters')}><Icon name="filter" size={14} /><Icon name="close" size={9} className="fs-clear-x" /></button>
           </div>
         ) : (
           <div className="fs-tql-row">
@@ -436,12 +437,12 @@ export default function FilterSearch({
               actions={tqlActions}
             />
             {helpOpen && (
-              <div className="tql-help" role="region" aria-label="TQL syntax">
-                <div><strong>Fields</strong><p>project, key, summary, description, status, statusCategory, priority, type, assignee, creator, sprint, labels, created, updated, startDate, dueDate</p></div>
-                <div><strong>Operators</strong><p>= &nbsp;!= &nbsp;~ (contains) &nbsp;!~ &nbsp;&gt; &nbsp;&gt;= &nbsp;&lt; &nbsp;&lt;= &nbsp;IN (…) &nbsp;NOT IN (…) &nbsp;IS EMPTY &nbsp;IS NOT EMPTY</p></div>
-                <div><strong>Logic &amp; sorting</strong><p>AND, OR, NOT, ( … ), ORDER BY field ASC | DESC</p></div>
-                <div><strong>Functions</strong><p>currentUser(), now(), startOfDay(), endOfDay(), startOfWeek(), endOfWeek(), startOfMonth(), endOfMonth() — with an offset such as startOfDay(-1). Relative dates: -7d, +1w.</p></div>
-                <div className="tql-help-examples"><strong>Examples</strong>
+              <div className="tql-help" role="region" aria-label={tr('TQL syntax')}>
+                <div><strong>{tr('Fields')}</strong><p>{tr('project, key, summary, description, status, statusCategory, priority, type, assignee, creator, sprint, labels, created, updated, startDate, dueDate')}</p></div>
+                <div><strong>{tr('Operators')}</strong><p>{tr('= \u00a0!= \u00a0~ (contains) \u00a0!~ \u00a0> \u00a0>= \u00a0< \u00a0<= \u00a0IN (…) \u00a0NOT IN (…) \u00a0IS EMPTY \u00a0IS NOT EMPTY')}</p></div>
+                <div><strong>{tr('Logic & sorting')}</strong><p>{tr('AND, OR, NOT, ( … ), ORDER BY field ASC | DESC')}</p></div>
+                <div><strong>{tr('Functions')}</strong><p>{tr('currentUser(), now(), startOfDay(), endOfDay(), startOfWeek(), endOfWeek(), startOfMonth(), endOfMonth() — with an offset such as startOfDay(-1). Relative dates: -7d, +1w.')}</p></div>
+                <div className="tql-help-examples"><strong>{tr('Examples')}</strong>
                   {[
                     'assignee = currentUser() AND statusCategory != "Done" ORDER BY priority DESC',
                     'dueDate < startOfDay() AND statusCategory NOT IN ("Done", "Closed")',
@@ -455,10 +456,10 @@ export default function FilterSearch({
         )}
 
         <div className="fs-save-row">
-          {!filter && <button type="button" className="fs-link" onClick={() => setSaveRequest({ kind: 'new' })} disabled={!hasConditions} title={hasConditions ? 'Save these conditions as a filter' : 'Add a condition first'}><Icon name="star" size={13} /> Save filter</button>}
-          {filter?.permissions?.edit && <button type="button" className="fs-link" onClick={saveChange} disabled={!dirty}>Save change</button>}
-          {filter && <button type="button" className="fs-link" onClick={() => setSaveRequest({ kind: 'copy' })}>Save as a copy</button>}
-          {filter && dirty && <button type="button" className="fs-link is-muted" onClick={() => loadQuery(filter.tql, mode, filter)}>Discard changes</button>}
+          {!filter && <button type="button" className="fs-link" onClick={() => setSaveRequest({ kind: 'new' })} disabled={!hasConditions} title={hasConditions ? tr('Save these conditions as a filter') : tr('Add a condition first')}><Icon name="star" size={13} />{' '}{tr('Save filter')}</button>}
+          {filter?.permissions?.edit && <button type="button" className="fs-link" onClick={saveChange} disabled={!dirty}>{tr('Save change')}</button>}
+          {filter && <button type="button" className="fs-link" onClick={() => setSaveRequest({ kind: 'copy' })}>{tr('Save as a copy')}</button>}
+          {filter && dirty && <button type="button" className="fs-link is-muted" onClick={() => loadQuery(filter.tql, mode, filter)}>{tr('Discard changes')}</button>}
           {mode === 'default' && hasConditions && <code className="fs-tql-preview" title="The same search as TQL">{currentTql}</code>}
         </div>
 
@@ -467,8 +468,8 @@ export default function FilterSearch({
             tasks={rows}
             allTasks={allTasks}
             spaces={spaces}
-            title="Work items"
-            subtitle={loading ? 'Searching…' : `${result.total} match${result.total === 1 ? '' : 'es'} · sorted by ${orderLabel(`${sort.field} ${sort.direction}`)}`}
+            title={tr('Work items')}
+            subtitle={loading ? tr('Searching…') : tr('$0 match$1 · sorted by $2', result.total, result.total === 1 ? '' : 'es', orderLabel(`${sort.field} ${sort.direction}`))}
             onOpenTask={(task) => setDetailTaskId(task.id)}
             onUpdateTask={onUpdateTask}
             onChangeStatus={changeStatus}
@@ -478,22 +479,22 @@ export default function FilterSearch({
             sort={sort}
             onSort={changeSort}
             loading={loading}
-            emptyTitle={serverError ? 'The query could not run' : 'No work items match'}
-            emptyText={serverError ? serverError.message : 'Try removing a condition or changing the query.'}
-            headerActions={<button type="button" className="fs-refresh" onClick={() => setRefreshKey((key) => key + 1)} aria-label="Refresh results" title="Refresh"><Icon name="refresh" size={14} /></button>}
+            emptyTitle={serverError ? tr('The query could not run') : tr('No work items match')}
+            emptyText={serverError ? serverError.message : tr('Try removing a condition or changing the query.')}
+            headerActions={<button type="button" className="fs-refresh" onClick={() => setRefreshKey((key) => key + 1)} aria-label={tr('Refresh results')} title={tr('Refresh')}><Icon name="refresh" size={14} /></button>}
           />
         ) : (
-          <section className="fs-split" aria-label="Work items">
+          <section className="fs-split" aria-label={tr('Work items')}>
             <div className="fs-split-list">
               <div className="fs-split-head">
-                <strong>{loading ? 'Searching…' : `${rows.length ? (page - 1) * pageSize + 1 : 0}-${(page - 1) * pageSize + rows.length} of ${result.total}`}</strong>
+                <strong>{loading ? tr('Searching…') : tr('$0-$1 of $2', rows.length ? (page - 1) * pageSize + 1 : 0, (page - 1) * pageSize + rows.length, result.total)}</strong>
                 <div>
-                  <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Previous page">‹</button>
-                  <button type="button" disabled={page * pageSize >= result.total} onClick={() => setPage(page + 1)} aria-label="Next page">›</button>
-                  <button type="button" onClick={() => setRefreshKey((key) => key + 1)} aria-label="Refresh results" title="Refresh"><Icon name="refresh" size={13} /></button>
+                  <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label={tr('Previous page')}>‹</button>
+                  <button type="button" disabled={page * pageSize >= result.total} onClick={() => setPage(page + 1)} aria-label={tr('Next page')}>›</button>
+                  <button type="button" onClick={() => setRefreshKey((key) => key + 1)} aria-label={tr('Refresh results')} title={tr('Refresh')}><Icon name="refresh" size={13} /></button>
                 </div>
               </div>
-              <ul role="listbox" aria-label="Results">
+              <ul role="listbox" aria-label={tr('Results')}>
                 {rows.map((task) => {
                   const type = issueType(task);
                   const active = String(task.id) === String(selectedId);
@@ -508,20 +509,20 @@ export default function FilterSearch({
                         <span className="fs-split-title" title={issueSummary(task)}>{issueSummary(task)}</span>
                         <span className="fs-split-meta">
                           <PersonAvatar person={task.assignee} className="fs-split-avatar" fallback={task.assignee ? null : '?'} />
-                          <span>{assigneeName(task) || (task.assignee ? findUser(users, task.assignee)?.fullName : '') || 'Unassigned'}</span>
+                          <span>{assigneeName(task) || (task.assignee ? findUser(users, task.assignee)?.fullName : '') || tr('Unassigned')}</span>
                           <span className="fs-split-project">{task.readOnly && <Icon name="lock" size={11} />}{spaceFor(task).name}</span>
                         </span>
                       </button>
                     </li>
                   );
                 })}
-                {!rows.length && <li className="fs-split-empty">{loading ? 'Searching…' : serverError ? serverError.message : 'No work items match.'}</li>}
+                {!rows.length && <li className="fs-split-empty">{loading ? tr('Searching…') : serverError ? serverError.message : tr('No work items match.')}</li>}
               </ul>
             </div>
             <div className="fs-split-detail">
               {splitTask
                 ? <TaskDetailDrawer key={splitTask.id} embedded {...drawerProps(splitTask, () => setSelectedId(null))} />
-                : <div className="fs-split-placeholder"><Icon name="file" size={28} /><span>Select a work item to see its details.</span></div>}
+                : <div className="fs-split-placeholder"><Icon name="file" size={28} /><span>{tr('Select a work item to see its details.')}</span></div>}
             </div>
           </section>
         )}
@@ -533,8 +534,8 @@ export default function FilterSearch({
 
       {saveRequest && (
         <SaveFilterModal
-          title={saveRequest.kind === 'edit' ? 'Edit filter details' : saveRequest.kind === 'copy' ? 'Save as a copy' : 'Save filter'}
-          submitLabel={saveRequest.kind === 'edit' ? 'Save' : 'Save filter'}
+          title={saveRequest.kind === 'edit' ? tr('Edit filter details') : saveRequest.kind === 'copy' ? tr('Save as a copy') : tr('Save filter')}
+          submitLabel={saveRequest.kind === 'edit' ? tr('Save') : tr('Save filter')}
           initial={saveRequest.kind === 'edit' ? filter : saveRequest.kind === 'copy' ? { name: `${filter.name} (copy)`, description: filter.description } : {}}
           tql={currentTql}
           showQuery={saveRequest.kind !== 'edit'}
@@ -551,8 +552,8 @@ export default function FilterSearch({
       )}
       {deleteRequest && (
         <ConfirmModal
-          title={`Delete ${deleteRequest.tasks.length === 1 ? issueKey(deleteRequest.tasks[0]) : `${deleteRequest.tasks.length} work items`}?`}
-          message="Deleted work items cannot be restored."
+          title={tr('Delete $0?', deleteRequest.tasks.length === 1 ? issueKey(deleteRequest.tasks[0]) : `${deleteRequest.tasks.length} work items`)}
+          message={tr('Deleted work items cannot be restored.')}
           onClose={() => setDeleteRequest(null)}
           onConfirm={async () => { await onDeleteTasks(deleteRequest.tasks.map((task) => task.id)); deleteRequest.done?.(); setDeleteRequest(null); setRefreshKey((key) => key + 1); }}
         />

@@ -6,6 +6,7 @@ import { useAppShell } from '../../context/appShellContext';
 import { api } from '../../services/api';
 import { canInSpace } from '../../services/projectPermissions';
 import './AIAssistant.css';
+import { tr } from '../../i18n';
 
 const PRIORITIES = ['Highest', 'High', 'Medium', 'Low', 'Lowest'];
 const ISSUE_TYPES = ['Task', 'Bug', 'Story', 'Feature', 'Improvement', 'Epic'];
@@ -83,7 +84,7 @@ function RichText({ text, keyIndex, onOpenKey }) {
   const withKeys = (value, prefix) => value.split(/\b([A-Z][A-Z0-9]{0,9}-\d{1,6})\b/g).map((part, index) => {
     const task = keyIndex.get(part);
     return task
-      ? <button type="button" key={`${prefix}-${index}`} className="ai-key" onClick={() => onOpenKey(task)} title={`Mở ${part}: ${task.title || task.summary || ''}`}>{part}</button>
+      ? <button type="button" key={`${prefix}-${index}`} className="ai-key" onClick={() => onOpenKey(task)} title={tr('Mở $0: $1', part, task.title || task.summary || '')}>{part}</button>
       : <span key={`${prefix}-${index}`}>{part}</span>;
   });
   const inline = (value) => value.split(/(\*\*[^*]+\*\*|`[^`]+`|(?<![\w])_[^_]+_(?![\w]))/g).map((part, index) => {
@@ -114,7 +115,7 @@ function PriorityBadge({ value }) {
 function KeyButton({ itemKey, keyIndex, onOpenKey }) {
   const task = keyIndex.get(itemKey);
   if (!task) return <strong>{itemKey}</strong>;
-  return <button type="button" className="ai-key" onClick={() => onOpenKey(task)} title={`Mở ${itemKey}`}>{itemKey}</button>;
+  return <button type="button" className="ai-key" onClick={() => onOpenKey(task)} title={tr('Mở $0', itemKey)}>{itemKey}</button>;
 }
 
 /** Priority proposals with selection and "Cập nhật Priority ngay". */
@@ -133,10 +134,10 @@ function ProposalCard({ proposals, onApply, keyIndex, onOpenKey }) {
   }
 
   return (
-    <div className="ai-card" aria-label="Priority proposals">
+    <div className="ai-card" aria-label={tr('Priority proposals')}>
       <div className="ai-card-head">
-        <strong><Icon name="flag" size={14} /> Đề xuất điều chỉnh Priority</strong>
-        <span>{proposals.length} công việc</span>
+        <strong><Icon name="flag" size={14} />{' '}{tr('Đề xuất điều chỉnh Priority')}</strong>
+        <span>{tr('$0 công việc', proposals.length)}</span>
       </div>
       <div className="ai-proposals">
         {proposals.map((item) => (
@@ -147,7 +148,7 @@ function ProposalCard({ proposals, onApply, keyIndex, onOpenKey }) {
                 checked={selected.has(item.taskId)}
                 disabled={!item.canApply || item.applied}
                 onChange={() => toggle(item.taskId)}
-                aria-label={`Apply ${item.key}`}
+                aria-label={tr('Apply $0', item.key)}
               />
               <span className="ai-proposal-text">
                 <span><KeyButton itemKey={item.key} keyIndex={keyIndex} onOpenKey={onOpenKey} /> <span className="ai-proposal-title">{item.title}</span></span>
@@ -155,17 +156,16 @@ function ProposalCard({ proposals, onApply, keyIndex, onOpenKey }) {
                   <PriorityBadge value={item.currentPriority} />
                   <span className={`ai-arrow ${item.direction}`} aria-hidden="true">➔</span>
                   <PriorityBadge value={item.newPriority} />
-                  {item.applied && <span className="ai-applied"><Icon name="check" size={12} /> Đã cập nhật</span>}
-                  {!item.canApply && !item.applied && <span className="ai-locked" title='Bạn không có quyền "Update task"'><Icon name="lock" size={11} /> Không có quyền</span>}
+                  {item.applied && <span className="ai-applied"><Icon name="check" size={12} />{' '}{tr('Đã cập nhật')}</span>}
+                  {!item.canApply && !item.applied && <span className="ai-locked" title={tr('Bạn không có quyền "Update task"')}><Icon name="lock" size={11} />{' '}{tr('Không có quyền')}</span>}
                 </span>
               </span>
             </div>
-            <button type="button" className="ai-why" onClick={() => setOpen(open === item.taskId ? null : item.taskId)} aria-expanded={open === item.taskId}>
-              Lý do <Icon name="chevron" size={11} />
+            <button type="button" className="ai-why" onClick={() => setOpen(open === item.taskId ? null : item.taskId)} aria-expanded={open === item.taskId}>{tr('Lý do')}{' '}<Icon name="chevron" size={11} />
             </button>
             {open === item.taskId && (
               <ul className="ai-reasons">
-                {item.reasons.map((reason, index) => <li key={index}><span className={`ai-pillar is-${reason.pillar}`}>{reason.label}</span>{reason.text}</li>)}
+                {item.reasons.map((reason, index) => <li key={index}><span className={`ai-pillar is-${reason.pillar}`}>{tr(reason.label)}</span>{reason.text}</li>)}
               </ul>
             )}
           </div>
@@ -174,10 +174,10 @@ function ProposalCard({ proposals, onApply, keyIndex, onOpenKey }) {
       {applicable.length > 0 && (
         <div className="ai-card-foot">
           <button type="button" className="ai-link" onClick={() => setSelected(selected.size === applicable.length ? new Set() : new Set(applicable.map((item) => item.taskId)))}>
-            {selected.size === applicable.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+            {selected.size === applicable.length ? tr('Bỏ chọn tất cả') : tr('Chọn tất cả')}
           </button>
           <button type="button" className="ai-button is-primary" disabled={!selected.size || busy} onClick={apply}>
-            <Icon name="check" size={14} /> {busy ? 'Đang cập nhật…' : `Cập nhật Priority ngay (${selected.size})`}
+            <Icon name="check" size={14} /> {busy ? tr('Đang cập nhật…') : tr('Cập nhật Priority ngay ($0)', selected.size)}
           </button>
         </div>
       )}
@@ -189,10 +189,10 @@ function ProposalCard({ proposals, onApply, keyIndex, onOpenKey }) {
 function PlanCard({ plan, keyIndex, onOpenKey }) {
   const total = plan.reduce((sum, phase) => sum + phase.steps.length, 0);
   return (
-    <div className="ai-card" aria-label="Execution plan">
+    <div className="ai-card" aria-label={tr('Execution plan')}>
       <div className="ai-card-head">
-        <strong><Icon name="workflow" size={14} /> Kế hoạch thực hiện</strong>
-        <span>{total} công việc</span>
+        <strong><Icon name="workflow" size={14} />{' '}{tr('Kế hoạch thực hiện')}</strong>
+        <span>{tr('$0 công việc', total)}</span>
       </div>
       <div className="ai-plan">
         {plan.map((phase) => (
@@ -208,7 +208,7 @@ function PlanCard({ plan, keyIndex, onOpenKey }) {
                       <PriorityBadge value={step.priority} />
                       {step.dueDate && <span className="ai-chip"><Icon name="calendar" size={11} /> {step.dueDate}</span>}
                       {step.assignee && <span className="ai-chip"><Icon name="user" size={11} /> {step.assignee}</span>}
-                      {step.notes.map((note) => <span key={note} className="ai-chip is-note">{note}</span>)}
+                      {step.notes.map((note) => <span key={note} className="ai-chip is-note">{tr(note)}</span>)}
                     </span>
                   </span>
                 </li>
@@ -224,10 +224,10 @@ function PlanCard({ plan, keyIndex, onOpenKey }) {
 function RiskCard({ risks, keyIndex, onOpenKey }) {
   const labels = { high: 'Cao', medium: 'Trung bình', low: 'Thấp' };
   return (
-    <div className="ai-card" aria-label="Risks">
+    <div className="ai-card" aria-label={tr('Risks')}>
       <div className="ai-card-head">
-        <strong><Icon name="info" size={14} /> Rủi ro</strong>
-        <span>{risks.length} cảnh báo</span>
+        <strong><Icon name="info" size={14} />{' '}{tr('Rủi ro')}</strong>
+        <span>{tr('$0 cảnh báo', risks.length)}</span>
       </div>
       <ul className="ai-risks">
         {risks.slice(0, 20).map((risk, index) => (
@@ -246,20 +246,20 @@ function RiskCard({ risks, keyIndex, onOpenKey }) {
 function WorkloadCard({ workload }) {
   const max = Math.max(1, ...workload.map((person) => person.open));
   return (
-    <div className="ai-card" aria-label="Workload">
+    <div className="ai-card" aria-label={tr('Workload')}>
       <div className="ai-card-head">
-        <strong><Icon name="users" size={14} /> Phân bổ công việc</strong>
-        <span>{workload.filter((person) => person.assigneeId).length} người</span>
+        <strong><Icon name="users" size={14} />{' '}{tr('Phân bổ công việc')}</strong>
+        <span>{workload.filter((person) => person.assigneeId).length}{' '}{tr('người')}</span>
       </div>
       <ul className="ai-workload">
         {workload.map((person) => (
           <li key={person.assigneeId || 'unassigned'} className={`${person.overloaded ? 'is-overloaded' : ''} ${person.assigneeId ? '' : 'is-unassigned'}`}>
-            <span className="ai-person">{person.name}{person.overloaded && <span className="ai-overload">Quá tải</span>}</span>
+            <span className="ai-person">{person.name}{person.overloaded && <span className="ai-overload">{tr('Quá tải')}</span>}</span>
             <span className="ai-bar" aria-hidden="true">
               <span className="ai-bar-fill" style={{ width: `${(person.open / max) * 100}%` }} />
               <span className="ai-bar-urgent" style={{ width: `${(person.urgent / max) * 100}%` }} />
             </span>
-            <span className="ai-person-stats">{person.open} việc{person.urgent ? ` · ${person.urgent} gấp` : ''}{person.overdue ? ` · ${person.overdue} quá hạn` : ''}</span>
+            <span className="ai-person-stats">{tr('$0 việc$1$2', person.open, person.urgent ? tr(' · $0 gấp', person.urgent) : '', person.overdue ? tr(' · $0 quá hạn', person.overdue) : '')}</span>
           </li>
         ))}
       </ul>
@@ -280,43 +280,43 @@ function SuggestionCard({ suggestion, space, onCreate }) {
   const set = (name) => (event) => setValues((current) => ({ ...current, [name]: event.target.value }));
 
   async function create() {
-    if (!values.title.trim()) { setState({ busy: false, created: null, error: 'Tiêu đề không được để trống.' }); return; }
+    if (!values.title.trim()) { setState({ busy: false, created: null, error: tr('Tiêu đề không được để trống.') }); return; }
     setState({ busy: true, created: null, error: '' });
     const created = await onCreate(values);
-    setState(created ? { busy: false, created, error: '' } : { busy: false, created: null, error: 'Không tạo được công việc (xem thông báo lỗi).' });
+    setState(created ? { busy: false, created, error: '' } : { busy: false, created: null, error: tr('Không tạo được công việc (xem thông báo lỗi).') });
   }
 
   return (
-    <div className="ai-card" aria-label="Task suggestion">
+    <div className="ai-card" aria-label={tr('Task suggestion')}>
       <div className="ai-card-head">
-        <strong><Icon name="sparkles" size={14} /> Đề xuất task mới</strong>
+        <strong><Icon name="sparkles" size={14} />{' '}{tr('Đề xuất task mới')}</strong>
         <span>{space?.name}</span>
       </div>
       <div className="ai-suggest">
-        <label className="ai-field ai-span-2"><span>Tiêu đề</span><input value={values.title} onChange={set('title')} maxLength={200} disabled={Boolean(state.created)} /></label>
-        <label className="ai-field"><span>Loại công việc</span>
+        <label className="ai-field ai-span-2"><span>{tr('Tiêu đề')}</span><input value={values.title} onChange={set('title')} maxLength={200} disabled={Boolean(state.created)} /></label>
+        <label className="ai-field"><span>{tr('Loại công việc')}</span>
           <select value={values.issueType} onChange={set('issueType')} disabled={Boolean(state.created)}>{ISSUE_TYPES.map((type) => <option key={type}>{type}</option>)}</select>
         </label>
-        <label className="ai-field"><span>Priority</span>
+        <label className="ai-field"><span>{tr('Priority')}</span>
           <select value={values.priority} onChange={set('priority')} disabled={Boolean(state.created)}>{PRIORITIES.map((priority) => <option key={priority}>{priority}</option>)}</select>
         </label>
-        <div className="ai-field"><span>Due date</span><DatePicker className="ai-date" value={values.dueDate} onChange={(dueDate) => setValues((current) => ({ ...current, dueDate }))} disabled={Boolean(state.created)} ariaLabel="Due date" /></div>
-        <label className="ai-field ai-span-2"><span>Mô tả</span><textarea rows={3} value={values.description} onChange={set('description')} disabled={Boolean(state.created)} /></label>
+        <div className="ai-field"><span>{tr('Due date')}</span><DatePicker className="ai-date" value={values.dueDate} onChange={(dueDate) => setValues((current) => ({ ...current, dueDate }))} disabled={Boolean(state.created)} ariaLabel={tr('Due date')} /></div>
+        <label className="ai-field ai-span-2"><span>{tr('Mô tả')}</span><textarea rows={3} value={values.description} onChange={set('description')} disabled={Boolean(state.created)} /></label>
       </div>
       {suggestion.reasons?.length > 0 && (
         <ul className="ai-reasons is-inline">
-          {suggestion.reasons.map((reason, index) => <li key={index}><span className={`ai-pillar is-${reason.pillar}`}>{reason.label}</span>{reason.text}</li>)}
+          {suggestion.reasons.map((reason, index) => <li key={index}><span className={`ai-pillar is-${reason.pillar}`}>{tr(reason.label)}</span>{reason.text}</li>)}
         </ul>
       )}
       <div className="ai-card-foot">
         {state.error && <span className="ai-error" role="alert">{state.error}</span>}
         {state.created ? (
-          <span className="ai-applied"><Icon name="check" size={12} /> Đã tạo {state.created.key}</span>
+          <span className="ai-applied"><Icon name="check" size={12} />{' '}{tr('Đã tạo $0', state.created.key)}</span>
         ) : suggestion.canCreate === false ? (
-          <span className="ai-locked"><Icon name="lock" size={11} /> Bạn không có quyền "Create task" trong project này</span>
+          <span className="ai-locked"><Icon name="lock" size={11} />{' '}{tr('Bạn không có quyền "Create task" trong project này')}</span>
         ) : (
           <button type="button" className="ai-button is-primary" disabled={state.busy} onClick={create}>
-            <Icon name="plus" size={14} /> {state.busy ? 'Đang tạo…' : 'Tạo task vào Project'}
+            <Icon name="plus" size={14} /> {state.busy ? tr('Đang tạo…') : tr('Tạo task vào Project')}
           </button>
         )}
       </div>
@@ -410,7 +410,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
   async function run(request, label) {
     if (!space || busy) return;
     if (request.kind === 'chat' && scope === 'selected' && !selectedInProject.length) {
-      push({ role: 'assistant', text: 'Hãy chọn ít nhất một công việc, hoặc chuyển sang **Toàn bộ Project**.' });
+      push({ role: 'assistant', text: tr('Hãy chọn ít nhất một công việc, hoặc chuyển sang **Toàn bộ Project**.') });
       return;
     }
     push({ role: 'user', text: label, scopeLabel: request.kind === 'suggest' ? 'Đề xuất task' : scopeLabel });
@@ -420,7 +420,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
     try {
       if (request.kind === 'suggest') {
         const result = await api.aiSuggestTask({ projectId: space.id, description: request.payload.description, history: historyFor() }, { signal: controller.signal });
-        push({ role: 'assistant', text: result.reply, result: { suggestion: result, provider: result.provider, followUps: [{ intent: 'suggest', label: 'Đề xuất task khác' }, { intent: 'review', label: 'Đánh giá Priority' }] }, request });
+        push({ role: 'assistant', text: result.reply, result: { suggestion: result, provider: result.provider, followUps: [{ intent: 'suggest', label: tr('Đề xuất task khác') }, { intent: 'review', label: tr('Đánh giá Priority') }] }, request });
       } else {
         const result = await api.aiChat({
           projectId: space.id,
@@ -434,7 +434,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
         push({ role: 'assistant', text: result.reply, result, request });
       }
     } catch (error) {
-      if (error.name === 'AbortError') push({ role: 'assistant', text: 'Đã dừng.', stopped: true, request });
+      if (error.name === 'AbortError') push({ role: 'assistant', text: tr('Đã dừng.'), stopped: true, request });
       else push({ role: 'assistant', text: `Không thể xử lý yêu cầu: ${error.message}`, error: true, request });
     } finally {
       abortRef.current = null;
@@ -486,7 +486,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
       push({
         role: 'assistant',
         text: [
-          result.updated.length ? `Đã cập nhật Priority cho **${result.updated.length}** công việc: ${result.updated.map((item) => `${item.key} ➔ ${item.priority}`).join(', ')}.` : 'Không có Priority nào được cập nhật.',
+          result.updated.length ? `Đã cập nhật Priority cho **${result.updated.length}** công việc: ${result.updated.map((item) => `${item.key} ➔ ${item.priority}`).join(', ')}.` : tr('Không có Priority nào được cập nhật.'),
           ...result.skipped.map((item) => `- ${item.key || item.taskId}: ${item.reason}`)
         ].join('\n')
       });
@@ -521,47 +521,45 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
 
   return (
     <div className="ai-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <aside className={`ai-drawer ${wide ? 'is-wide' : ''}`} role="dialog" aria-modal="true" aria-label="AI Project Assistant">
+      <aside className={`ai-drawer ${wide ? 'is-wide' : ''}`} role="dialog" aria-modal="true" aria-label={tr('AI Project Assistant')}>
         <header className="ai-head">
           <span className="ai-logo"><Icon name="sparkles" size={18} /></span>
           <div className="ai-head-text">
-            <h2>AI Project Assistant</h2>
+            <h2>{tr('AI Project Assistant')}</h2>
             <small title={provider?.note || ''}>
               <span className={`ai-engine-dot ${provider?.name === 'rules' ? 'is-rules' : provider ? 'is-llm' : ''}`} aria-hidden="true" />
-              {provider ? `Engine: ${provider.label}` : 'Đang kết nối…'}
+              {provider ? tr('Engine: $0', provider.label) : tr('Đang kết nối…')}
             </small>
           </div>
-          <button type="button" className="ai-icon-button" onClick={() => setWide((value) => !value)} aria-label={wide ? 'Thu nhỏ' : 'Mở rộng'} title={wide ? 'Thu nhỏ' : 'Mở rộng'}><Icon name={wide ? 'minimize' : 'maximize'} size={15} /></button>
-          <button type="button" className="ai-icon-button" onClick={() => { abortRef.current?.abort(); setMessages([]); }} disabled={!messages.length} aria-label="New conversation" title="Cuộc trò chuyện mới"><Icon name="refresh" size={15} /></button>
-          <button type="button" className="ai-icon-button" onClick={onClose} aria-label="Close AI assistant" title="Đóng"><Icon name="close" size={16} /></button>
+          <button type="button" className="ai-icon-button" onClick={() => setWide((value) => !value)} aria-label={wide ? tr('Thu nhỏ') : tr('Mở rộng')} title={wide ? tr('Thu nhỏ') : tr('Mở rộng')}><Icon name={wide ? 'minimize' : 'maximize'} size={15} /></button>
+          <button type="button" className="ai-icon-button" onClick={() => { abortRef.current?.abort(); setMessages([]); }} disabled={!messages.length} aria-label={tr('New conversation')} title={tr('Cuộc trò chuyện mới')}><Icon name="refresh" size={15} /></button>
+          <button type="button" className="ai-icon-button" onClick={onClose} aria-label={tr('Close AI assistant')} title={tr('Đóng')}><Icon name="close" size={16} /></button>
         </header>
 
         {!spaces.length ? (
-          <div className="ai-empty-state"><Icon name="spaces" size={26} /><strong>Chưa có project nào</strong><span>Tạo hoặc tham gia một project để dùng trợ lý AI.</span></div>
+          <div className="ai-empty-state"><Icon name="spaces" size={26} /><strong>{tr('Chưa có project nào')}</strong><span>{tr('Tạo hoặc tham gia một project để dùng trợ lý AI.')}</span></div>
         ) : (
           <>
-            <section className="ai-context" aria-label="Phạm vi phân tích">
+            <section className="ai-context" aria-label={tr('Phạm vi phân tích')}>
               <label className="ai-field">
-                <span>Project</span>
-                <select value={spaceId} onChange={(event) => switchProject(event.target.value)} aria-label="Project">
+                <span>{tr('Project')}</span>
+                <select value={spaceId} onChange={(event) => switchProject(event.target.value)} aria-label={tr('Project')}>
                   {spaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
               </label>
-              <div className="ai-scope" role="radiogroup" aria-label="Phạm vi công việc">
-                <button type="button" role="radio" aria-checked={scope === 'all'} className={scope === 'all' ? 'is-on' : ''} onClick={() => { setScope('all'); setPickerOpen(false); }}>
-                  Toàn bộ Project <span>{projectTasks.length}</span>
+              <div className="ai-scope" role="radiogroup" aria-label={tr('Phạm vi công việc')}>
+                <button type="button" role="radio" aria-checked={scope === 'all'} className={scope === 'all' ? 'is-on' : ''} onClick={() => { setScope('all'); setPickerOpen(false); }}>{tr('Toàn bộ Project')}{' '}<span>{projectTasks.length}</span>
                 </button>
-                <button type="button" role="radio" aria-checked={scope === 'selected'} className={scope === 'selected' ? 'is-on' : ''} onClick={() => { setScope('selected'); setPickerOpen(true); }}>
-                  Chọn công việc <span>{selectedInProject.length}</span>
+                <button type="button" role="radio" aria-checked={scope === 'selected'} className={scope === 'selected' ? 'is-on' : ''} onClick={() => { setScope('selected'); setPickerOpen(true); }}>{tr('Chọn công việc')}{' '}<span>{selectedInProject.length}</span>
                 </button>
                 {scope === 'selected' && (
-                  <button type="button" className="ai-link" onClick={() => setPickerOpen((value) => !value)} aria-expanded={pickerOpen}>{pickerOpen ? 'Thu gọn' : 'Sửa danh sách'}</button>
+                  <button type="button" className="ai-link" onClick={() => setPickerOpen((value) => !value)} aria-expanded={pickerOpen}>{pickerOpen ? tr('Thu gọn') : tr('Sửa danh sách')}</button>
                 )}
               </div>
               {scope === 'selected' && pickerOpen && (
                 <div className="ai-picker">
-                  <label className="ai-search"><Icon name="search" size={13} /><input value={taskQuery} onChange={(event) => setTaskQuery(event.target.value)} placeholder="Tìm theo mã hoặc tiêu đề" aria-label="Tìm công việc" /></label>
-                  <div className="ai-picker-list" role="group" aria-label="Công việc">
+                  <label className="ai-search"><Icon name="search" size={13} /><input value={taskQuery} onChange={(event) => setTaskQuery(event.target.value)} placeholder={tr('Tìm theo mã hoặc tiêu đề')} aria-label={tr('Tìm công việc')} /></label>
+                  <div className="ai-picker-list" role="group" aria-label={tr('Công việc')}>
                     {visibleTasks.length ? visibleTasks.map((task) => (
                       <label key={task.id} className={`ai-picker-item ${selectedIds.has(String(task.id)) ? 'is-on' : ''}`}>
                         <input type="checkbox" checked={selectedIds.has(String(task.id))} onChange={() => setSelectedIds((current) => { const next = new Set(current); const id = String(task.id); if (next.has(id)) next.delete(id); else next.add(id); return next; })} />
@@ -569,20 +567,20 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
                         <span>{task.title || task.summary}</span>
                         <PriorityIcon priority={task.priority} size={13} />
                       </label>
-                    )) : <div className="ai-picker-empty">{projectTasks.length ? 'Không có công việc phù hợp.' : 'Project chưa có công việc.'}</div>}
+                    )) : <div className="ai-picker-empty">{projectTasks.length ? tr('Không có công việc phù hợp.') : tr('Project chưa có công việc.')}</div>}
                   </div>
                   <div className="ai-picker-foot">
-                    <button type="button" className="ai-link" onClick={() => setSelectedIds((current) => new Set([...current, ...visibleTasks.map((task) => String(task.id))]))}>Chọn tất cả</button>
-                    <button type="button" className="ai-link" onClick={() => setSelectedIds(new Set())}>Bỏ chọn</button>
+                    <button type="button" className="ai-link" onClick={() => setSelectedIds((current) => new Set([...current, ...visibleTasks.map((task) => String(task.id))]))}>{tr('Chọn tất cả')}</button>
+                    <button type="button" className="ai-link" onClick={() => setSelectedIds(new Set())}>{tr('Bỏ chọn')}</button>
                   </div>
                 </div>
               )}
             </section>
 
-            <div className="ai-quick" aria-label="Lệnh nhanh">
+            <div className="ai-quick" aria-label={tr('Lệnh nhanh')}>
               {QUICK_PROMPTS.map((prompt) => (
-                <button key={prompt.id} type="button" onClick={() => quick(prompt.id)} disabled={busy || (prompt.id === 'suggest' && !canCreateHere)} title={prompt.id === 'suggest' && !canCreateHere ? 'Bạn không có quyền "Create task" trong project này' : undefined}>
-                  <Icon name={prompt.icon} size={14} /> {prompt.label}
+                <button key={prompt.id} type="button" onClick={() => quick(prompt.id)} disabled={busy || (prompt.id === 'suggest' && !canCreateHere)} title={prompt.id === 'suggest' && !canCreateHere ? tr('Bạn không có quyền "Create task" trong project này') : undefined}>
+                  <Icon name={prompt.icon} size={14} /> {tr(prompt.label)}
                 </button>
               ))}
             </div>
@@ -590,16 +588,16 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
             <div className="ai-messages" ref={listRef} aria-live="polite">
               {!messages.length && (
                 <div className="ai-welcome">
-                  <strong>Xin chào{user?.fullName ? ` ${user.fullName}` : ''}!</strong>
-                  <p>Tôi đọc công việc của <b>{space?.name}</b> ({scopeLabel.toLowerCase()}) để đánh giá Priority theo 3 trụ cột (ảnh hưởng, tính chất, thời gian), lập kế hoạch, cảnh báo rủi ro, xem phân bổ công việc và đề xuất task mới.</p>
-                  <p>Bạn có thể hỏi bằng tiếng Việt có dấu hoặc không dấu, hoặc nhắc mã công việc (ví dụ <code>{projectTasks[0]?.key || 'ABC-1'}</code>). Thử:</p>
+                  <strong>{tr('Xin chào$0!', user?.fullName ? ` ${user.fullName}` : '')}</strong>
+                  <p>{tr('Tôi đọc công việc của')}{' '}<b>{space?.name}</b>{' '}{tr('($0) để đánh giá Priority theo 3 trụ cột (ảnh hưởng, tính chất, thời gian), lập kế hoạch, cảnh báo rủi ro, xem phân bổ công việc và đề xuất task mới.', scopeLabel.toLowerCase())}</p>
+                  <p>{tr('Bạn có thể hỏi bằng tiếng Việt có dấu hoặc không dấu, hoặc nhắc mã công việc (ví dụ')}{' '}<code>{projectTasks[0]?.key || 'ABC-1'}</code>{tr('). Thử:')}</p>
                   <div className="ai-examples">
                     {EXAMPLES.map((example) => <button key={example} type="button" onClick={() => ask({ message: example })} disabled={busy}>{example}</button>)}
                   </div>
                 </div>
               )}
               {messages.length > 0 && messages[0].restored && (
-                <div className="ai-divider"><span>Cuộc trò chuyện trước</span></div>
+                <div className="ai-divider"><span>{tr('Cuộc trò chuyện trước')}</span></div>
               )}
               {messages.map((message) => {
                 const result = message.result || {};
@@ -615,7 +613,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
                     ) : (
                       <>
                         <div className="ai-bubble"><RichText text={compact ? summaryOf(message.text) : message.text} keyIndex={keyIndex} onOpenKey={openKey} /></div>
-                        {result.provider?.note && <small className="ai-meta">{result.provider.note} — đã dùng bộ quy tắc.</small>}
+                        {result.provider?.note && <small className="ai-meta">{tr('$0 — đã dùng bộ quy tắc.', tr(result.provider.note))}</small>}
                         {result.proposals?.length > 0 && <ProposalCard proposals={result.proposals} onApply={(selected) => applyProposals(message.id, selected)} keyIndex={keyIndex} onOpenKey={openKey} />}
                         {result.plan?.length > 0 && <PlanCard plan={result.plan} keyIndex={keyIndex} onOpenKey={openKey} />}
                         {result.workload?.length > 0 && <WorkloadCard workload={result.workload} />}
@@ -623,13 +621,13 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
                         {result.suggestion && <SuggestionCard suggestion={result.suggestion} space={space} onCreate={(values) => createFromSuggestion(message.id, values)} />}
                         <div className="ai-actions">
                           <small className="ai-meta">{timeLabel(message.at)}</small>
-                          <button type="button" onClick={() => copy(message)} aria-label="Sao chép câu trả lời" title="Sao chép"><Icon name={copied === message.id ? 'check' : 'copy'} size={12} /></button>
-                          {message.request && <button type="button" onClick={() => run(message.request, message.request.kind === 'suggest' ? message.request.payload.description : (message.request.payload.message || INTENT_LABELS[message.request.payload.intent] || ''))} disabled={busy} aria-label="Thử lại" title="Thử lại"><Icon name="refresh" size={12} /></button>}
+                          <button type="button" onClick={() => copy(message)} aria-label={tr('Sao chép câu trả lời')} title={tr('Sao chép')}><Icon name={copied === message.id ? 'check' : 'copy'} size={12} /></button>
+                          {message.request && <button type="button" onClick={() => run(message.request, message.request.kind === 'suggest' ? message.request.payload.description : (message.request.payload.message || INTENT_LABELS[message.request.payload.intent] || ''))} disabled={busy} aria-label={tr('Thử lại')} title={tr('Thử lại')}><Icon name="refresh" size={12} /></button>}
                         </div>
                         {message === lastAssistant && !busy && result.followUps?.length > 0 && (
-                          <div className="ai-followups" aria-label="Gợi ý tiếp theo">
+                          <div className="ai-followups" aria-label={tr('Gợi ý tiếp theo')}>
                             {result.followUps.map((item) => (
-                              <button key={item.intent} type="button" onClick={() => quick(item.intent)} disabled={item.intent === 'suggest' && !canCreateHere}>{item.label}</button>
+                              <button key={item.intent} type="button" onClick={() => quick(item.intent)} disabled={item.intent === 'suggest' && !canCreateHere}>{tr(item.label)}</button>
                             ))}
                           </div>
                         )}
@@ -640,7 +638,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
               })}
               {busy && (
                 <div className="ai-message is-assistant">
-                  <div className="ai-bubble ai-typing" aria-label="Đang phân tích"><span /><span /><span /></div>
+                  <div className="ai-bubble ai-typing" aria-label={tr('Đang phân tích')}><span /><span /><span /></div>
                 </div>
               )}
             </div>
@@ -648,8 +646,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
             <form className="ai-composer" onSubmit={send}>
               {mode === 'suggest' && (
                 <div className="ai-mode">
-                  <Icon name="sparkles" size={13} /> Mô tả công việc cần tạo, tôi sẽ đề xuất tiêu đề, loại và Priority.
-                  <button type="button" className="ai-link" onClick={() => setMode('chat')}>Hủy</button>
+                  <Icon name="sparkles" size={13} />{' '}{tr('Mô tả công việc cần tạo, tôi sẽ đề xuất tiêu đề, loại và Priority.')}<button type="button" className="ai-link" onClick={() => setMode('chat')}>{tr('Hủy')}</button>
                 </div>
               )}
               <div className="ai-input-row">
@@ -659,17 +656,17 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
                   onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) send(event); }}
-                  placeholder={mode === 'suggest' ? 'VD: Lỗi không đăng nhập được bằng Google trên production, cần xong trước ngày mai' : 'Hỏi về project, ví dụ: ai đang quá tải? / phân tích ' + (projectTasks[0]?.key || 'ABC-1')}
-                  aria-label={mode === 'suggest' ? 'Mô tả công việc' : 'Tin nhắn cho trợ lý AI'}
+                  placeholder={mode === 'suggest' ? tr('VD: Lỗi không đăng nhập được bằng Google trên production, cần xong trước ngày mai') : 'Hỏi về project, ví dụ: ai đang quá tải? / phân tích ' + (projectTasks[0]?.key || 'ABC-1')}
+                  aria-label={mode === 'suggest' ? tr('Mô tả công việc') : tr('Tin nhắn cho trợ lý AI')}
                   disabled={!space}
                 />
                 {busy ? (
-                  <button type="button" className="ai-send is-stop" onClick={() => abortRef.current?.abort()} aria-label="Dừng" title="Dừng"><span className="ai-stop-icon" /></button>
+                  <button type="button" className="ai-send is-stop" onClick={() => abortRef.current?.abort()} aria-label={tr('Dừng')} title={tr('Dừng')}><span className="ai-stop-icon" /></button>
                 ) : (
-                  <button type="submit" className="ai-send" disabled={!input.trim()} aria-label="Gửi"><Icon name="arrowLeft" size={16} /></button>
+                  <button type="submit" className="ai-send" disabled={!input.trim()} aria-label={tr('Gửi')}><Icon name="arrowLeft" size={16} /></button>
                 )}
               </div>
-              <small className="ai-hint">Enter để gửi · Shift+Enter xuống dòng · Bấm vào mã công việc để mở</small>
+              <small className="ai-hint">{tr('Enter để gửi · Shift+Enter xuống dòng · Bấm vào mã công việc để mở')}</small>
             </form>
           </>
         )}

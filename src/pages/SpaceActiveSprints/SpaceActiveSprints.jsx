@@ -19,6 +19,7 @@ import { daysLeft, formatShortDate, summarize } from '../SpaceBacklog/backlogMod
 import useSprints from '../SpaceBacklog/useSprints';
 import { useProjectPermissions } from '../../services/projectPermissions';
 import './SpaceActiveSprints.css';
+import { tr } from '../../i18n';
 
 const GROUP_KEY = 'taskflow.activeSprint.group';
 const GROUP_OPTIONS = [
@@ -58,7 +59,7 @@ function buildLanes(issues, group) {
   issues.forEach((issue) => {
     if (group === 'assignee') {
       const name = assigneeName(issue);
-      add(name ? `a:${name}` : 'a:', name || 'Unassigned', issue);
+      add(name ? `a:${name}` : 'a:', name || tr('Unassigned'), issue);
     } else if (group === 'type') {
       const type = issueType(issue);
       add(`t:${type}`, type, issue);
@@ -92,9 +93,9 @@ function EmptyState({ onGoToBacklog }) {
         <circle cx="111" cy="14" r="2" className="as-art-dot" />
         <circle cx="118" cy="14" r="2" className="as-art-dot" />
       </svg>
-      <h2>Get Started in the Backlog</h2>
-      <p>Plan and start a sprint to see work here</p>
-      <button type="button" className="as-button" onClick={onGoToBacklog}>Go to Backlog</button>
+      <h2>{tr('Get Started in the Backlog')}</h2>
+      <p>{tr('Plan and start a sprint to see work here')}</p>
+      <button type="button" className="as-button" onClick={onGoToBacklog}>{tr('Go to Backlog')}</button>
     </div>
   );
 }
@@ -151,7 +152,7 @@ export default function SpaceActiveSprints({
       const target = resolveTarget(created, column, inSpace);
       if (target.status && !(target.status === 'In Progress' && !assigneeName(created))) onUpdateTask(created.id, { status: target.status });
     }
-    setToast({ type: 'success', message: `${issueKey(created)} added to ${activeSprint.name}.` });
+    setToast({ type: 'success', message: tr('$0 added to $1.', issueKey(created), activeSprint.name) });
     return created;
   }
 
@@ -159,7 +160,7 @@ export default function SpaceActiveSprints({
     try {
       const saved = await api.updateSprint(activeSprint.id, values);
       setSprints((current) => current.map((item) => item.id === saved.id ? saved : item));
-      setToast({ type: 'success', message: 'Sprint updated.' });
+      setToast({ type: 'success', message: tr('Sprint updated.') });
       return '';
     } catch (error) {
       return error.message;
@@ -171,7 +172,7 @@ export default function SpaceActiveSprints({
       const result = await api.completeSprint(activeSprint.id, moveTo);
       reload();
       onRefreshTasks();
-      setToast({ type: 'success', message: `${result.sprint.name} completed${result.movedCount ? `; ${result.movedCount} open work item${result.movedCount === 1 ? '' : 's'} moved to ${result.target ? result.target.name : 'Backlog'}` : ''}.` });
+      setToast({ type: 'success', message: tr('$0 completed$1.', result.sprint.name, result.movedCount ? `; ${result.movedCount} open work item${result.movedCount === 1 ? '' : 's'} moved to ${result.target ? result.target.name : 'Backlog'}` : '') });
       return '';
     } catch (error) {
       return error.message;
@@ -184,32 +185,31 @@ export default function SpaceActiveSprints({
   if (loadError) {
     content = (
       <div className="as-message" role="alert">
-        {loadError} <button type="button" onClick={reload}>Retry</button>
+        {loadError} <button type="button" onClick={reload}>{tr('Retry')}</button>
       </div>
     );
   } else if (sprints === null) {
-    content = <div className="as-message">Loading sprint…</div>;
+    content = <div className="as-message">{tr('Loading sprint…')}</div>;
   } else if (!activeSprint) {
     content = <EmptyState onGoToBacklog={() => navigateProjectTab(onNavigate, space, 'Backlog')} />;
   } else {
     content = (
       <>
-        <IssueToolbar filters={filters} statusOptions={statusOptions} searchLabel="Search work items in the active sprint">
+        <IssueToolbar filters={filters} statusOptions={statusOptions} searchLabel={tr('Search work items in the active sprint')}>
           <div className="as-actions">
             {maySprintUpdate && (
               <>
-                <button type="button" className="as-icon-button" onClick={() => setEditOpen(true)} aria-label="Edit sprint" title="Edit sprint">
+                <button type="button" className="as-icon-button" onClick={() => setEditOpen(true)} aria-label={tr('Edit sprint')} title={tr('Edit sprint')}>
                   <Icon name="edit" size={16} />
                 </button>
                 <button type="button" className="as-button is-primary" onClick={() => setCompleteOpen(true)}>
-                  <Icon name="check" size={15} /> Complete sprint
-                </button>
+                  <Icon name="check" size={15} />{' '}{tr('Complete sprint')}</button>
               </>
             )}
             <label className="as-group">
-              <span>Group</span>
-              <select value={group} onChange={(event) => setGroup(event.target.value)} aria-label="Group work items by">
-                {GROUP_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              <span>{tr('Group')}</span>
+              <select value={group} onChange={(event) => setGroup(event.target.value)} aria-label={tr('Group work items by')}>
+                {GROUP_OPTIONS.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
               </select>
             </label>
           </div>
@@ -220,26 +220,26 @@ export default function SpaceActiveSprints({
             <button type="button" className="as-collapse" aria-expanded={!collapsed} onClick={() => setCollapsed((value) => !value)}>
               <Icon name="chevron" size={15} />
               <h2>{activeSprint.name}</h2>
-              <span className="as-count">({sprintItems.length} work item{sprintItems.length === 1 ? '' : 's'})</span>
+              <span className="as-count">{tr('($0 work item$1)', sprintItems.length, sprintItems.length === 1 ? '' : 's')}</span>
             </button>
             <span className="as-meta">
               {formatShortDate(activeSprint.startDate)} – {formatShortDate(activeSprint.endDate)}
               {remaining !== null && (
                 <span className={remaining < 0 ? 'is-over' : ''}>
-                  {' · '}{remaining >= 0 ? `${remaining} day${remaining === 1 ? '' : 's'} left` : `${-remaining} day${remaining === -1 ? '' : 's'} over`}
+                  {' · '}{remaining >= 0 ? tr('$0 day$1 left', remaining, remaining === 1 ? '' : 's') : tr('$0 day$1 over', -remaining, remaining === -1 ? '' : 's')}
                 </span>
               )}
             </span>
           </header>
-          {activeSprint.goal && !collapsed && <p className="as-goal"><strong>Goal:</strong> {activeSprint.goal}</p>}
+          {activeSprint.goal && !collapsed && <p className="as-goal"><strong>{tr('Goal:')}</strong> {activeSprint.goal}</p>}
 
           {!collapsed && (
             <>
               {hiddenCount > 0 && (
                 <div className="sb-notice" role="status">
                   <Icon name="info" size={15} />
-                  <span>{hiddenCount} work item{hiddenCount === 1 ? ' is' : 's are'} hidden because {hiddenCount === 1 ? 'its status is' : 'their statuses are'} not mapped to a board column.</span>
-                  <button type="button" onClick={() => navigateProjectTab(onNavigate, space, 'Board')}>Open Board settings</button>
+                  <span>{tr('$0 work item$1 hidden because $2 not mapped to a board column.', hiddenCount, hiddenCount === 1 ? tr(' is') : tr('s are'), hiddenCount === 1 ? tr('its status is') : tr('their statuses are'))}</span>
+                  <button type="button" onClick={() => navigateProjectTab(onNavigate, space, 'Board')}>{tr('Open Board settings')}</button>
                 </div>
               )}
               <KanbanBoard
@@ -248,7 +248,7 @@ export default function SpaceActiveSprints({
                 lanes={lanes}
                 allIssues={inSpace}
                 members={space.members}
-                ariaLabel={`${activeSprint.name} board`}
+                ariaLabel={tr('$0 board', activeSprint.name)}
                 onUpdateTask={onUpdateTask}
                 onOpenIssue={setDetailIssueId}
                 onCreateInColumn={(column) => setCreateRequest({ columnId: column.id, parentId: '', allowedIssueTypes: null })}
@@ -269,7 +269,7 @@ export default function SpaceActiveSprints({
       <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="spaces-list-main sb-main as-main">
-        <ProjectHeader space={space} title={`${space.code || spaceName} board`} activeTab="Active Sprints" onNavigate={onNavigate} />
+        <ProjectHeader space={space} title={tr('$0 board', space.code || spaceName)} activeTab="Active Sprints" onNavigate={onNavigate} />
         {content}
       </main>
 

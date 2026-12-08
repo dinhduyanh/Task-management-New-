@@ -1,4 +1,5 @@
-// Workflow definitions based on the approved TASKFLOW workflow diagrams.
+
+import { tr } from '../../i18n';// Workflow definitions based on the approved TASKFLOW workflow diagrams.
 // Status transitions are enforced in the List View status dropdown and bulk actions.
 
 export const ISSUE_WORKFLOWS = {
@@ -143,7 +144,7 @@ export function getTransitionOptions(issue, allIssues = []) {
     return {
       status: targetStatus,
       disabled: Boolean(isDoneBlocked),
-      reason: isDoneBlocked ? 'Complete all child work items before completing this Epic or Feature.' : '',
+      reason: isDoneBlocked ? tr('Complete all child work items before completing this Epic or Feature.') : '',
       hint: transitionHint(type, currentStatus, targetStatus)
     };
   });
@@ -152,7 +153,7 @@ export function getTransitionOptions(issue, allIssues = []) {
 export function validateIssueTransition(issue, targetStatus, allIssues = []) {
   const currentStatus = getIssueStatus(issue);
   if (currentStatus === targetStatus) {
-    return { allowed: false, reason: 'The work item already has this status.' };
+    return { allowed: false, reason: tr('The work item already has this status.') };
   }
   const option = getTransitionOptions(issue, allIssues).find((item) => item.status === targetStatus);
   if (!option) {

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import Icon from '../../components/common/Icon';
 import './SystemSettings.css';
+import { tr } from '../../i18n';
 
 /** Form dialog used by the System Settings panels. Escape and the backdrop close it. */
 export default function SettingsModal({ title, children, footer, onClose, onSubmit, wide = false }) {
@@ -22,7 +23,7 @@ export default function SettingsModal({ title, children, footer, onClose, onSubm
       >
         <header className="ss-modal-head">
           <h2>{title}</h2>
-          <button type="button" className="ss-icon-button" onClick={onClose} aria-label="Close"><Icon name="close" size={17} /></button>
+          <button type="button" className="ss-icon-button" onClick={onClose} aria-label={tr('Close')}><Icon name="close" size={17} /></button>
         </header>
         <div className="ss-modal-body">{children}</div>
         <footer className="ss-modal-foot">{footer}</footer>

@@ -5,6 +5,7 @@ import { assigneeName, issueKey } from '../SpacesList/issueHelpers';
 import { getChildIssues, getIssueStatus } from '../SpacesList/workflows';
 import BoardCard, { ISSUE_DRAG_TYPE } from './BoardCard';
 import { columnTone, findColumnForStatus, resolveTarget } from './boardConfig';
+import { tr } from '../../i18n';
 
 /**
  * Kanban columns shared by Board and Active sprints. Dragging a card to another column
@@ -20,7 +21,7 @@ export default function KanbanBoard({
   allIssues = [],
   lanes = null,
   members = [],
-  ariaLabel = 'Board',
+  ariaLabel = tr('Board'),
   onUpdateTask = () => {},
   onOpenIssue = () => {},
   onCreateInColumn = () => {},
@@ -74,7 +75,7 @@ export default function KanbanBoard({
       return;
     }
     onUpdateTask(issue.id, { status });
-    onToast({ type: 'success', message: `${issueKey(issue)} moved to ${status}.` });
+    onToast({ type: 'success', message: tr('$0 moved to $1.', issueKey(issue), status) });
   }
 
   function handleDrop(event, column) {
@@ -86,7 +87,7 @@ export default function KanbanBoard({
     const issue = allIssues.find((item) => String(item.id) === issueId);
     if (!issue) return;
     if (!canMove(issue)) {
-      onToast({ type: 'error', message: `You do not have the Move task permission for ${issueKey(issue)}.` });
+      onToast({ type: 'error', message: tr('You do not have the Move task permission for $0.', issueKey(issue)) });
       return;
     }
     const target = resolveTarget(issue, column, allIssues);
@@ -113,15 +114,15 @@ export default function KanbanBoard({
         <div className="sb-grid">
           {columns.map((column) => (
             <header key={column.id} className={`sb-column-head tone-${columnTone(column)}`}>
-              <span className="sb-column-name"><span className="sb-column-dot" aria-hidden="true" />{column.name}</span>
+              <span className="sb-column-name"><span className="sb-column-dot" aria-hidden="true" />{tr(column.name)}</span>
               <span className="sb-column-count">{columnCounts.get(column.id)}</span>
               {canCreate && (
                 <button
                   type="button"
                   className="sb-icon-button"
                   onClick={() => onCreateInColumn(column)}
-                  aria-label={`Create work item in ${column.name}`}
-                  title={`Create in ${column.name}`}
+                  aria-label={tr('Create work item in $0', column.name)}
+                  title={tr('Create in $0', column.name)}
                 >
                   <Icon name="plus" size={15} />
                 </button>
@@ -137,8 +138,8 @@ export default function KanbanBoard({
                 <div key={`${lane.id}-head`} className="sb-lane-head">
                   <button type="button" className="sb-lane-toggle" aria-expanded={!collapsed} onClick={() => toggleLane(lane.id)}>
                     <Icon name="chevron" size={14} />
-                    <span>{lane.label}</span>
-                    <span className="sb-lane-count">({lane.issues.length} work item{lane.issues.length === 1 ? '' : 's'})</span>
+                    <span>{tr(lane.label)}</span>
+                    <span className="sb-lane-count">{tr('($0 work item$1)', lane.issues.length, lane.issues.length === 1 ? '' : 's')}</span>
                   </button>
                 </div>
               ),
@@ -151,7 +152,7 @@ export default function KanbanBoard({
                     key={cellId}
                     className={`sb-column tone-${columnTone(column)} ${last ? 'is-last' : ''} ${dropState ? `drop-${dropState}` : ''} ${dropCell === cellId ? 'is-over' : ''}`}
                     data-column={column.name}
-                    aria-label={`${grouped ? `${lane.label}, ` : ''}${column.name}, ${items.length} work items`}
+                    aria-label={tr('$0$1, $2 work items', grouped ? `${lane.label}, ` : '', column.name, items.length)}
                     onDragOver={(event) => {
                       if (!Array.from(event.dataTransfer.types || []).includes(ISSUE_DRAG_TYPE)) return;
                       event.preventDefault();
@@ -176,10 +177,10 @@ export default function KanbanBoard({
                         />
                       ))}
                       {items.length === 0 && !grouped && (
-                        <div className="sb-column-empty">{column.statuses.length ? 'No work items' : 'No statuses mapped'}</div>
+                        <div className="sb-column-empty">{column.statuses.length ? tr('No work items') : tr('No statuses mapped')}</div>
                       )}
                       {dropState === 'blocked' && dropCell === cellId && (
-                        <div className="sb-drop-hint" role="status">This transition is not allowed by the workflow.</div>
+                        <div className="sb-drop-hint" role="status">{tr('This transition is not allowed by the workflow.')}</div>
                       )}
                     </div>
                   </section>
@@ -199,7 +200,7 @@ export default function KanbanBoard({
           onClose={() => setStartRequest(null)}
           onConfirm={(assignee) => {
             onUpdateTask(startRequest.issue.id, { status: startRequest.status, assignee });
-            onToast({ type: 'success', message: `${issueKey(startRequest.issue)} moved to ${startRequest.status}.` });
+            onToast({ type: 'success', message: tr('$0 moved to $1.', issueKey(startRequest.issue), startRequest.status) });
             setStartRequest(null);
           }}
         />

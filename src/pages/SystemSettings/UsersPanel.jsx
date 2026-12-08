@@ -6,6 +6,7 @@ import { api } from '../../services/api';
 import { PASSWORD_RULES, isStrongPassword } from '../../services/userProfileService';
 import MenuButton from '../SpaceBacklog/MenuButton';
 import SettingsModal from './SettingsModal';
+import { tr } from '../../i18n';
 
 const PASSWORD_NOTE = 'At least 6 characters and include uppercase letters, lowercase letters, numbers, and at least one special character.';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,7 +24,7 @@ function PasswordInput({ id, value, onChange, label }) {
   return (
     <span className="ss-password">
       <input id={id} type={visible ? 'text' : 'password'} autoComplete="new-password" value={value} onChange={(event) => onChange(event.target.value)} />
-      <button type="button" onClick={() => setVisible((current) => !current)} aria-label={visible ? `Hide ${label}` : `Show ${label}`} aria-pressed={visible}>
+      <button type="button" onClick={() => setVisible((current) => !current)} aria-label={visible ? tr('Hide $0', label) : tr('Show $0', label)} aria-pressed={visible}>
         <Icon name={visible ? 'eyeOff' : 'eye'} size={16} />
       </button>
     </span>
@@ -32,11 +33,11 @@ function PasswordInput({ id, value, onChange, label }) {
 
 function RoleChoice({ value, onChange, disabled = false, disabledReason = '' }) {
   return (
-    <div className="ss-role-choice" role="radiogroup" aria-label="System role" title={disabled ? disabledReason : undefined}>
-      {[['user', 'User', 'Sees only the projects they create or are added to.'], ['admin', 'Admin', 'Sees and edits every project; manages system settings.']].map(([role, label, hint]) => (
+    <div className="ss-role-choice" role="radiogroup" aria-label={tr('System role')} title={disabled ? disabledReason : undefined}>
+      {[['user', 'User', tr('Sees only the projects they create or are added to.')], ['admin', 'Admin', 'Sees and edits every project; manages system settings.']].map(([role, label, hint]) => (
         <label key={role} className={`${value === role ? 'active' : ''} ${disabled ? 'is-disabled' : ''}`}>
           <input type="radio" name="system-role" value={role} checked={value === role} disabled={disabled} onChange={() => onChange(role)} />
-          <span><strong>{label}</strong><small>{hint}</small></span>
+          <span><strong>{tr(label)}</strong><small>{tr(hint)}</small></span>
         </label>
       ))}
     </div>
@@ -57,11 +58,11 @@ function UserFormModal({ user = null, isSelf = false, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
 
   const errors = {
-    fullName: !fullName.trim() ? 'Full name is required.' : '',
-    username: !editing && !USERNAME_RE.test(username.trim()) ? 'Use 3-40 letters, numbers, ".", "_" or "-".' : '',
-    email: !EMAIL_RE.test(email.trim()) ? 'Enter a valid email address.' : '',
-    password: !editing && !isStrongPassword(password) ? 'The password does not meet the requirements.' : '',
-    confirm: !editing && confirm !== password ? 'Passwords do not match.' : ''
+    fullName: !fullName.trim() ? tr('Full name is required.') : '',
+    username: !editing && !USERNAME_RE.test(username.trim()) ? tr('Use 3-40 letters, numbers, ".", "_" or "-".') : '',
+    email: !EMAIL_RE.test(email.trim()) ? tr('Enter a valid email address.') : '',
+    password: !editing && !isStrongPassword(password) ? tr('The password does not meet the requirements.') : '',
+    confirm: !editing && confirm !== password ? tr('Passwords do not match.') : ''
   };
   const invalid = Object.values(errors).some(Boolean);
 
@@ -86,62 +87,62 @@ function UserFormModal({ user = null, isSelf = false, onClose, onSaved }) {
   const field = (key) => touched && errors[key] ? <small className="ss-field-error">{errors[key]}</small> : null;
   return (
     <SettingsModal
-      title={editing ? `Edit ${user.fullName || user.username}` : 'Add user'}
+      title={editing ? tr('Edit $0', user.fullName || user.username) : tr('Add user')}
       onClose={onClose}
       onSubmit={save}
       footer={<>
         {error && <span className="ss-form-error" role="alert">{error}</span>}
-        <button type="button" className="ss-button" onClick={onClose}>Cancel</button>
-        <button type="submit" className="ss-button is-primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Create user'}</button>
+        <button type="button" className="ss-button" onClick={onClose}>{tr('Cancel')}</button>
+        <button type="submit" className="ss-button is-primary" disabled={saving}>{saving ? tr('Saving…') : editing ? tr('Save changes') : tr('Create user')}</button>
       </>}
     >
       <div className="ss-form-grid">
         <label className="ss-field ss-span-2">
-          <span>Full name <b>*</b></span>
+          <span>{tr('Full name')}{' '}<b>*</b></span>
           <input value={fullName} maxLength={120} autoFocus onChange={(event) => setFullName(event.target.value)} aria-invalid={touched && Boolean(errors.fullName)} />
           {field('fullName')}
         </label>
         <label className="ss-field">
-          <span>Username {!editing && <b>*</b>}</span>
+          <span>{tr('Username')}{' '}{!editing && <b>*</b>}</span>
           <input value={username} maxLength={40} readOnly={editing} onChange={(event) => setUsername(event.target.value)} aria-invalid={touched && Boolean(errors.username)} autoComplete="off" />
-          {editing ? <small className="ss-hint">Usernames cannot be changed.</small> : field('username')}
+          {editing ? <small className="ss-hint">{tr('Usernames cannot be changed.')}</small> : field('username')}
         </label>
         <label className="ss-field">
-          <span>Email <b>*</b></span>
+          <span>{tr('Email')}{' '}<b>*</b></span>
           <input type="email" value={email} maxLength={160} onChange={(event) => setEmail(event.target.value)} aria-invalid={touched && Boolean(errors.email)} autoComplete="off" />
           {field('email')}
         </label>
         {!editing && (
           <>
             <label className="ss-field">
-              <span>Password <b>*</b></span>
+              <span>{tr('Password')}{' '}<b>*</b></span>
               <PasswordInput id="ss-new-password" value={password} onChange={setPassword} label="password" />
               {field('password')}
             </label>
             <label className="ss-field">
-              <span>Confirm password <b>*</b></span>
-              <PasswordInput id="ss-confirm-password" value={confirm} onChange={setConfirm} label="password confirmation" />
+              <span>{tr('Confirm password')}{' '}<b>*</b></span>
+              <PasswordInput id="ss-confirm-password" value={confirm} onChange={setConfirm} label={tr('password confirmation')} />
               {field('confirm')}
             </label>
             <div className="ss-span-2 ss-password-rules">
-              <small>{PASSWORD_NOTE}</small>
+              <small>{tr(PASSWORD_NOTE)}</small>
               {password && (
                 <ul>
-                  {PASSWORD_RULES.map((rule) => <li key={rule.id} className={rule.test(password) ? 'met' : ''}><Icon name={rule.test(password) ? 'check' : 'close'} size={12} />{rule.label}</li>)}
+                  {PASSWORD_RULES.map((rule) => <li key={rule.id} className={rule.test(password) ? 'met' : ''}><Icon name={rule.test(password) ? 'check' : 'close'} size={12} />{tr(rule.label)}</li>)}
                 </ul>
               )}
             </div>
           </>
         )}
         <div className="ss-field ss-span-2">
-          <span>System role</span>
-          <RoleChoice value={role} onChange={setRole} disabled={isSelf} disabledReason="You cannot change your own role." />
-          {isSelf && <small className="ss-hint">You cannot change your own role or deactivate your own account.</small>}
+          <span>{tr('System role')}</span>
+          <RoleChoice value={role} onChange={setRole} disabled={isSelf} disabledReason={tr('You cannot change your own role.')} />
+          {isSelf && <small className="ss-hint">{tr('You cannot change your own role or deactivate your own account.')}</small>}
         </div>
         {editing && !isSelf && (
           <label className="ss-check ss-span-2">
             <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
-            <span><strong>Account is active</strong><small>Inactive accounts cannot sign in and are signed out immediately.</small></span>
+            <span><strong>{tr('Account is active')}</strong><small>{tr('Inactive accounts cannot sign in and are signed out immediately.')}</small></span>
           </label>
         )}
       </div>
@@ -156,8 +157,8 @@ function ResetPasswordModal({ user, onClose, onDone }) {
   const [saving, setSaving] = useState(false);
 
   async function save() {
-    if (!isStrongPassword(password)) return setError('The password does not meet the requirements.');
-    if (password !== confirm) return setError('Passwords do not match.');
+    if (!isStrongPassword(password)) return setError(tr('The password does not meet the requirements.'));
+    if (password !== confirm) return setError(tr('Passwords do not match.'));
     setSaving(true);
     try {
       await api.admin.resetPassword(user.id, password);
@@ -172,19 +173,19 @@ function ResetPasswordModal({ user, onClose, onDone }) {
 
   return (
     <SettingsModal
-      title={`Reset password for ${user.fullName || user.username}`}
+      title={tr('Reset password for $0', user.fullName || user.username)}
       onClose={onClose}
       onSubmit={save}
       footer={<>
         {error && <span className="ss-form-error" role="alert">{error}</span>}
-        <button type="button" className="ss-button" onClick={onClose}>Cancel</button>
-        <button type="submit" className="ss-button is-primary" disabled={saving}>{saving ? 'Saving…' : 'Set password'}</button>
+        <button type="button" className="ss-button" onClick={onClose}>{tr('Cancel')}</button>
+        <button type="submit" className="ss-button is-primary" disabled={saving}>{saving ? tr('Saving…') : tr('Set password')}</button>
       </>}
     >
       <div className="ss-form-grid">
-        <label className="ss-field"><span>New password</span><PasswordInput id="ss-reset-password" value={password} onChange={setPassword} label="new password" /></label>
-        <label className="ss-field"><span>Confirm password</span><PasswordInput id="ss-reset-confirm" value={confirm} onChange={setConfirm} label="password confirmation" /></label>
-        <small className="ss-hint ss-span-2">{PASSWORD_NOTE} The user is signed out of all sessions.</small>
+        <label className="ss-field"><span>{tr('New password')}</span><PasswordInput id="ss-reset-password" value={password} onChange={setPassword} label={tr('new password')} /></label>
+        <label className="ss-field"><span>{tr('Confirm password')}</span><PasswordInput id="ss-reset-confirm" value={confirm} onChange={setConfirm} label={tr('password confirmation')} /></label>
+        <small className="ss-hint ss-span-2">{tr('$0 The user is signed out of all sessions.', PASSWORD_NOTE)}</small>
       </div>
     </SettingsModal>
   );
@@ -242,25 +243,25 @@ export default function UsersPanel({ onToast }) {
     <>
       <div className="ss-panel-head">
         <div>
-          <h2>User Management</h2>
-          <p>{list.length} account{list.length === 1 ? '' : 's'} · {adminCount} active admin{adminCount === 1 ? '' : 's'}. Admins see every project; users only see projects they create or are added to.</p>
+          <h2>{tr('User Management')}</h2>
+          <p>{tr('$0 account$1 · $2 active admin$3. Admins see every project; users only see projects they create or are added to.', list.length, list.length === 1 ? '' : 's', adminCount, adminCount === 1 ? '' : 's')}</p>
         </div>
-        <button type="button" className="ss-button is-primary" onClick={() => setForm({ user: null })}><Icon name="plus" size={15} /> Add user</button>
+        <button type="button" className="ss-button is-primary" onClick={() => setForm({ user: null })}><Icon name="plus" size={15} />{' '}{tr('Add user')}</button>
       </div>
 
       <div className="ss-toolbar">
         <div className="slv-search">
           <Icon name="search" size={15} />
-          <input placeholder="Search name, username or email" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search users" />
+          <input placeholder={tr('Search name, username or email')} value={search} onChange={(event) => setSearch(event.target.value)} aria-label={tr('Search users')} />
         </div>
-        <label className="ss-select"><span>Role</span>
+        <label className="ss-select"><span>{tr('Role')}</span>
           <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
-            <option value="all">All</option><option value="admin">Admin</option><option value="user">User</option>
+            <option value="all">{tr('All')}</option><option value="admin">{tr('Admin')}</option><option value="user">{tr('User')}</option>
           </select>
         </label>
-        <label className="ss-select"><span>Status</span>
+        <label className="ss-select"><span>{tr('Status')}</span>
           <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-            <option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
+            <option value="all">{tr('All')}</option><option value="active">{tr('Active')}</option><option value="inactive">{tr('Inactive')}</option>
           </select>
         </label>
       </div>
@@ -269,7 +270,7 @@ export default function UsersPanel({ onToast }) {
         <div className="ss-scroll">
           <table className="ss-table">
             <thead>
-              <tr><th>User</th><th>Email</th><th>System role</th><th>Status</th><th className="ss-num">Projects</th><th>Created</th><th className="ss-actions"><span className="ss-visually-hidden">Actions</span></th></tr>
+              <tr><th>{tr('User')}</th><th>{tr('Email')}</th><th>{tr('System role')}</th><th>{tr('Status')}</th><th className="ss-num">{tr('Projects')}</th><th>{tr('Created')}</th><th className="ss-actions"><span className="ss-visually-hidden">{tr('Actions')}</span></th></tr>
             </thead>
             <tbody>
               {shown.map((user) => {
@@ -279,7 +280,7 @@ export default function UsersPanel({ onToast }) {
                     <td>
                       <span className="ss-user">
                         <UserAvatar user={user} size={30} />
-                        <span><strong>{user.fullName}{isSelf && <em> (you)</em>}</strong><small>@{user.username}</small></span>
+                        <span><strong>{user.fullName}{isSelf && <em>{' '}{tr('(you)')}</em>}</strong><small>@{user.username}</small></span>
                       </span>
                     </td>
                     <td className="ss-email">{user.email}</td>
@@ -288,36 +289,36 @@ export default function UsersPanel({ onToast }) {
                         className={`ss-role-select is-${user.role}`}
                         value={user.role}
                         disabled={isSelf}
-                        title={isSelf ? 'You cannot change your own role.' : undefined}
-                        aria-label={`System role of ${user.fullName}`}
+                        title={isSelf ? tr('You cannot change your own role.') : undefined}
+                        aria-label={tr('System role of $0', user.fullName)}
                         onChange={(event) => quickUpdate(user, { role: event.target.value }, `${user.fullName} is now ${event.target.value === 'admin' ? 'an admin' : 'a user'}.`)}
                       >
-                        <option value="user">User</option>
-                        <option value="admin">Admin</option>
+                        <option value="user">{tr('User')}</option>
+                        <option value="admin">{tr('Admin')}</option>
                       </select>
                     </td>
-                    <td><span className={`ss-status ${user.isActive ? 'is-active' : 'is-inactive'}`}>{user.isActive ? 'Active' : 'Inactive'}</span></td>
+                    <td><span className={`ss-status ${user.isActive ? 'is-active' : 'is-inactive'}`}>{user.isActive ? tr('Active') : tr('Inactive')}</span></td>
                     <td className="ss-num">{user.projectCount}</td>
                     <td className="ss-date">{formatDate(user.createdAt)}</td>
                     <td className="ss-actions">
                       <MenuButton
-                        label={`Actions for ${user.fullName}`}
+                        label={tr('Actions for $0', user.fullName)}
                         icon="moreVertical"
                         items={[
-                          { label: 'Edit user', onSelect: () => setForm({ user }) },
-                          { label: 'Reset password', onSelect: () => setResetFor(user) },
+                          { label: tr('Edit user'), onSelect: () => setForm({ user }) },
+                          { label: tr('Reset password'), onSelect: () => setResetFor(user) },
                           isSelf ? null : user.isActive
-                            ? { label: 'Deactivate', danger: true, onSelect: () => quickUpdate(user, { isActive: false }, `${user.fullName} was deactivated and signed out.`) }
-                            : { label: 'Activate', onSelect: () => quickUpdate(user, { isActive: true }, `${user.fullName} can sign in again.`) }
+                            ? { label: tr('Deactivate'), danger: true, onSelect: () => quickUpdate(user, { isActive: false }, `${user.fullName} was deactivated and signed out.`) }
+                            : { label: tr('Activate'), onSelect: () => quickUpdate(user, { isActive: true }, `${user.fullName} can sign in again.`) }
                         ]}
                       />
                     </td>
                   </tr>
                 );
               })}
-              {users !== null && !shown.length && <tr><td colSpan={7} className="ss-empty">No users match your filters.</td></tr>}
+              {users !== null && !shown.length && <tr><td colSpan={7} className="ss-empty">{tr('No users match your filters.')}</td></tr>}
               {users === null && (
-                <tr><td colSpan={7} className="ss-empty">{error ? <>{error} <button type="button" className="ss-link" onClick={() => setReloadKey((value) => value + 1)}>Retry</button></> : 'Loading users…'}</td></tr>
+                <tr><td colSpan={7} className="ss-empty">{error ? <>{error} <button type="button" className="ss-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></> : tr('Loading users…')}</td></tr>
               )}
             </tbody>
           </table>
@@ -329,14 +330,14 @@ export default function UsersPanel({ onToast }) {
           user={form.user}
           isSelf={form.user?.id === currentUser?.id}
           onClose={() => setForm(null)}
-          onSaved={(saved, editing) => { replace(saved); onToast({ type: 'success', message: `${saved.fullName} ${editing ? 'updated' : 'created'}.` }); }}
+          onSaved={(saved, editing) => { replace(saved); onToast({ type: 'success', message: editing ? tr('$0 updated.', saved.fullName) : tr('$0 created.', saved.fullName) }); }}
         />
       )}
       {resetFor && (
         <ResetPasswordModal
           user={resetFor}
           onClose={() => setResetFor(null)}
-          onDone={() => onToast({ type: 'success', message: `Password reset for ${resetFor.fullName}.` })}
+          onDone={() => onToast({ type: 'success', message: tr('Password reset for $0.', resetFor.fullName) })}
         />
       )}
     </>

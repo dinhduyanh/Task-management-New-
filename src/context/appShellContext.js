@@ -8,6 +8,9 @@ export const AppShellContext = createContext({
   user: null,
   theme: 'light',
   setTheme: () => {},
+  /** Interface language ('en' | 'vi'); setLanguage switches it and saves it on the account. */
+  language: 'en',
+  setLanguage: () => {},
   navigate: () => {},
   signOut: () => {},
   /** System role check for showing admin-only UI; the API enforces it independently. */

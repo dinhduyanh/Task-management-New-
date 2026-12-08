@@ -4,6 +4,7 @@ import PriorityIcon from '../../components/common/PriorityIcon';
 import { api } from '../../services/api';
 import { iconForType } from '../SpacesList/issueHelpers';
 import { EMPTY_VALUE, LIST_FIELDS } from '../../../shared/tql';
+import { tr } from '../../i18n';
 
 let cachedMeta = null;
 
@@ -29,7 +30,7 @@ export function buildOptions(meta, currentUser) {
     const me = meta.users.find((user) => String(user.id) === String(currentUser?.id)) || currentUser;
     return [
       ...(me ? [{ value: 'currentUser()', label: me.fullName || me.name || 'Me', isCurrentUser: true, pinned: true, user: me, aliases: [me.email, me.username, String(me.id)] }] : []),
-      ...(withEmpty ? [emptyOption('Unassigned')] : []),
+      ...(withEmpty ? [emptyOption(tr('Unassigned'))] : []),
       ...meta.users.filter((user) => String(user.id) !== String(currentUser?.id)).map((user) => ({
         value: user.email || String(user.id), label: user.fullName, sublabel: user.email, user, aliases: [user.email, user.username, String(user.id)]
       }))
@@ -43,8 +44,8 @@ export function buildOptions(meta, currentUser) {
     creator: people(false),
     type: meta.types.map((name) => ({ value: name, label: name, icon: <span className={`slv-type-icon type-${name.toLowerCase().replace(/[^a-z]+/g, '-')}`}><Icon name={iconForType(name)} size={13} /></span> })),
     status: meta.statuses.map((name) => ({ value: name, label: name })),
-    sprint: [emptyOption('No sprint'), ...sprintNames.map((sprint) => ({ value: sprint.name, label: sprint.name, sublabel: sprint.project }))],
-    labels: [emptyOption('No labels'), ...meta.labels.map((name) => ({ value: name, label: name }))]
+    sprint: [emptyOption(tr('No sprint')), ...sprintNames.map((sprint) => ({ value: sprint.name, label: sprint.name, sublabel: sprint.project }))],
+    labels: [emptyOption(tr('No labels')), ...meta.labels.map((name) => ({ value: name, label: name }))]
   };
 }
 
