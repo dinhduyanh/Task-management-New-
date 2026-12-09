@@ -214,8 +214,12 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
 
   const customDays = daysBetween(customRange.from, customRange.to).length;
   const customError = !customRange.from || !customRange.to ? tr('Choose both dates.') : customDays === 0 ? tr('The end date must be on or after the start date.') : customDays > MAX_DAY_COLUMNS ? `Choose at most ${MAX_DAY_COLUMNS} days.` : '';
+  // A person's cell over the target (8h a day, 40h a week, 168h a month) turns red.
   const cellBox = (minutes, extra = '') => (
-    <span className={`ts-box ${minutes ? 'has-time' : ''} ${extra}`}>
+    <span
+      className={`ts-box ${minutes ? 'has-time' : ''} ${category === 'user' && minutes > maxCell ? 'is-over' : ''} ${extra}`}
+      title={category === 'user' && minutes > maxCell ? tr('Over $0 logged', formatTime(maxCell, 'hours')) : undefined}
+    >
       <span>{formatTime(minutes, options.unit)}</span>
       {options.bars && <span className="ts-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (minutes / maxCell) * 100)}%` }} /></span>}
     </span>

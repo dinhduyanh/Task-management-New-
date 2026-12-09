@@ -479,6 +479,23 @@
   font-weight: 600;
 }
 
+/* More than the target (8h a day): red. */
+.ts-box.is-over {
+  border-color: var(--tf-danger);
+  background: var(--tf-danger-bg);
+  color: var(--tf-danger-text);
+}
+
+.ts-box.is-over .ts-bar i {
+  background: var(--tf-danger);
+}
+
+.ts-cell-button:hover .ts-box.is-over,
+.ts-cell-button:focus-visible .ts-box.is-over {
+  border-color: var(--tf-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tf-danger) 16%, transparent);
+}
+
 .ts-cell-button:hover .ts-box,
 .ts-cell-button:focus-visible .ts-box {
   border-color: var(--tf-primary);

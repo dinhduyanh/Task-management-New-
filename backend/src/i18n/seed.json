@@ -6102,6 +6102,12 @@
   "en": "Other ways into $0"
  },
  {
+  "name": "ui.over_p0_logged",
+  "defaultValue": "Over $0 logged",
+  "vi": "Vượt quá $0",
+  "en": "Over $0 logged"
+ },
+ {
   "name": "ui.overdue",
   "defaultValue": "Overdue",
   "vi": "Quá hạn",
