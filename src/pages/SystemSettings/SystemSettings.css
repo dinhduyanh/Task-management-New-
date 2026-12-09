@@ -1336,23 +1336,13 @@
 
 .ss-widget-access {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 6px 14px;
+  gap: 6px;
   padding-top: 6px;
 }
 
-/* Permission and its hint in the left column; Share to below, across the whole width. */
-.ss-widget-access > .dbx-ofield,
-.ss-widget-access > .dbx-ofield-hint {
-  grid-column: 1;
-}
-
-.ss-widget-access > .dbx-sharebox,
-.ss-widget-access > .dbx-sharebox ~ .dbx-ofield-hint {
-  grid-column: 1 / -1;
-}
-
+/* Permission, Share to and their hints use the whole width of Widget details. */
 .ss-widget-access .dbx-ofield-hint {
   margin: 0;
   padding-left: 2px;
@@ -1360,10 +1350,6 @@
 
 .ss-widget-access > .dbx-sharebox {
   margin-top: 12px;
-}
-
-@media (max-width: 760px) {
-  .ss-widget-access { grid-template-columns: minmax(0, 1fr); }
 }
 
 .ss-sql-workspace {
