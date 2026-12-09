@@ -7,6 +7,7 @@ import { api } from '../../services/api';
 import { canInSpace } from '../../services/projectPermissions';
 import './AIAssistant.css';
 import { getLanguage, tr } from '../../i18n';
+import Select from '../common/Select';
 
 const PRIORITIES = ['Highest', 'High', 'Medium', 'Low', 'Lowest'];
 const ISSUE_TYPES = ['Task', 'Bug', 'Story', 'Feature', 'Improvement', 'Epic'];
@@ -298,10 +299,10 @@ function SuggestionCard({ suggestion, space, onCreate }) {
       <div className="ai-suggest">
         <label className="ai-field ai-span-2"><span>{tr('Tiêu đề')}</span><input value={values.title} onChange={set('title')} maxLength={200} disabled={Boolean(state.created)} /></label>
         <label className="ai-field"><span>{tr('Loại công việc')}</span>
-          <select value={values.issueType} onChange={set('issueType')} disabled={Boolean(state.created)}>{ISSUE_TYPES.map((type) => <option key={type}>{type}</option>)}</select>
+          <Select block value={values.issueType} onChange={set('issueType')} disabled={Boolean(state.created)}>{ISSUE_TYPES.map((type) => <option key={type}>{type}</option>)}</Select>
         </label>
         <label className="ai-field"><span>{tr('Priority')}</span>
-          <select value={values.priority} onChange={set('priority')} disabled={Boolean(state.created)}>{PRIORITIES.map((priority) => <option key={priority}>{priority}</option>)}</select>
+          <Select block value={values.priority} onChange={set('priority')} disabled={Boolean(state.created)}>{PRIORITIES.map((priority) => <option key={priority}>{priority}</option>)}</Select>
         </label>
         <div className="ai-field"><span>{tr('Due date')}</span><DatePicker className="ai-date" value={values.dueDate} onChange={(dueDate) => setValues((current) => ({ ...current, dueDate }))} disabled={Boolean(state.created)} ariaLabel={tr('Due date')} /></div>
         <label className="ai-field ai-span-2"><span>{tr('Mô tả')}</span><textarea rows={3} value={values.description} onChange={set('description')} disabled={Boolean(state.created)} /></label>
@@ -547,9 +548,9 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
             <section className="ai-context" aria-label={tr('Phạm vi phân tích')}>
               <label className="ai-field">
                 <span>{tr('Project')}</span>
-                <select value={spaceId} onChange={(event) => switchProject(event.target.value)} aria-label={tr('Project')}>
+                <Select block value={spaceId} onChange={(event) => switchProject(event.target.value)} aria-label={tr('Project')}>
                   {spaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
+                </Select>
               </label>
               <div className="ai-scope" role="radiogroup" aria-label={tr('Phạm vi công việc')}>
                 <button type="button" role="radio" aria-checked={scope === 'all'} className={scope === 'all' ? 'is-on' : ''} onClick={() => { setScope('all'); setPickerOpen(false); }}>{tr('Toàn bộ Project')}{' '}<span>{projectTasks.length}</span>

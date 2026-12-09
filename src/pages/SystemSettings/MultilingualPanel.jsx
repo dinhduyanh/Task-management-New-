@@ -5,6 +5,7 @@ import { loadTranslations, tr } from '../../i18n';
 import MenuButton from '../SpaceBacklog/MenuButton';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import SettingsModal from './SettingsModal';
+import Select from '../../components/common/Select';
 
 const PAGE_SIZES = [10, 20, 50, 100];
 const EMPTY_FILTERS = { name: '', vi: '', en: '', status: 'all' };
@@ -280,11 +281,11 @@ export default function MultilingualPanel({ onToast = () => {} }) {
           <Icon name="search" size={14} />
           <input value={filters.en} onChange={setFilter('en')} placeholder={tr('Search English')} aria-label={tr('Search English')} />
         </label>
-        <select className="ml-select ml-status-filter" value={filters.status} onChange={setFilter('status')} aria-label={tr('Status')}>
+        <Select className="ml-select ml-status-filter" value={filters.status} tone={(status) => ({ active: 'green', inactive: 'grey' }[status])} onChange={setFilter('status')} aria-label={tr('Status')}>
           <option value="all">{tr('Status: All')}</option>
           <option value="active">{tr('Active')}</option>
           <option value="inactive">{tr('Inactive')}</option>
-        </select>
+        </Select>
         <button type="button" className="ss-icon-button" onClick={() => setFilters(EMPTY_FILTERS)} disabled={!hasFilters} aria-label={tr('Reset filters')} title={tr('Reset filters')}>
           <Icon name="refresh" size={15} />
         </button>
@@ -343,9 +344,9 @@ export default function MultilingualPanel({ onToast = () => {} }) {
               ? <span key={value} className="ml-gap">…</span>
               : <button key={value} type="button" className={value === page ? 'is-current' : ''} aria-current={value === page ? 'page' : undefined} aria-label={tr('Page $0', value)} onClick={() => setPage(value)}>{value}</button>))}
             <button type="button" disabled={page >= pageCount} onClick={() => setPage(page + 1)} aria-label={tr('Next page')}>›</button>
-            <select className="ml-select" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} aria-label={tr('Rows per page')}>
+            <Select className="ml-select" size="sm" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} aria-label={tr('Rows per page')}>
               {PAGE_SIZES.map((size) => <option key={size} value={size}>{tr('$0 / Page', size)}</option>)}
-            </select>
+            </Select>
           </div>
         </footer>
       </div>

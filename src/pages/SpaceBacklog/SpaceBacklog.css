@@ -145,8 +145,7 @@
   gap: 6px;
 }
 
-.bl-bulk select,
-.bl-bulk button {
+.bl-bulk button:not(.ui-select) {
   height: 30px;
   padding: 0 10px;
   border: 1px solid var(--tf-bd-dfe1e6);
@@ -158,13 +157,13 @@
   font-size: 12px;
 }
 
-.bl-bulk button {
+.bl-bulk button:not(.ui-select) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-.bl-bulk button.danger {
+.bl-bulk button:not(.ui-select).danger {
   color: var(--tf-fg-de350b);
 }
 
@@ -547,27 +546,10 @@
   color: var(--tf-fg-6b778c);
 }
 
-.bl-status {
+.ui-select.bl-status {
   max-width: 150px;
-  height: 26px;
   flex: 0 0 auto;
-  padding: 0 6px;
-  border: 1px solid var(--tf-bd-c1c7d0);
-  border-radius: 4px;
-  background: var(--tf-bg-f4f5f7);
-  color: var(--tf-fg-42526e);
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
 }
-
-.bl-status.tone-todo { border-color: var(--tf-bd-79e2f2); background: var(--tf-bg-e6fcff); color: var(--tf-fg-006b7a); }
-.bl-status.tone-progress { border-color: var(--tf-bd-85b8ff); background: var(--tf-bg-e9f2ff); color: var(--tf-fg-0055cc); }
-.bl-status.tone-review { border-color: var(--tf-bd-ffc400); background: var(--tf-bg-fff7d6); color: var(--tf-fg-974f0c); }
-.bl-status.tone-blocked { border-color: var(--tf-bd-ff8f73); background: var(--tf-bg-ffebe6); color: var(--tf-fg-bf2600); }
-.bl-status.tone-done { border-color: var(--tf-bd-57d9a3); background: var(--tf-bg-e3fcef); color: var(--tf-fg-006644); }
-.bl-status.tone-cancel { border-color: var(--tf-bd-c1c7d0); background: var(--tf-bg-f4f5f7); color: var(--tf-fg-6b778c); }
 
 .bl-estimate,
 .bl-estimate-input {
@@ -734,7 +716,6 @@
 }
 
 .bl-form input,
-.bl-form select,
 .bl-form textarea {
   width: 100%;
   min-height: 36px;
@@ -750,7 +731,6 @@
 }
 
 .bl-form input:focus,
-.bl-form select:focus,
 .bl-form textarea:focus {
   border-color: var(--tf-bd-4c9aff);
   outline: none;
@@ -793,7 +773,7 @@
 
 @media (max-width: 760px) {
   .bl-hierarchy, .bl-estimate, .bl-estimate-input { display: none; }
-  .bl-status { max-width: 104px; }
+  .ui-select.bl-status { max-width: 104px; }
   .bl-plan { flex-direction: column; text-align: center; }
   .bl-form-row { grid-template-columns: 1fr; }
   .bl-goal { margin-left: 0; }
@@ -809,11 +789,6 @@
 
 .bl-estimate.is-readonly {
   cursor: default;
-}
-
-.bl-status:disabled {
-  cursor: default;
-  opacity: 1;
 }
 
 /* Sprint dates use the shared date picker (a div, so it is styled like the labels). */

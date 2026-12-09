@@ -22,6 +22,7 @@ import { FILE_ACCEPT, formatBytes, validateUploadFile } from '../../services/fil
 import './SpacesList.css';
 import './GlobalCreateSearch.css';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 const PARENT_TYPES_BY_CHILD = {
   Story: ['Epic', 'Feature'],
@@ -973,7 +974,7 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
                 </label>
                 <label className="slv-field">
                   <span><b>*</b>{' '}{tr('Work type')}</span>
-                  <select value={issueType} disabled={!activeSpace} onChange={(event) => {
+                  <Select block value={issueType} disabled={!activeSpace} onChange={(event) => {
                     const nextType = event.target.value;
                     setIssueType(nextType);
                     if (nextType === 'Epic' || nextType === 'Feature') setField('parentId', '');
@@ -981,7 +982,7 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
                   }}>
                     <option value="">{tr('Select Work Type')}</option>
                     {availableIssueTypes.map((type) => <option key={type} value={type}>{type}</option>)}
-                  </select>
+                  </Select>
                 </label>
               </div>
               {allowProjectSelection && !spaces?.length && (
@@ -1070,14 +1071,14 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
                       </label>
                       <label className="slv-field">
                         <span>{tr('Team')}</span>
-                        <select value={form.teamId} onChange={(event) => setField('teamId', event.target.value)}>
+                        <Select block value={form.teamId} onChange={(event) => setField('teamId', event.target.value)}>
                           <option value="">{teams.length ? tr('Select Team') : tr('No teams available')}</option>
                           {teams.map((team) => (
                             <option key={team.id || optionLabel(team)} value={team.id ?? team}>
                               {optionLabel(team)}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
                       <div className="slv-field slv-label-field">
                         <span>{tr('Labels')}</span>
@@ -1098,14 +1099,14 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
                       </div>
                       <label className="slv-field">
                         <span>{tr('Release')}</span>
-                        <select value={form.releaseId} onChange={(event) => setField('releaseId', event.target.value)}>
+                        <Select block value={form.releaseId} onChange={(event) => setField('releaseId', event.target.value)}>
                           <option value="">{releases.length ? tr('Select Release') : tr('No releases available')}</option>
                           {releases.map((release) => (
                             <option key={release.id || optionLabel(release)} value={release.id ?? release}>
                               {optionLabel(release)}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
                       <div className="slv-field">
                         <span>{tr('Start Date')}</span>
@@ -1120,17 +1121,17 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
                     {mayLink && <section className="slv-create-section">
                       <h3>{tr('Link work items')}</h3>
                       <div className="slv-link-row">
-                        <select value={form.linkType} onChange={(event) => setField('linkType', event.target.value)} aria-label={tr('Link type')}>
+                        <Select block value={form.linkType} onChange={(event) => setField('linkType', event.target.value)} aria-label={tr('Link type')}>
                           {relationOptions.map((type) => <option key={type}>{type}</option>)}
-                        </select>
-                        <select value={form.linkedIssueId} onChange={(event) => setField('linkedIssueId', event.target.value)} aria-label={tr('Work item to link')}>
+                        </Select>
+                        <Select block value={form.linkedIssueId} onChange={(event) => setField('linkedIssueId', event.target.value)} aria-label={tr('Work item to link')}>
                           <option value="">{tr('Search work items')}</option>
                           {linkedIssueOptions.map((issue) => (
                             <option key={issue.id} value={issue.id}>
                               {issue.key || issue.code || issue.id} — {issueSummary(issue)}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                       {!linkedIssueOptions.length && <p className="slv-field-hint">{tr('No other work items are available in this Space yet.')}</p>}
                     </section>}
@@ -1204,7 +1205,7 @@ export function MoveModal({ spaces, currentSpace, count = 1, onClose, onMove }) 
       <div className="slv-modal-head"><h2>{tr('Move $0', count === 1 ? tr('work item') : tr('$0 work items', count))}</h2><button type="button" onClick={onClose} aria-label={tr('Close')}>×</button></div>
       <div className="slv-modal-content">
         {options.length ? <>
-          <label className="slv-field"><span>{tr('Destination project')}</span><select value={target} onChange={(event) => setTarget(event.target.value)}><option value="">{tr('Select a project')}</option>{options.map((item) => <option key={item.id} value={item.id}>{item.name || item.code}</option>)}</select></label>
+          <label className="slv-field"><span>{tr('Destination project')}</span><Select block value={target} onChange={(event) => setTarget(event.target.value)}><option value="">{tr('Select a project')}</option>{options.map((item) => <option key={item.id} value={item.id}>{item.name || item.code}</option>)}</Select></label>
           <p className="slv-field-hint">{tr('Moved work items get a key of the destination project and go to its backlog. Sprint, team and release are cleared; sub-tasks move with their parent.')}</p>
         </> : <p className="slv-confirm-text">{tr('There is no other project where you can create work items.')}</p>}
       </div>
@@ -1380,7 +1381,7 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
         <MoreFilters selected={moreFields} onChange={updateExtraFields} />
       </section>
 
-      {selectedInSpace.length > 0 && <section className="slv-bulk-bar"><strong>{tr('$0 selected', selectedInSpace.length)}</strong><label><input type="checkbox" checked={selectedInSpace.length === filtered.length && filtered.length > 0} onChange={(event) => setSelected(event.target.checked ? filtered.map((issue) => issue.id) : [])} />{' '}{tr('Select all')}</label>{selectedInSpace.every((issue) => can('task.move', issue)) && <button type="button" onClick={() => setMoveOpen(true)}><Icon name="spaces" size={14} />{' '}{tr('Move issue')}</button>}<label className="slv-bulk-status">{tr('Change status')}{' '}<select value={bulkStatus} onChange={(event) => applyBulkStatus(event.target.value)} disabled={!bulkStatusOptions.length || !selectedInSpace.every((issue) => can('task.move', issue))}><option value="">{bulkStatusOptions.length ? tr('Select status') : tr('No common transition')}</option>{bulkStatusOptions.map((status) => <option key={status} value={status}>{status}</option>)}</select></label>{selectedInSpace.every((issue) => can('task.delete', issue)) && <button type="button" className="delete-action" onClick={() => setDeleteOpen(true)}><Icon name="trash" size={14} />{' '}{tr('Delete')}</button>}</section>}
+      {selectedInSpace.length > 0 && <section className="slv-bulk-bar"><strong>{tr('$0 selected', selectedInSpace.length)}</strong><label><input type="checkbox" checked={selectedInSpace.length === filtered.length && filtered.length > 0} onChange={(event) => setSelected(event.target.checked ? filtered.map((issue) => issue.id) : [])} />{' '}{tr('Select all')}</label>{selectedInSpace.every((issue) => can('task.move', issue)) && <button type="button" onClick={() => setMoveOpen(true)}><Icon name="spaces" size={14} />{' '}{tr('Move issue')}</button>}<label className="slv-bulk-status">{tr('Change status')}{' '}<Select size="sm" value={bulkStatus} onChange={(event) => applyBulkStatus(event.target.value)} disabled={!bulkStatusOptions.length || !selectedInSpace.every((issue) => can('task.move', issue))}><option value="">{bulkStatusOptions.length ? tr('Select status') : tr('No common transition')}</option>{bulkStatusOptions.map((status) => <option key={status} value={status}>{status}</option>)}</Select></label>{selectedInSpace.every((issue) => can('task.delete', issue)) && <button type="button" className="delete-action" onClick={() => setDeleteOpen(true)}><Icon name="trash" size={14} />{' '}{tr('Delete')}</button>}</section>}
 
       <section className="slv-table-card">
         <div className="slv-table-scroll"><table className="slv-table"><colgroup>

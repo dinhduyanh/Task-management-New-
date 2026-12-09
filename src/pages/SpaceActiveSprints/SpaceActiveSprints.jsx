@@ -20,6 +20,7 @@ import useSprints from '../SpaceBacklog/useSprints';
 import { useProjectPermissions } from '../../services/projectPermissions';
 import './SpaceActiveSprints.css';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 const GROUP_KEY = 'taskflow.activeSprint.group';
 const GROUP_OPTIONS = [
@@ -208,9 +209,9 @@ export default function SpaceActiveSprints({
             )}
             <label className="as-group">
               <span>{tr('Group')}</span>
-              <select value={group} onChange={(event) => setGroup(event.target.value)} aria-label={tr('Group work items by')}>
+              <Select variant="inline" value={group} onChange={(event) => setGroup(event.target.value)} aria-label={tr('Group work items by')}>
                 {GROUP_OPTIONS.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
-              </select>
+              </Select>
             </label>
           </div>
         </IssueToolbar>

@@ -161,7 +161,6 @@
 .settings-field-label { color: var(--tf-fg-253858); font-size: 11px; font-weight: 600; }
 
 .settings-text-input,
-.settings-select-input,
 .settings-textarea,
 .settings-date-control {
   width: 100%;
@@ -175,11 +174,10 @@
   transition: border-color .15s, box-shadow .15s;
 }
 
-.settings-text-input,
-.settings-select-input { height: 38px; padding: 0 11px; }
+.settings-text-input { height: 38px; padding: 0 11px; }
+.ui-select.settings-select-input { display: flex; width: 100%; height: 38px; border-color: var(--tf-bd-cfd7e3); border-radius: 6px; font-size: 12px; }
 .settings-textarea { min-height: 76px; padding: 10px 11px; resize: vertical; line-height: 1.5; }
 .settings-text-input:focus,
-.settings-select-input:focus,
 .settings-textarea:focus,
 .settings-date-control:focus-within { outline: none; border-color: var(--tf-bd-4c9aff); box-shadow: 0 0 0 2px rgba(0, 82, 204, .09); }
 .settings-text-input::placeholder,
@@ -593,8 +591,7 @@
 .sp-add-row .sp-field { min-width: 0; flex: 1 1 260px; }
 .sp-field { display: grid; gap: 6px; color: var(--tf-fg-344054); font-size: 12px; font-weight: 600; }
 .sp-field small { color: var(--tf-fg-8290a5); font-weight: 400; }
-.sp-field select { height: 34px; padding: 0 10px; border: 1px solid var(--tf-bd-dfe1e6); border-radius: 4px; background: var(--tf-bg-ffffff); color: var(--tf-fg-172b4d); font: inherit; font-weight: 400; }
-.sp-field select:focus { border-color: var(--tf-bd-4c9aff); outline: none; box-shadow: 0 0 0 2px var(--tf-bd-deebff); }
+
 .sp-role-checks { display: flex; flex-wrap: wrap; gap: 6px; }
 .sp-role-check { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--tf-bd-dfe1e6); border-radius: 16px; background: var(--tf-bg-ffffff); color: var(--tf-fg-42526e); cursor: pointer; font-size: 12px; font-weight: 500; }
 .sp-role-check.active { border-color: var(--tf-bd-4c9aff); background: var(--tf-bg-e9f2ff); color: var(--tf-fg-0052cc); }

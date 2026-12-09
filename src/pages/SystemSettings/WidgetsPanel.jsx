@@ -6,6 +6,7 @@ import { api } from '../../services/api';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import SettingsModal from './SettingsModal';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 // @me = the id of the user viewing the widget (filled in by the server).
 const MY_PROJECTS = "EXISTS (SELECT 1 FROM space_members m WHERE m.space_id = w.space_id AND m.user_id = @me)";
@@ -122,9 +123,9 @@ function WidgetFormModal({ widget = null, onClose, onSaved }) {
         </label>
         <label className="ss-field">
           <span>{tr('Display type')}</span>
-          <select value={chartType} onChange={(event) => setChartType(event.target.value)}>
+          <Select block value={chartType} onChange={(event) => setChartType(event.target.value)}>
             {Object.entries(CHART_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="ss-field ss-span-2">
           <span>{tr('Description')}</span>
@@ -132,10 +133,10 @@ function WidgetFormModal({ widget = null, onClose, onSaved }) {
         </label>
         <label className="ss-field">
           <span>{tr('Visible to')}</span>
-          <select value={visibility} onChange={(event) => setVisibility(event.target.value)}>
+          <Select block value={visibility} onChange={(event) => setVisibility(event.target.value)}>
             <option value="admins">{tr('Admins only')}</option>
             <option value="everyone">{tr('Everyone')}</option>
-          </select>
+          </Select>
         </label>
         <label className="ss-check">
           <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />

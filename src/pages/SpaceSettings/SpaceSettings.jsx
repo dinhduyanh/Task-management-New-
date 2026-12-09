@@ -11,6 +11,7 @@ import WorkflowSettings from './SpaceWorkflows';
 import WorkItemsSettings from './SpaceWorkItems';
 import './SpaceSettings.css';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 const SETTINGS_ITEMS = [
   { label: 'Summary', icon: 'file' },
@@ -254,11 +255,11 @@ function SummarySettings({ space, onSave }) {
 
           <div className="settings-form-field settings-full-width">
             <label className="settings-field-label" htmlFor="settings-manager">{tr('Project Manager')}</label>
-            <select id="settings-manager" className="settings-select-input" value={projectManager} onChange={(event) => setProjectManager(event.target.value)}>
+            <Select id="settings-manager" className="settings-select-input" value={projectManager} onChange={(event) => setProjectManager(event.target.value)}>
               <option value="">{tr('Select Project Manager')}</option>
               {projectManager && <option value={projectManager}>{projectManager}</option>}
               <option value="__none__" disabled>{tr('No users available yet')}</option>
-            </select>
+            </Select>
             <span className="settings-field-hint">{tr('User options will be available when user management is connected.')}</span>
           </div>
 

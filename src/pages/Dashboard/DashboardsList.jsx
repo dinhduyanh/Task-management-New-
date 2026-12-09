@@ -13,6 +13,7 @@ import { accessLabel, shareSummary, sortWithFavoritesFirst } from '../../service
 import './Dashboards.css';
 import { searchText } from '../../services/searchText';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 function formatDate(value) {
   const date = new Date(value);
@@ -127,12 +128,12 @@ export default function DashboardsList({
           </label>
           <label className="dbx-select">
             <span>{tr('Access')}</span>
-            <select value={visibility} onChange={(event) => filterSetter(setVisibility)(event.target.value)} aria-label={tr('Access')}>
+            <Select variant="inline" value={visibility} onChange={(event) => filterSetter(setVisibility)(event.target.value)} aria-label={tr('Access')}>
               <option value="all">{tr('All')}</option>
               <option value="private">{tr('Private')}</option>
               <option value="public">{tr('Public')}</option>
               <option value="shared">{tr('Share to')}</option>
-            </select>
+            </Select>
           </label>
           {hasFilters && (
             <button type="button" className="dbx-clear" onClick={() => { setName(''); setVisibility('all'); setPage(1); }}>

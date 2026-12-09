@@ -175,16 +175,6 @@
   font-size: 12px;
 }
 
-.dbx-select select {
-  height: 28px;
-  border: 0;
-  background: transparent;
-  color: var(--tf-fg-0052cc);
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-}
-
 .dbx-chip,
 .dbx-clear {
   display: inline-flex;
@@ -605,8 +595,7 @@
 }
 
 .dbx-ofield input,
-.dbx-ofield textarea,
-.dbx-ofield select {
+.dbx-ofield textarea {
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -622,12 +611,6 @@
 .dbx-ofield textarea {
   min-height: 84px;
   resize: vertical;
-}
-
-.dbx-ofield select {
-  padding-right: 40px;
-  appearance: none;
-  cursor: pointer;
 }
 
 .dbx-ofield-chevron {

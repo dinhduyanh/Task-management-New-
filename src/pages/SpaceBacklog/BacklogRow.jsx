@@ -14,6 +14,7 @@ import { getIssueStatus, getTransitionOptions } from '../SpacesList/workflows';
 import { getEstimate } from './backlogModel';
 import MenuButton from './MenuButton';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 function EstimateField({ issue, onChange, disabled = false }) {
   const value = getEstimate(issue);
@@ -63,13 +64,19 @@ function EstimateField({ issue, onChange, disabled = false }) {
   );
 }
 
+/** Pill colour of each status tone. */
+const STATUS_TONES = { todo: 'teal', progress: 'blue', review: 'yellow', blocked: 'red', done: 'green', cancel: 'grey' };
+
 /** Status dropdown limited to the transitions the issue's workflow allows. */
 function StatusSelect({ issue, allIssues, onChange, disabled = false }) {
   const status = getIssueStatus(issue);
   const options = getTransitionOptions(issue, allIssues);
   return (
-    <select
+    <Select
       className={`bl-status tone-${statusTone(status)}`}
+      variant="pill"
+      menuWidth={220}
+      tone={(value) => STATUS_TONES[statusTone(value)]}
       value={status}
       aria-label={tr('Status of $0', issueKey(issue))}
       disabled={disabled}
@@ -83,7 +90,7 @@ function StatusSelect({ issue, allIssues, onChange, disabled = false }) {
           {option.hint ? `${option.status} (${option.hint})` : option.status}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 

@@ -212,3 +212,13 @@ Interface:
   - Dashboards saved before columns existed open with two columns; their widgets are spread over the columns in turn.
 - **Dashboard settings**, the same way as Spaces: in the sidebar, each dashboard the user may manage (creator / admin) has a **⋮** button. Its menu has **Dashboard setting**, which opens the drawer with Name, Description, Permission and Status, and **Delete dashboard**, which asks for confirmation; deleting the dashboard that is open goes back to View all dashboard. Other users don't see the ⋮. A rename or permission change shows up right away on the open dashboard page and in the sidebar.
 - **View all dashboard**: search by name, filter by access, **New dashboard** and stars. Favourites are pinned on top in A–Z order, followed by the others in A–Z order. The row menu has **Edit** (opens the dashboard in Edit) and, for the creator / admin, **Setting**, Activate / Deactivate and Delete.
+
+## 12. Dropdowns (custom Select)
+
+Every dropdown in the app uses `src/components/common/Select.jsx` instead of the browser's native `<select>` (User Management role / status filters and System role, Multilingual status filter and page size, Widgets modal, Teams status, Backlog status and bulk Move to, sprint modals, Create work item, task detail, Active sprints Group, Documents Date added, Dashboards Access, project settings, pagination "10 / Page", AI assistant).
+
+- Same props as a native select (`value`, `onChange`, `disabled`, `id`, `className`, `aria-label`, `title`, `<option>` children), so `event.target.value` handlers did not change.
+- The trigger is a button with rounded corners, a chevron that turns when open and clear hover / focus / disabled states. Variants: `field` (default), `inline` (blue value inside a labelled filter box), `pill` (coloured badge, e.g. Admin purple / User blue, Active green / Inactive grey, backlog status colours) and `block` (full width in forms).
+- The list is rendered in a portal with fixed positioning (z-index above modals and drawers), so tables, modals and scroll areas never clip it. It opens below, or above when there is no room, and stays inside the window. Each option has a soft hover and a check on the current one; long lists (more than 10 options) get a search box.
+- Closes on a click outside or Escape (Escape does not close the dialog around it). Keyboard: Enter / Space / ↑ ↓ open; ↑ ↓ Home End move; Enter picks; typing jumps to an option.
+- Light and dark themes come from the palette variables (`npm run theme:palette`).

@@ -5,6 +5,7 @@ import Icon from '../../components/common/Icon';
 import { CalendarPopover } from '../../components/common/DatePicker';
 import './CreateSpace.css';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 function formatDateInput(value) {
   const digits = value.replace(/\D/g, '').slice(0, 8);
@@ -298,7 +299,7 @@ export default function CreateSpace({
                   <div className="create-space-fields-grid">
                     <div className="space-form-field">
                       <label className="space-field-label" htmlFor="space-project-manager">{tr('Project Manager')}</label>
-                      <select
+                      <Select
                         id="space-project-manager"
                         className="space-select-input"
                         value={projectManager}
@@ -306,7 +307,7 @@ export default function CreateSpace({
                       >
                         <option value="">{tr('Select Project Manager')}</option>
                         <option value="__no_users__" disabled>{tr('No users available yet')}</option>
-                      </select>
+                      </Select>
                       <span className="space-field-hint">{tr('User options will be loaded when user management is connected.')}</span>
                     </div>
 

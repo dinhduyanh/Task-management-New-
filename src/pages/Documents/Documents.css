@@ -34,16 +34,6 @@
   font-size: 12px;
 }
 
-.dc-select-pill select {
-  height: 28px;
-  border: 0;
-  background: transparent;
-  color: var(--tf-fg-0052cc);
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-}
-
 .dc-view {
   display: inline-flex;
   margin-left: auto;

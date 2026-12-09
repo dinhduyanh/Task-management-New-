@@ -14,6 +14,7 @@ import TeamFormModal from './TeamFormModal';
 import { useProjectPermissions } from '../../services/projectPermissions';
 import './SpaceTeams.css';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 const PAGE_SIZES = [10, 20, 50];
 const STATUS_LABELS = { active: 'Active', inactive: 'Inactive' };
@@ -267,15 +268,17 @@ export default function SpaceTeams({
                       </span>
                     </td>
                     <td>
-                      <select
+                      <Select
                         className={`tt-status is-${team.status}`}
+                        variant="pill"
+                        tone={(status) => (status === 'active' ? 'green' : 'grey')}
                         value={team.status}
                         onChange={(event) => setStatus(team, event.target.value)}
                         aria-label={tr('Status of team $0', team.code || team.name)}
                       >
                         <option value="active">{tr('Active')}</option>
                         <option value="inactive">{tr('Inactive')}</option>
-                      </select>
+                      </Select>
                     </td>
                     <td><Person person={team.creator} /></td>
                     <td className="tt-date">{formatDate(team.createdAt)}</td>

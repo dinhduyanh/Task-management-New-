@@ -19,6 +19,7 @@ import LogWorkModal from '../../components/worklog/LogWorkModal';
 import { formatDay, formatDuration } from '../../../shared/worklog';
 import './TaskDetailDrawer.css';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 /** The signed-in user as a person record (assignee options, comment author). */
 function currentUserRecord(user) {
@@ -679,9 +680,9 @@ export default function TaskDetailDrawer({
     }
 
     if (keyName === 'priority') {
-      return <select value={infoDraft || 'Medium'} onChange={(event) => setInfoDraft(event.target.value)}>
+      return <Select block value={infoDraft || 'Medium'} onChange={(event) => setInfoDraft(event.target.value)}>
         {['Highest', 'High', 'Medium', 'Low', 'Lowest'].map((priority) => <option key={priority} value={priority}>{priority}</option>)}
-      </select>;
+      </Select>;
     }
 
     if (keyName === 'team' || keyName === 'release') {
@@ -1098,13 +1099,13 @@ export default function TaskDetailDrawer({
                 {allow.link && <button type="button" className="td-outline-button" onClick={() => setLinkComposerOpen((value) => !value)}><Icon name="plus" size={13} />{' '}{tr('Create new')}</button>}
               </div>
               {linkComposerOpen && <form className="td-link-composer" onSubmit={addLink}>
-                <select value={linkType} onChange={(event) => setLinkType(event.target.value)}>
+                <Select block value={linkType} onChange={(event) => setLinkType(event.target.value)}>
                   {['Blocks', 'Is blocked by', 'Relates to', 'Duplicates', 'Is duplicated by'].map((option) => <option key={option}>{option}</option>)}
-                </select>
-                <select value={linkedIssueId} onChange={(event) => setLinkedIssueId(event.target.value)}>
+                </Select>
+                <Select block value={linkedIssueId} onChange={(event) => setLinkedIssueId(event.target.value)}>
                   <option value="">{tr('Select a work item')}</option>
                   {availableLinkTargets.map((target) => <option key={target.id} value={target.id}>{issueKey(target)} — {issueTitle(target)}</option>)}
-                </select>
+                </Select>
                 <button type="submit" className="td-primary-button" disabled={!linkedIssueId}>{tr('Link')}</button>
               </form>}
               {linkedItems.length ? <div className="td-linked-list">{linkedItems.map((link, index) => <div className="td-linked-row" key={`${link.issueId}-${index}`}>

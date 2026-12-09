@@ -70,16 +70,6 @@
   font-weight: 600;
 }
 
-.as-group select {
-  height: 28px;
-  border: 0;
-  background: transparent;
-  color: var(--tf-fg-0052cc);
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-}
-
 .as-sprint-head {
   display: flex;
   flex-wrap: wrap;

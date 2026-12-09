@@ -98,7 +98,6 @@
 }
 
 .space-text-input,
-.space-select-input,
 .space-textarea {
   width: 100%;
   min-width: 0;
@@ -112,8 +111,16 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.space-text-input,
-.space-select-input {
+.ui-select.space-select-input {
+  display: flex;
+  width: 100%;
+  height: 39px;
+  border-color: var(--tf-bd-dce3ed);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.space-text-input {
   height: 39px;
   padding: 0 11px;
 }
@@ -122,7 +129,6 @@
 .space-textarea::placeholder { color: var(--tf-fg-a0aaba); }
 
 .space-text-input:focus,
-.space-select-input:focus,
 .space-textarea:focus,
 .space-date-control:focus-within {
   border-color: var(--tf-bd-4386e8);

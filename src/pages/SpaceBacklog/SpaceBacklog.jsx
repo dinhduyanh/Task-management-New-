@@ -30,6 +30,7 @@ import {
 import { useProjectPermissions } from '../../services/projectPermissions';
 import './SpaceBacklog.css';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 const SETTINGS_KEY = 'taskflow.backlog.view';
 
@@ -571,11 +572,11 @@ export default function SpaceBacklog({
         {selectedList.length > 0 && (
           <div className="bl-bulk" role="region" aria-label={tr('Selected work items')}>
             <strong>{tr('$0 selected', selectedList.length)}</strong>
-            {selectedList.every((id) => can('task.move', inSpace.find((issue) => String(issue.id) === id))) && <label>{tr('Move to')}<select value="" onChange={(event) => { if (event.target.value) { moveIssues(selectedList, event.target.value); setSelectedIds(new Set()); } }}>
+            {selectedList.every((id) => can('task.move', inSpace.find((issue) => String(issue.id) === id))) && <label>{tr('Move to')}<Select size="sm" value="" onChange={(event) => { if (event.target.value) { moveIssues(selectedList, event.target.value); setSelectedIds(new Set()); } }}>
                 <option value="">{tr('Choose…')}</option>
                 {openSprints.map((sprint) => <option key={sprint.id} value={String(sprint.id)}>{sprint.name}</option>)}
                 <option value={BACKLOG_ID}>{tr('Backlog')}</option>
-              </select>
+              </Select>
             </label>}
             {selectedList.every((id) => can('task.delete', inSpace.find((issue) => String(issue.id) === id))) && <button type="button" className="danger" onClick={() => confirmDeleteIssues(selectedList)}><Icon name="trash" size={14} />{' '}{tr('Delete')}</button>}
             <button type="button" onClick={() => setSelectedIds(new Set())}>{tr('Clear selection')}</button>

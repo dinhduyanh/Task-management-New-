@@ -7,6 +7,7 @@ import { PASSWORD_RULES, isStrongPassword } from '../../services/userProfileServ
 import MenuButton from '../SpaceBacklog/MenuButton';
 import SettingsModal from './SettingsModal';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 const PASSWORD_NOTE = 'At least 6 characters and include uppercase letters, lowercase letters, numbers, and at least one special character.';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -255,14 +256,14 @@ export default function UsersPanel({ onToast }) {
           <input placeholder={tr('Search name, username or email')} value={search} onChange={(event) => setSearch(event.target.value)} aria-label={tr('Search users')} />
         </div>
         <label className="ss-select"><span>{tr('Role')}</span>
-          <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
+          <Select variant="inline" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
             <option value="all">{tr('All')}</option><option value="admin">{tr('Admin')}</option><option value="user">{tr('User')}</option>
-          </select>
+          </Select>
         </label>
         <label className="ss-select"><span>{tr('Status')}</span>
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+          <Select variant="inline" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
             <option value="all">{tr('All')}</option><option value="active">{tr('Active')}</option><option value="inactive">{tr('Inactive')}</option>
-          </select>
+          </Select>
         </label>
       </div>
 
@@ -285,8 +286,10 @@ export default function UsersPanel({ onToast }) {
                     </td>
                     <td className="ss-email">{user.email}</td>
                     <td>
-                      <select
+                      <Select
                         className={`ss-role-select is-${user.role}`}
+                        variant="pill"
+                        tone={(role) => (role === 'admin' ? 'purple' : 'blue')}
                         value={user.role}
                         disabled={isSelf}
                         title={isSelf ? tr('You cannot change your own role.') : undefined}
@@ -295,7 +298,7 @@ export default function UsersPanel({ onToast }) {
                       >
                         <option value="user">{tr('User')}</option>
                         <option value="admin">{tr('Admin')}</option>
-                      </select>
+                      </Select>
                     </td>
                     <td><span className={`ss-status ${user.isActive ? 'is-active' : 'is-inactive'}`}>{user.isActive ? tr('Active') : tr('Inactive')}</span></td>
                     <td className="ss-num">{user.projectCount}</td>

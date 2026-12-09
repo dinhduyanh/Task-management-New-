@@ -106,7 +106,6 @@
   font-weight: 700;
 }
 
-.ai-field select,
 .ai-field input,
 .ai-field textarea {
   box-sizing: border-box;
@@ -121,7 +120,6 @@
   font-weight: 400;
 }
 
-.ai-field select,
 .ai-field input {
   height: 32px;
 }

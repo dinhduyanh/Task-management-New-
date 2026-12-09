@@ -2,6 +2,7 @@ import DatePicker from '../../components/common/DatePicker';
 import { useState } from 'react';
 import { todayIso } from './backlogModel';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 const DURATIONS = [
   { value: '1', label: '1 week', days: 7 },
@@ -106,9 +107,9 @@ export function SprintFormModal({ sprint, mode = 'edit', itemCount = 0, onClose,
         </label>
         <label>
           <span>{tr('Duration')}</span>
-          <select value={duration} onChange={(event) => changeDuration(event.target.value)}>
+          <Select block value={duration} onChange={(event) => changeDuration(event.target.value)}>
             {DURATIONS.map((item) => <option key={item.value} value={item.value}>{tr(item.label)}</option>)}
-          </select>
+          </Select>
         </label>
         <div className="bl-form-row">
           <div className="bl-date-field">
@@ -164,11 +165,11 @@ export function CompleteSprintModal({ sprint, summary, futureSprints, onClose, o
         {open > 0 ? (
           <label>
             <span>{tr('Move open work items to')}</span>
-            <select value={moveTo} onChange={(event) => setMoveTo(event.target.value)}>
+            <Select block value={moveTo} onChange={(event) => setMoveTo(event.target.value)}>
               <option value="backlog">{tr('Backlog')}</option>
               {futureSprints.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               <option value="new">{tr('New sprint')}</option>
-            </select>
+            </Select>
           </label>
         ) : <p className="bl-form-note">{tr('All work items in this sprint are done.')}</p>}
         {error && <p className="bl-form-error" role="alert">{error}</p>}

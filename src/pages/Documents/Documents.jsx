@@ -16,6 +16,7 @@ import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import FilePreviewModal from './FilePreviewModal';
 import './Documents.css';
 import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 const VIEW_KEY = 'taskflow.documents.view';
 const DATE_OPTIONS = [
@@ -234,9 +235,9 @@ export default function Documents({
           <MultiFilter label={tr('File extension')} options={Object.values(FILE_CATEGORIES).map((category) => category.label)} selected={categories} onChange={reset(setCategories)} />
           <label className="dc-select-pill">
             <span>{tr('Date Added')}</span>
-            <select value={dateRange} onChange={(event) => reset(setDateRange)(event.target.value)} aria-label={tr('Date added')}>
+            <Select variant="inline" value={dateRange} onChange={(event) => reset(setDateRange)(event.target.value)} aria-label={tr('Date added')}>
               {DATE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
-            </select>
+            </Select>
           </label>
           {dateRange === 'custom' && (
             <div className="slv-date-filter">
