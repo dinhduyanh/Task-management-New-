@@ -14,6 +14,7 @@ import './Dashboards.css';
 import { searchText } from '../../services/searchText';
 import { tr } from '../../i18n';
 import Select from '../../components/common/Select';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 function formatDate(value) {
   const date = new Date(value);
@@ -211,14 +212,14 @@ export default function DashboardsList({
                   </tr>
                 ))}
                 {!rows.length && (
-                  <tr>
-                    <td colSpan={9} className="dbx-empty">
-                      <Icon name="dashboard" size={28} />
-                      <strong>{dashboards.length ? tr('No dashboards match your filters') : tr('No dashboards yet')}</strong>
-                      <span>{dashboards.length ? tr('Try another name or access.') : tr('Create a dashboard and arrange the SQL widgets you need.')}</span>
-                      {!dashboards.length && <button type="button" className="dbx-button is-primary" onClick={() => setForm({ dashboard: null })}><Icon name="plus" size={14} />{' '}{tr('New dashboard')}</button>}
-                    </td>
-                  </tr>
+                  <TableEmptyState
+                    colSpan={9}
+                    className="dbx-empty"
+                    icon="dashboard"
+                    title={dashboards.length ? tr('No dashboards match your filters') : tr('No dashboards yet')}
+                    description={dashboards.length ? tr('Try another name or access.') : tr('Create a dashboard and arrange the SQL widgets you need.')}
+                    action={!dashboards.length && <button type="button" className="dbx-button is-primary" onClick={() => setForm({ dashboard: null })}><Icon name="plus" size={14} />{' '}{tr('New dashboard')}</button>}
+                  />
                 )}
               </tbody>
             </table>

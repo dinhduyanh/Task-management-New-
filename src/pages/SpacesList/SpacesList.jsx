@@ -23,6 +23,7 @@ import './SpacesList.css';
 import './GlobalCreateSearch.css';
 import { tr } from '../../i18n';
 import Select from '../../components/common/Select';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 const PARENT_TYPES_BY_CHILD = {
   Story: ['Epic', 'Feature'],
@@ -1415,7 +1416,7 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
               <td className="slv-date-cell is-center"><EditableDateCell value={dateValue(issue, 'startDate')} label={tr('Start Date')} disabled={!can('task.update', issue)} onChange={(value) => onUpdateTask(issue.id, { startDate: value })} /></td>
               <td className="slv-date-cell is-center"><EditableDateCell value={dateValue(issue, 'dueDate')} label={tr('Due Date')} disabled={!can('task.update', issue)} onChange={(value) => onUpdateTask(issue.id, { dueDate: value })} /></td>
             </tr>;
-          }) : <tr><td colSpan="8" className="slv-empty"><div><Icon name="file" size={28} /><strong>{inSpace.length ? tr('No work items match your filters') : tr('No work items yet')}</strong><span>{inSpace.length ? tr('Try changing your search or filters.') : tr('Work items created in this Space will appear here.')}</span>{!inSpace.length && mayCreate && <button type="button" onClick={() => { setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); setCreateOpen(true); }}><Icon name="plus" size={14} />{' '}{tr('Create')}</button>}</div></td></tr>}
+          }) : <TableEmptyState colSpan={8} className="slv-empty" icon="file" title={inSpace.length ? tr('No work items match your filters') : tr('No work items yet')} description={inSpace.length ? tr('Try changing your search or filters.') : tr('Work items created in this Space will appear here.')} action={!inSpace.length && mayCreate && <button type="button" className="slv-empty-create" onClick={() => { setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); setCreateOpen(true); }}><Icon name="plus" size={14} />{' '}{tr('Create')}</button>} />}
         </tbody></table></div>
         <footer className="slv-footer">{mayCreate ? <button type="button" className="slv-create-button" onClick={() => { setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); setCreateOpen(true); }}><Icon name="plus" size={15} />{' '}{tr('Create')}</button> : <span />}<div className="slv-pagination"><button type="button" disabled={currentPage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} aria-label={tr('Previous page')}>‹</button><strong>{tr('$0 of $1', pageRows.length, filtered.length)}</strong><button type="button" className="slv-refresh" onClick={() => { setSelected([]); onRefresh(); }} title={tr('Refresh')} aria-label={tr('Refresh')}><Icon name="refresh" size={14} /></button><button type="button" disabled={currentPage >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))} aria-label={tr('Next page')}>›</button></div><span className="slv-total-count">{tr('$0 work items', filtered.length)}</span></footer>
       </section>

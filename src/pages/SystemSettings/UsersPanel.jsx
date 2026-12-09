@@ -8,6 +8,7 @@ import MenuButton from '../SpaceBacklog/MenuButton';
 import SettingsModal from './SettingsModal';
 import { tr } from '../../i18n';
 import Select from '../../components/common/Select';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 const PASSWORD_NOTE = 'At least 6 characters and include uppercase letters, lowercase letters, numbers, and at least one special character.';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -319,9 +320,9 @@ export default function UsersPanel({ onToast }) {
                   </tr>
                 );
               })}
-              {users !== null && !shown.length && <tr><td colSpan={7} className="ss-empty">{tr('No users match your filters.')}</td></tr>}
+              {users !== null && !shown.length && <TableEmptyState colSpan={7} className="ss-empty" icon="users" title={tr('No users match your filters.')} description={tr('Try changing the search or filters.')} />}
               {users === null && (
-                <tr><td colSpan={7} className="ss-empty">{error ? <>{error} <button type="button" className="ss-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></> : tr('Loading users…')}</td></tr>
+                <TableEmptyState colSpan={7} className="ss-empty" compact>{error ? <span>{error} <button type="button" className="ss-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></span> : tr('Loading users…')}</TableEmptyState>
               )}
             </tbody>
           </table>

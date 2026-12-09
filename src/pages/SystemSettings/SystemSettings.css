@@ -400,7 +400,7 @@
   white-space: nowrap;
 }
 
-.ss-empty {
+.ss-card.ss-empty {
   height: auto !important;
   padding: 32px 16px !important;
   color: var(--tf-fg-6b778c);

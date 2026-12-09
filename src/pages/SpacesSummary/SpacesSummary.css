@@ -333,12 +333,6 @@
   font-weight: 700;
 }
 
-.summary-table-empty { height: 160px !important; text-align: center; color: var(--tf-fg-97a0af) !important; }
-.summary-table-empty svg,
-.summary-table-empty strong,
-.summary-table-empty span { display: block; margin: 0 auto 7px; }
-.summary-table-empty strong { color: var(--tf-fg-42526e); font-size: 12px; }
-.summary-table-empty span { color: var(--tf-fg-97a0af); font-size: 10px; }
 
 .summary-activity-list { padding: 2px 17px; }
 .summary-activity-item { display: flex; align-items: flex-start; gap: 10px; padding: 13px 0; border-bottom: 1px solid var(--tf-bd-f0f1f3); }

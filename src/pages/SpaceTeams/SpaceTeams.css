@@ -181,24 +181,6 @@
   color: var(--tf-fg-97a0af);
 }
 
-.tt-empty {
-  height: auto !important;
-  padding: 36px 16px !important;
-  color: var(--tf-fg-6b778c);
-  text-align: center;
-}
-
-.tt-empty svg {
-  display: block;
-  margin: 0 auto 8px;
-}
-
-.tt-empty strong {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--tf-fg-172b4d);
-}
-
 .tt-link {
   border: 0;
   background: transparent;

@@ -15,6 +15,7 @@ import { useProjectPermissions } from '../../services/projectPermissions';
 import './SpaceTeams.css';
 import { tr } from '../../i18n';
 import Select from '../../components/common/Select';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 const PAGE_SIZES = [10, 20, 50];
 const STATUS_LABELS = { active: 'Active', inactive: 'Inactive' };
@@ -298,16 +299,16 @@ export default function SpaceTeams({
                   </tr>
                 ))}
                 {teams !== null && !pageRows.length && (
-                  <tr>
-                    <td colSpan={9} className="tt-empty">
-                      <Icon name="users" size={28} />
-                      <strong>{list.length ? tr('No teams match your filters') : tr('No teams in this project yet')}</strong>
-                      <span>{list.length ? tr('Try changing the search or filters.') : tr('Teams created here are only available in this project.')}</span>
-                    </td>
-                  </tr>
+                  <TableEmptyState
+                    colSpan={9}
+                    className="tt-empty"
+                    icon="users"
+                    title={list.length ? tr('No teams match your filters') : tr('No teams in this project yet')}
+                    description={list.length ? tr('Try changing the search or filters.') : tr('Teams created here are only available in this project.')}
+                  />
                 )}
                 {teams === null && (
-                  <tr><td colSpan={9} className="tt-empty">{loadError ? <>{loadError} <button type="button" className="tt-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></> : tr('Loading teams…')}</td></tr>
+                  <TableEmptyState colSpan={9} className="tt-empty" compact>{loadError ? <span>{loadError} <button type="button" className="tt-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></span> : tr('Loading teams…')}</TableEmptyState>
                 )}
               </tbody>
             </table>

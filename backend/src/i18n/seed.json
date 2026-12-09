@@ -5310,6 +5310,12 @@
   "en": "No widgets match “$0”."
  },
  {
+  "name": "ui.no_widgets_yet",
+  "defaultValue": "No widgets yet",
+  "vi": "Chưa có widget nào",
+  "en": "No widgets yet"
+ },
+ {
   "name": "ui.no_widgets_yet_create_one_to_show_data_on_the_da",
   "defaultValue": "No widgets yet. Create one to show data on the Dashboard.",
   "vi": "Chưa có widget nào. Hãy tạo một widget để hiển thị dữ liệu trên Dashboard.",

@@ -411,24 +411,6 @@
   opacity: 0.35;
 }
 
-.si-empty {
-  height: auto !important;
-  padding: 40px 16px !important;
-  text-align: center !important;
-  color: var(--tf-fg-6b778c);
-  text-align: center;
-}
-
-.si-empty > * {
-  display: block;
-  margin: 0 auto 6px;
-}
-
-.si-empty strong {
-  color: var(--tf-fg-172b4d);
-  font-size: 15px;
-}
-
 @media (max-width: 640px) {
   .si-search { width: 100%; }
 }

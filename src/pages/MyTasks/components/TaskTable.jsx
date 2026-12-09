@@ -7,6 +7,7 @@ import { AssigneeCell, EditableDateCell, PriorityCell, StatusCell } from '../../
 import { dateValue, formatDateTime, iconForType, isInSpace, issueKey, issueSummary, issueType } from '../../SpacesList/issueHelpers';
 import './TaskTable.css';
 import { tr } from '../../../i18n';
+import TableEmptyState from '../../../components/common/TableEmptyState';
 
 /**
  * My Tasks table: every cell edits the work item in place, like the List view of a
@@ -143,13 +144,13 @@ export default function TaskTable({
                 </tr>
               );
             }) : (
-              <tr>
-                <td colSpan="9" className="empty-state">
-                  <Icon name="file" size={30} />
-                  <strong>{loading ? tr('Loading…') : emptyTitle}</strong>
-                  {!loading && <span>{tr(emptyText)}</span>}
-                </td>
-              </tr>
+              <TableEmptyState
+                colSpan={9}
+                className="empty-state"
+                icon="file"
+                title={loading ? tr('Loading…') : emptyTitle}
+                description={loading ? null : tr(emptyText)}
+              />
             )}
           </tbody>
         </table>

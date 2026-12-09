@@ -379,28 +379,6 @@
   color: var(--tf-fg-ff991f);
 }
 
-.dbx-empty {
-  height: auto !important;
-  padding: 40px 16px !important;
-  color: var(--tf-fg-6b778c);
-  text-align: center;
-}
-
-.dbx-empty > * {
-  display: block;
-  margin: 0 auto 6px;
-}
-
-.dbx-empty strong {
-  color: var(--tf-fg-172b4d);
-  font-size: 15px;
-}
-
-.dbx-empty .dbx-button {
-  display: inline-flex;
-  margin-top: 8px;
-}
-
 .dbx-visually-hidden {
   position: absolute;
   width: 1px;

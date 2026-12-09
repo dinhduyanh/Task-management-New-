@@ -15,6 +15,7 @@ import '../SpacesList/SpacesList.css';
 import '../MyTasks/components/TaskTable.css';
 import '../../components/common/Pagination.css';
 import { tr } from '../../i18n';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 let openCount = 0;
 
@@ -162,13 +163,15 @@ export default function FiltersList({ spaces = [], allTasks = [], onNavigate, on
                   </tr>
                 ))}
                 {filters && !rows.length && (
-                  <tr><td colSpan="6" className="empty-state">
-                    <Icon name="filter" size={28} />
-                    <strong>{query ? tr('No filters match your search') : tab === 'mine' ? tr('You have not saved any filters yet') : tr('No filters here')}</strong>
-                    <span>{tab === 'mine' && !query ? tr('Search work items, then click "Save filter".') : tr('Try another tab or search.')}</span>
-                  </td></tr>
+                  <TableEmptyState
+                    colSpan={6}
+                    className="empty-state"
+                    icon="filter"
+                    title={query ? tr('No filters match your search') : tab === 'mine' ? tr('You have not saved any filters yet') : tr('No filters here')}
+                    description={tab === 'mine' && !query ? tr('Search work items, then click "Save filter".') : tr('Try another tab or search.')}
+                  />
                 )}
-                {!filters && <tr><td colSpan="6" className="empty-state">{error || tr('Loading filters…')}</td></tr>}
+                {!filters && <TableEmptyState colSpan={6} className="empty-state" compact>{error || tr('Loading filters…')}</TableEmptyState>}
               </tbody>
             </table>
           </div>

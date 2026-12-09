@@ -222,3 +222,7 @@ Every dropdown in the app uses `src/components/common/Select.jsx` instead of the
 - The list is rendered in a portal with fixed positioning (z-index above modals and drawers), so tables, modals and scroll areas never clip it. It opens below, or above when there is no room, and stays inside the window. Each option has a soft hover and a check on the current one; long lists (more than 10 options) get a search box.
 - Closes on a click outside or Escape (Escape does not close the dialog around it). Keyboard: Enter / Space / ↑ ↓ open; ↑ ↓ Home End move; Enter picks; typing jumps to an option.
 - Light and dark themes come from the palette variables (`npm run theme:palette`).
+
+## 13. Empty tables
+
+Tables show their "no data", "no match" and loading messages with `src/components/common/TableEmptyState.jsx`: a full-width row (`<td colSpan>`) whose block centres the icon, title, description and action horizontally and vertically. The block is as wide as the table's scroll box and sticks to its left edge, so it stays centred on screen when a wide table scrolls sideways (narrow windows). Used by Teams, List, My Tasks, Space Involved, Summary (recent work items), Dashboards, Filters, Timesheet, User Management, Widgets, task detail (child work items), and — as a block under the table — Multilingual and Documents. Light and dark colours come from the palette.

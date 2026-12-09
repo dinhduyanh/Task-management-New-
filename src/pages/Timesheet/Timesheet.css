@@ -500,23 +500,6 @@
   background: var(--tf-primary);
 }
 
-.ts-empty {
-  height: 180px !important;
-  color: var(--tf-text-muted) !important;
-  white-space: normal !important;
-}
-
-.ts-empty svg {
-  display: block;
-  margin: 0 auto 8px;
-}
-
-.ts-empty strong {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--tf-text);
-}
-
 /* ------------------------------------------------------------ popover */
 
 .ts-popover {

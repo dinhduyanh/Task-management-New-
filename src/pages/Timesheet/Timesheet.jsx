@@ -18,6 +18,7 @@ import {
 import '../Filters/Filters.css';
 import './Timesheet.css';
 import { tr } from '../../i18n';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 const EMPTY_FILTERS = { projects: [], users: [], teams: [], types: [], statuses: [] };
 const DAY_TARGET_MINUTES = 8 * 60; // full bar = 8h a day
@@ -359,7 +360,7 @@ export default function Timesheet({ spaces = [], allTasks = [], onNavigate, onCr
                     );
                   })}
                   {!loading && !grid.rows.length && (
-                    <tr><td colSpan={columns.length + 2} className="ts-empty"><Icon name="clock" size={26} /><strong>{tr('No work logged in this period')}</strong><span>{tr('Log work from a task (Work log tab) or change the filters.')}</span></td></tr>
+                    <TableEmptyState colSpan={columns.length + 2} className="ts-empty" icon="clock" title={tr('No work logged in this period')} description={tr('Log work from a task (Work log tab) or change the filters.')} />
                   )}
                 </tbody>
               </table>

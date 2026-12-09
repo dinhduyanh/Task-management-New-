@@ -6,6 +6,7 @@ import MenuButton from '../SpaceBacklog/MenuButton';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import SettingsModal from './SettingsModal';
 import Select from '../../components/common/Select';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 const PAGE_SIZES = [10, 20, 50, 100];
 const EMPTY_FILTERS = { name: '', vi: '', en: '', status: 'all' };
@@ -332,7 +333,13 @@ export default function MultilingualPanel({ onToast = () => {} }) {
             </tbody>
           </table>
           {!data.items.length && (
-            <div className="ss-empty">{loading ? tr('Loading…') : loadError || (hasFilters ? tr('No strings match the filters.') : tr('No multilingual strings yet.'))}</div>
+            <TableEmptyState
+              asRow={false}
+              className="ss-empty"
+              icon={loading || loadError ? null : 'file'}
+              title={loading ? tr('Loading…') : loadError || (hasFilters ? tr('No strings match the filters.') : tr('No multilingual strings yet.'))}
+              description={!loading && !loadError && hasFilters ? tr('Try changing the search or filters.') : null}
+            />
           )}
         </div>
 

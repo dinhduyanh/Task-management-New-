@@ -7,6 +7,7 @@ import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import SettingsModal from './SettingsModal';
 import { tr } from '../../i18n';
 import Select from '../../components/common/Select';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 // @me = the id of the user viewing the widget (filled in by the server).
 const MY_PROJECTS = "EXISTS (SELECT 1 FROM space_members m WHERE m.space_id = w.space_id AND m.user_id = @me)";
@@ -259,8 +260,8 @@ export default function WidgetsPanel({ onToast, onOpenDashboard }) {
                   </td>
                 </tr>
               ))}
-              {widgets !== null && !widgets.length && <tr><td colSpan={6} className="ss-empty">{tr('No widgets yet. Create one to show data on the Dashboard.')}</td></tr>}
-              {widgets === null && <tr><td colSpan={6} className="ss-empty">{error ? <>{error} <button type="button" className="ss-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></> : tr('Loading widgets…')}</td></tr>}
+              {widgets !== null && !widgets.length && <TableEmptyState colSpan={6} className="ss-empty" icon="dashboard" title={tr('No widgets yet')} description={tr('No widgets yet. Create one to show data on the Dashboard.')} />}
+              {widgets === null && <TableEmptyState colSpan={6} className="ss-empty" compact>{error ? <span>{error} <button type="button" className="ss-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></span> : tr('Loading widgets…')}</TableEmptyState>}
             </tbody>
           </table>
         </div>

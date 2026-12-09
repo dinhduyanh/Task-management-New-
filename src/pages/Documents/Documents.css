@@ -227,20 +227,6 @@
   display: inline-block;
 }
 
-.dc-empty {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 44px 16px;
-  color: var(--tf-fg-6b778c);
-  font-size: 13px;
-  text-align: center;
-}
-
-.dc-empty strong {
-  color: var(--tf-fg-172b4d);
-}
-
 .dc-link {
   border: 0;
   background: transparent;

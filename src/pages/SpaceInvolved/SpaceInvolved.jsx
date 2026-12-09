@@ -9,6 +9,7 @@ import { useAppShell } from '../../context/appShellContext';
 import { MultiFilter } from '../SpacesList/IssueFilters';
 import './SpaceInvolved.css';
 import { tr } from '../../i18n';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 const MAX_SAVED_SPACES = 5;
 const NO_LEAD = 'No project lead';
@@ -198,13 +199,13 @@ export default function SpaceInvolved({
                   </tr>
                 ))}
                 {!rows.length && (
-                  <tr>
-                    <td colSpan={5} className="si-empty">
-                      <Icon name="spaces" size={28} />
-                      <strong>{inScope.length ? tr('No projects match your filters') : tr('You are not in any project yet')}</strong>
-                      <span>{inScope.length ? tr('Try another name or project lead.') : tr('Create a project, or ask a project admin to add you.')}</span>
-                    </td>
-                  </tr>
+                  <TableEmptyState
+                    colSpan={5}
+                    className="si-empty"
+                    icon="spaces"
+                    title={inScope.length ? tr('No projects match your filters') : tr('You are not in any project yet')}
+                    description={inScope.length ? tr('Try another name or project lead.') : tr('Create a project, or ask a project admin to add you.')}
+                  />
                 )}
               </tbody>
             </table>

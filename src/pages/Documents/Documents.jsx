@@ -17,6 +17,7 @@ import FilePreviewModal from './FilePreviewModal';
 import './Documents.css';
 import { tr } from '../../i18n';
 import Select from '../../components/common/Select';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 const VIEW_KEY = 'taskflow.documents.view';
 const DATE_OPTIONS = [
@@ -258,15 +259,17 @@ export default function Documents({
 
         <section className="dc-card">
           {files === null ? (
-            <div className="dc-empty">
-              {loadError ? <>{loadError} <button type="button" className="dc-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></> : tr('Loading files…')}
-            </div>
+            <TableEmptyState asRow={false} className="dc-empty" compact>
+              {loadError ? <span>{loadError} <button type="button" className="dc-link" onClick={() => setReloadKey((value) => value + 1)}>{tr('Retry')}</button></span> : tr('Loading files…')}
+            </TableEmptyState>
           ) : !pageRows.length ? (
-            <div className="dc-empty">
-              <Icon name="paperclip" size={28} />
-              <strong>{list.length ? tr('No files match your filters') : tr('No files yet')}</strong>
-              <span>{list.length ? tr('Try changing the search or filters.') : tr('Files attached to work items (in task details, comments or when creating a work item) appear here.')}</span>
-            </div>
+            <TableEmptyState
+              asRow={false}
+              className="dc-empty"
+              icon="paperclip"
+              title={list.length ? tr('No files match your filters') : tr('No files yet')}
+              description={list.length ? tr('Try changing the search or filters.') : tr('Files attached to work items (in task details, comments or when creating a work item) appear here.')}
+            />
           ) : view === 'list' ? (
             <div className="dc-scroll">
               <table className="dc-table">

@@ -211,28 +211,6 @@
   font-size: 11px !important;
 }
 
-.empty-state {
-  height: 200px !important;
-  color: var(--tf-fg-98a2b3) !important;
-  text-align: center;
-}
-
-.empty-state svg,
-.empty-state strong,
-.empty-state span {
-  display: block;
-  margin: 0 auto 9px;
-}
-
-.empty-state strong {
-  color: var(--tf-fg-475467);
-  font-size: 13px;
-}
-
-.empty-state span {
-  font-size: 11px;
-}
-
 .table-footer {
   display: flex;
   min-height: 48px;

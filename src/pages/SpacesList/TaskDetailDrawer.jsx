@@ -20,6 +20,7 @@ import { formatDay, formatDuration } from '../../../shared/worklog';
 import './TaskDetailDrawer.css';
 import { tr } from '../../i18n';
 import Select from '../../components/common/Select';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 /** The signed-in user as a person record (assignee options, comment author). */
 function currentUserRecord(user) {
@@ -1088,7 +1089,7 @@ export default function TaskDetailDrawer({
                       <td>{userName(child.assignee) || tr('Unassigned')}</td>
                       <td>{formatDate(child.dueDate || child.endDate)}</td>
                     </tr>
-                  )) : <tr><td colSpan="4"><EmptyPanel>{tr('No child work items')}</EmptyPanel></td></tr>}
+                  )) : <TableEmptyState colSpan={4} compact icon="inbox" title={tr('No child work items')} />}
                 </tbody></table>
               </div>
             </section>

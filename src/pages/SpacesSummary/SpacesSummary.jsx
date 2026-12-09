@@ -6,6 +6,7 @@ import PersonAvatar from '../../components/common/PersonAvatar';
 import { visibleProjectTabs } from '../SpacesList/projectNavigation';
 import './SpacesSummary.css';
 import { dateLocale, tr } from '../../i18n';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
 const STATUS_DEFINITIONS = [
   { label: 'Backlog', color: '#97A4B7' },
@@ -363,13 +364,14 @@ export default function SpacesSummary({
                         </tr>
                       );
                     }) : (
-                      <tr>
-                        <td colSpan="5" className="summary-table-empty">
-                          <Icon name="file" size={25} />
-                          <strong>{tr('No work items yet')}</strong>
-                          <span>{tr('Tasks created in this space will be listed here.')}</span>
-                        </td>
-                      </tr>
+                      <TableEmptyState
+                        colSpan={5}
+                        className="summary-table-empty"
+                        compact
+                        icon="file"
+                        title={tr('No work items yet')}
+                        description={tr('Tasks created in this space will be listed here.')}
+                      />
                     )}
                   </tbody>
                 </table>
