@@ -978,6 +978,12 @@
   "en": "Add work items to start this sprint."
  },
  {
+  "name": "ui.added_a_comment",
+  "defaultValue": "added a comment",
+  "vi": "đã thêm bình luận",
+  "en": "added a comment"
+ },
+ {
   "name": "ui.added_from",
   "defaultValue": "Added from",
   "vi": "Thêm từ",
@@ -1030,6 +1036,12 @@
   "defaultValue": "Admins only",
   "vi": "Chỉ quản trị viên",
   "en": "Admins only"
+ },
+ {
+  "name": "ui.ai_assistant",
+  "defaultValue": "AI Assistant",
+  "vi": "Trợ lý AI",
+  "en": "AI Assistant"
  },
  {
   "name": "ui.ai_project_assistant",
@@ -1314,10 +1326,22 @@
   "en": "Attach file"
  },
  {
+  "name": "ui.attached_a_file",
+  "defaultValue": "attached a file",
+  "vi": "đã đính kèm tệp",
+  "en": "attached a file"
+ },
+ {
   "name": "ui.attached_to",
   "defaultValue": "Attached To",
   "vi": "Đính kèm vào",
   "en": "Attached To"
+ },
+ {
+  "name": "ui.attachment",
+  "defaultValue": "Attachment",
+  "vi": "Tệp đính kèm",
+  "en": "Attachment"
  },
  {
   "name": "ui.attachments",
@@ -1612,6 +1636,24 @@
   "defaultValue": "Change status, current status $0",
   "vi": "Đổi trạng thái, hiện tại là $0",
   "en": "Change status, current status $0"
+ },
+ {
+  "name": "ui.changed",
+  "defaultValue": "changed",
+  "vi": "đã thay đổi",
+  "en": "changed"
+ },
+ {
+  "name": "ui.changed_the_status",
+  "defaultValue": "changed the status",
+  "vi": "đã chuyển trạng thái",
+  "en": "changed the status"
+ },
+ {
+  "name": "ui.changes",
+  "defaultValue": "Changes",
+  "vi": "Thay đổi",
+  "en": "Changes"
  },
  {
   "name": "ui.changes_could_not_be_saved",
@@ -2022,6 +2064,12 @@
   "en": "Columns and statuses"
  },
  {
+  "name": "ui.comment",
+  "defaultValue": "Comment",
+  "vi": "Bình luận",
+  "en": "Comment"
+ },
+ {
   "name": "ui.comments",
   "defaultValue": "Comments",
   "vi": "Bình luận",
@@ -2068,6 +2116,12 @@
   "defaultValue": "Completing…",
   "vi": "Đang hoàn thành…",
   "en": "Completing…"
+ },
+ {
+  "name": "ui.component",
+  "defaultValue": "Component",
+  "vi": "Thành phần",
+  "en": "Component"
  },
  {
   "name": "ui.conditions",
@@ -2442,6 +2496,18 @@
   "en": "created this space"
  },
  {
+  "name": "ui.created_this_work_item",
+  "defaultValue": "created this work item",
+  "vi": "đã tạo công việc này",
+  "en": "created this work item"
+ },
+ {
+  "name": "ui.created_this_work_item_as_a_clone",
+  "defaultValue": "created this work item as a clone",
+  "vi": "đã tạo công việc này bằng cách nhân bản",
+  "en": "created this work item as a clone"
+ },
+ {
   "name": "ui.creating",
   "defaultValue": "Creating…",
   "vi": "Đang tạo…",
@@ -2764,6 +2830,18 @@
   "defaultValue": "Delete work log of $0",
   "vi": "Xóa nhật ký công việc của $0",
   "en": "Delete work log of $0"
+ },
+ {
+  "name": "ui.deleted_a_comment",
+  "defaultValue": "deleted a comment",
+  "vi": "đã xóa bình luận",
+  "en": "deleted a comment"
+ },
+ {
+  "name": "ui.deleted_a_work_log",
+  "defaultValue": "deleted a work log",
+  "vi": "đã xóa nhật ký công việc",
+  "en": "deleted a work log"
  },
  {
   "name": "ui.deleted_work_items_cannot_be_restored",
@@ -3162,6 +3240,12 @@
   "en": "edited"
  },
  {
+  "name": "ui.edited_a_comment",
+  "defaultValue": "edited a comment",
+  "vi": "đã sửa bình luận",
+  "en": "edited a comment"
+ },
+ {
   "name": "ui.email",
   "defaultValue": "Email",
   "vi": "Email",
@@ -3258,6 +3342,12 @@
   "en": "Enter value for Name"
  },
  {
+  "name": "ui.environment",
+  "defaultValue": "Environment",
+  "vi": "Môi trường",
+  "en": "Environment"
+ },
+ {
   "name": "ui.epics_features_and_sub_tasks_are_usually_planned",
   "defaultValue": "Epics, Features and Sub-tasks are usually planned through their child or parent work items.",
   "vi": "Epic, Feature và Sub-task thường được lên kế hoạch thông qua công việc con hoặc công việc cha.",
@@ -3268,6 +3358,12 @@
   "defaultValue": "Estimate:",
   "vi": "Ước lượng:",
   "en": "Estimate:"
+ },
+ {
+  "name": "ui.estimate_2",
+  "defaultValue": "Estimate",
+  "vi": "Ước lượng",
+  "en": "Estimate"
  },
  {
   "name": "ui.estimate_done",
@@ -3546,6 +3642,12 @@
   "en": "Filter by assignee"
  },
  {
+  "name": "ui.filter_history",
+  "defaultValue": "Filter history",
+  "vi": "Lọc lịch sử",
+  "en": "Filter history"
+ },
+ {
   "name": "ui.filter_multilingual_strings",
   "defaultValue": "Filter multilingual strings",
   "vi": "Lọc chuỗi đa ngôn ngữ",
@@ -3664,6 +3766,12 @@
   "defaultValue": "From",
   "vi": "Từ",
   "en": "From"
+ },
+ {
+  "name": "ui.from_2",
+  "defaultValue": "from",
+  "vi": "từ",
+  "en": "from"
  },
  {
   "name": "ui.from_a_comment",
@@ -4218,6 +4326,12 @@
   "en": "Link work items"
  },
  {
+  "name": "ui.linked_a_work_item",
+  "defaultValue": "linked a work item",
+  "vi": "đã liên kết công việc",
+  "en": "linked a work item"
+ },
+ {
   "name": "ui.linked_work_items",
   "defaultValue": "Linked work items",
   "vi": "Công việc liên kết",
@@ -4270,6 +4384,12 @@
   "defaultValue": "Loading filters…",
   "vi": "Đang tải bộ lọc…",
   "en": "Loading filters…"
+ },
+ {
+  "name": "ui.loading_history",
+  "defaultValue": "Loading history…",
+  "vi": "Đang tải lịch sử…",
+  "en": "Loading history…"
  },
  {
   "name": "ui.loading_permissions",
@@ -4342,6 +4462,12 @@
   "defaultValue": "Logged $0$1",
   "vi": "Đã ghi $0$1",
   "en": "Logged $0$1"
+ },
+ {
+  "name": "ui.logged_work",
+  "defaultValue": "logged work",
+  "vi": "đã ghi nhận thời gian làm việc",
+  "en": "logged work"
  },
  {
   "name": "ui.logged_work_p0",
@@ -4672,6 +4798,12 @@
   "defaultValue": "Move work items",
   "vi": "Chuyển công việc",
   "en": "Move work items"
+ },
+ {
+  "name": "ui.moved_this_work_item_to_another_project",
+  "defaultValue": "moved this work item to another project",
+  "vi": "đã chuyển công việc này sang dự án khác",
+  "en": "moved this work item to another project"
  },
  {
   "name": "ui.moved_work_items_get_a_key_of_the_destination_pr",
@@ -5758,6 +5890,12 @@
   "defaultValue": "Order by",
   "vi": "Sắp xếp theo",
   "en": "Order by"
+ },
+ {
+  "name": "ui.original_estimate",
+  "defaultValue": "Original estimate",
+  "vi": "Ước lượng ban đầu",
+  "en": "Original estimate"
  },
  {
   "name": "ui.other_information",
@@ -7068,6 +7206,18 @@
   "en": "Remove rule"
  },
  {
+  "name": "ui.removed_a_file",
+  "defaultValue": "removed a file",
+  "vi": "đã gỡ tệp",
+  "en": "removed a file"
+ },
+ {
+  "name": "ui.removed_a_link",
+  "defaultValue": "removed a link",
+  "vi": "đã gỡ liên kết",
+  "en": "removed a link"
+ },
+ {
   "name": "ui.rename_edit",
   "defaultValue": "Rename / edit",
   "vi": "Đổi tên / sửa",
@@ -8172,6 +8322,12 @@
   "en": "Spreadsheets"
  },
  {
+  "name": "ui.sprint",
+  "defaultValue": "Sprint",
+  "vi": "Sprint",
+  "en": "Sprint"
+ },
+ {
   "name": "ui.sprint_goal",
   "defaultValue": "Sprint goal",
   "vi": "Mục tiêu sprint",
@@ -8374,6 +8530,12 @@
   "defaultValue": "Stopped following",
   "vi": "Đã bỏ theo dõi",
   "en": "Stopped following"
+ },
+ {
+  "name": "ui.story_points",
+  "defaultValue": "Story points",
+  "vi": "Story points",
+  "en": "Story points"
  },
  {
   "name": "ui.su",

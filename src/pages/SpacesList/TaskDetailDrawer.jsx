@@ -393,6 +393,100 @@ function findCommentTree(items, targetId) {
   return null;
 }
 
+// One sentence per kind of history entry; the field name and values follow it.
+const HISTORY_SENTENCES = {
+  created: 'created this work item',
+  cloned: 'created this work item as a clone',
+  updated: 'changed',
+  status: 'changed the status',
+  comment_added: 'added a comment',
+  comment_edited: 'edited a comment',
+  comment_deleted: 'deleted a comment',
+  link_added: 'linked a work item',
+  link_removed: 'removed a link',
+  attachment_added: 'attached a file',
+  attachment_removed: 'removed a file',
+  worklog_added: 'logged work',
+  worklog_deleted: 'deleted a work log',
+  moved: 'moved this work item to another project'
+};
+const HISTORY_GROUPS = {
+  created: 'fields', cloned: 'fields', updated: 'fields', status: 'fields', moved: 'fields', legacy: 'fields',
+  comment_added: 'comments', comment_edited: 'comments', comment_deleted: 'comments',
+  link_added: 'fields', link_removed: 'fields',
+  attachment_added: 'files', attachment_removed: 'files',
+  worklog_added: 'worklog', worklog_deleted: 'worklog'
+};
+const HISTORY_ICONS = {
+  created: 'plus', cloned: 'copy', updated: 'edit', status: 'workflow', moved: 'spaces', legacy: 'clock',
+  comment_added: 'inbox', comment_edited: 'inbox', comment_deleted: 'inbox',
+  link_added: 'link', link_removed: 'link', attachment_added: 'paperclip', attachment_removed: 'paperclip',
+  worklog_added: 'clock', worklog_deleted: 'clock'
+};
+const HISTORY_FILTERS = [['all', 'All'], ['fields', 'Changes'], ['comments', 'Comments'], ['worklog', 'Work log'], ['files', 'Files']];
+// Values that are names of statuses, priorities or work types are shown translated.
+const TRANSLATED_FIELDS = new Set(['Status', 'Priority', 'Work type']);
+
+function HistoryValue({ field, value, kind }) {
+  if (!value) return <span className={`td-history-value empty ${kind}`}>{tr('None')}</span>;
+  const text = TRANSLATED_FIELDS.has(field) ? tr(value) : value;
+  if (field === 'Status') return <span className={`td-history-value status ${kind} ${statusClass(value)}`}>{text}</span>;
+  return <span className={`td-history-value ${kind}`}>{text}</span>;
+}
+
+function HistoryEntry({ entry }) {
+  const action = entry.action || 'legacy';
+  const group = HISTORY_GROUPS[action] || 'fields';
+  const quote = action.startsWith('comment_') || action.startsWith('worklog_');
+  const showChange = !quote && action !== 'legacy' && (entry.from || entry.to) && action !== 'created';
+  const actor = entry.actor && entry.actor !== 'You' ? entry.actor : tr('You');
+  return (
+    <li className={`td-history-row ${group}`}>
+      <span className="td-history-avatar-wrap">
+        <PersonAvatar person={{ id: entry.actorId || undefined, fullName: actor }} className="td-avatar td-history-avatar" />
+        <span className={`td-history-icon ${group}`}><Icon name={HISTORY_ICONS[action] || 'edit'} size={9} /></span>
+      </span>
+      <div className="td-history-body">
+        <div className="td-history-line">
+          <strong>{actor}</strong>{' '}
+          {action === 'legacy'
+            ? <span>{tr(entry.detail || 'updated this work item')}</span>
+            : <span>{tr(HISTORY_SENTENCES[action] || 'updated this work item')}{action === 'updated' && entry.field && <> <b className="td-history-field">{tr(entry.field)}</b></>}</span>}
+          {action === 'cloned' && entry.from && <span className="td-history-key">{tr('from')} {entry.from}</span>}
+          {action === 'created' && entry.to && <span className="td-history-key">{entry.to}</span>}
+          {entry.detail && action === 'updated' && <span className="td-history-tag">{tr(entry.detail)}</span>}
+          {entry.detail === 'comment' && action === 'attachment_added' && <span className="td-history-tag">{tr('Comment')}</span>}
+          <time dateTime={entry.createdAt || ''}>{formatDate(entry.createdAt, true)}</time>
+        </div>
+        {showChange && action !== 'cloned' && <div className="td-history-change">
+          {(action === 'updated' || action === 'status' || action === 'moved') && <><HistoryValue field={entry.field} value={entry.from} kind="from" /><span className="td-history-arrow" aria-hidden="true">→</span></>}
+          {(action === 'updated' || action === 'status' || action === 'moved' || entry.to) ? <HistoryValue field={entry.field} value={entry.to} kind="to" /> : <HistoryValue field={entry.field} value={entry.from} kind="from" />}
+        </div>}
+        {quote && <div className={`td-history-quote ${action.endsWith('deleted') ? 'removed' : ''}`}>
+          <span>{entry.to || entry.from}</span>
+          {entry.detail && action.startsWith('worklog_') && <em>{entry.detail}</em>}
+        </div>}
+      </div>
+    </li>
+  );
+}
+
+function HistoryPanel({ entries, filter, onFilter }) {
+  if (!entries) return <div className="td-history-loading">{tr('Loading history…')}</div>;
+  const counts = entries.reduce((map, entry) => { const group = HISTORY_GROUPS[entry.action] || 'fields'; map[group] = (map[group] || 0) + 1; return map; }, {});
+  const shown = filter === 'all' ? entries : entries.filter((entry) => (HISTORY_GROUPS[entry.action] || 'fields') === filter);
+  return (
+    <div className="td-history">
+      {entries.length > 0 && <div className="td-history-filters" role="group" aria-label={tr('Filter history')}>
+        {HISTORY_FILTERS.map(([value, label]) => <button key={value} type="button" className={filter === value ? 'active' : ''} aria-pressed={filter === value} onClick={() => onFilter(value)}>
+          {tr(label)}<span>{value === 'all' ? entries.length : (counts[value] || 0)}</span>
+        </button>)}
+      </div>}
+      {shown.length ? <ol className="td-history-list">{shown.map((entry, index) => <HistoryEntry key={entry.id || index} entry={entry} />)}</ol> : <EmptyPanel>{tr('No history yet')}</EmptyPanel>}
+    </div>
+  );
+}
+
 export default function TaskDetailDrawer({
   issue,
   allIssues = [],
@@ -482,6 +576,19 @@ export default function TaskDetailDrawer({
     api.getWorkLogs(issue.id).then((data) => { if (active) setWorkLogData(data); }).catch(() => { if (active) setWorkLogData({ entries: [], totalMinutes: 0 }); });
     return () => { active = false; };
   }, [issue?.id, space?.readOnly]);
+  // History (GET /work-items/:id/history), loaded when the tab is open and again after each change.
+  const [historyData, setHistoryData] = useState(null);
+  const [historyFilter, setHistoryFilter] = useState('all');
+  const historyOpen = activeActivityTab === 'History';
+  useEffect(() => {
+    if (!historyOpen || !issue?.id || space?.readOnly) return undefined;
+    let active = true;
+    api.getWorkItemHistory(issue.id)
+      .then((data) => { if (active) setHistoryData({ itemId: issue.id, entries: Array.isArray(data) ? data : [] }); })
+      .catch(() => { if (active) setHistoryData({ itemId: issue.id, entries: [], failed: true }); });
+    return () => { active = false; };
+  }, [historyOpen, issue?.id, issue?.updatedAt, issue?.attachments?.length, workLogData, space?.readOnly]);
+  const historyEntries = historyData?.itemId === issue.id ? historyData.entries : null;
   async function deleteWorkLog(entry) {
     try { setWorkLogData(await api.deleteWorkLog(entry.id)); } catch (error) { setCopied(error.message || tr('Could not delete')); window.setTimeout(() => setCopied(''), 2200); }
   }
@@ -500,11 +607,9 @@ export default function TaskDetailDrawer({
   const title = issueTitle(issue);
   const key = issueKey(issue);
   const type = issueType(issue);
-  const status = getIssueStatus(issue);
   const assignee = issue.assignee || null;
   const creator = issue.creator || null;
   const comments = Array.isArray(issue.comments) ? issue.comments : [];
-  const history = Array.isArray(issue.history) ? issue.history : [];
   const workLogs = Array.isArray(issue.workLogs) ? issue.workLogs : []; // entries saved before the Log work API
   const legacyWorkLogMinutes = workLogs.reduce((sum, entry) => sum + Math.round((Number(entry.hours) || 0) * 60), 0);
   const attachments = Array.isArray(issue.attachments) ? issue.attachments : [];
@@ -535,21 +640,9 @@ export default function TaskDetailDrawer({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose, embedded, startModalOpen, deleteConfirmOpen, workflowOpen]);
 
-  function recordHistory(action, detail = '') {
-    const entry = {
-      id: `history-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      action,
-      detail,
-      actor: 'You',
-      createdAt: new Date().toISOString()
-    };
-    return [...history, entry];
-  }
-
-  function patchIssue(patch, historyAction = '', historyDetail = '') {
-    const next = { ...patch, updatedAt: new Date().toISOString() };
-    if (historyAction) next.history = recordHistory(historyAction, historyDetail);
-    onUpdateTask(issue.id, next);
+  // History is recorded by the server for every change (here, in lists, boards, AI, work logs, files).
+  function patchIssue(patch) {
+    onUpdateTask(issue.id, { ...patch, updatedAt: new Date().toISOString() });
   }
 
   async function copyText(text, label) {
@@ -573,18 +666,18 @@ export default function TaskDetailDrawer({
       setStartModalOpen(true);
       return;
     }
-    patchIssue({ status: nextStatus }, 'Status changed', `${status} → ${nextStatus}`);
+    patchIssue({ status: nextStatus });
   }
 
   function confirmStart() {
     if (!pendingAssignee) return;
-    patchIssue({ status: pendingStatus, assignee: pendingAssignee }, 'Work started', `Assigned to ${userName(pendingAssignee)} · ${pendingStatus}`);
+    patchIssue({ status: pendingStatus, assignee: pendingAssignee });
     setStartModalOpen(false);
     setPendingAssignee(null);
   }
 
   function saveDescription() {
-    patchIssue({ description: descriptionDraft }, 'Description updated');
+    patchIssue({ description: descriptionDraft });
     setEditingDescription(false);
   }
 
@@ -596,7 +689,7 @@ export default function TaskDetailDrawer({
   function saveTitle() {
     const nextTitle = titleDraft.trim();
     if (!nextTitle) return;
-    patchIssue({ title: nextTitle, summary: nextTitle }, 'Title updated', nextTitle);
+    patchIssue({ title: nextTitle, summary: nextTitle });
     setEditingTitle(false);
   }
 
@@ -623,33 +716,26 @@ export default function TaskDetailDrawer({
   function saveInfoField(field) {
     const keyName = field.key;
     let patch = {};
-    let detail = '';
 
     if (keyName === 'parentId') {
       const selectedParent = allIssues.find((candidate) => String(candidate.id) === String(infoDraft));
       patch = { parentId: selectedParent?.id ?? null, parent: selectedParent || null, parentKey: selectedParent ? issueKey(selectedParent) : null };
-      detail = selectedParent ? issueKey(selectedParent) : 'Parent cleared';
     } else if (keyName === 'assignee' || keyName === 'creator') {
       patch = { [keyName]: infoDraft || null };
-      detail = infoDraft ? userName(infoDraft) : `${field.label} cleared`;
     } else if (keyName === 'team' || keyName === 'release') {
       const options = keyName === 'team' ? activeTeams(space) : (Array.isArray(space.releases) ? space.releases : []);
       const selected = options.find((option) => optionId(option) === String(infoDraft));
       patch = { [keyName]: selected || null };
-      detail = optionLabel(patch[keyName]) || `${field.label} cleared`;
     } else if (keyName === 'labels') {
       const labels = String(infoDraft || '').split(',').map((label) => label.trim()).filter(Boolean);
       patch = { labels };
-      detail = labels.join(', ') || 'Labels cleared';
     } else if (keyName === 'startDate' || keyName === 'dueDate') {
       patch = { [keyName]: infoDraft || null };
-      detail = infoDraft || `${field.label} cleared`;
     } else if (keyName === 'priority') {
       patch = { priority: infoDraft };
-      detail = infoDraft;
     }
 
-    patchIssue(patch, `${field.label} updated`, detail);
+    patchIssue(patch);
     cancelInfoEdit();
   }
 
@@ -725,7 +811,7 @@ export default function TaskDetailDrawer({
       createdAt: new Date().toISOString(),
       replies: []
     };
-    patchIssue({ comments: [...comments, comment] }, 'Comment added');
+    patchIssue({ comments: [...comments, comment] });
     setCommentDraft('');
     setCommentFiles([]);
   }
@@ -747,7 +833,7 @@ export default function TaskDetailDrawer({
       ...parent,
       replies: [...(Array.isArray(parent.replies) ? parent.replies : []), reply]
     }));
-    patchIssue({ comments: nextComments }, 'Comment reply added');
+    patchIssue({ comments: nextComments });
     setReplyDraft('');
     setReplyToId(null);
   }
@@ -770,7 +856,7 @@ export default function TaskDetailDrawer({
       text,
       updatedAt: new Date().toISOString()
     }));
-    patchIssue({ comments: nextComments }, 'Comment edited');
+    patchIssue({ comments: nextComments });
     setEditingCommentId(null);
     setEditingCommentDraft('');
   }
@@ -778,7 +864,7 @@ export default function TaskDetailDrawer({
   function deleteComment(commentId) {
     const target = findCommentTree(comments, commentId);
     if (!target || !mayDeleteComment(target)) return;
-    patchIssue({ comments: removeCommentTree(comments, commentId) }, 'Comment deleted');
+    patchIssue({ comments: removeCommentTree(comments, commentId) });
     if (String(replyToId) === String(commentId)) {
       setReplyToId(null);
       setReplyDraft('');
@@ -795,7 +881,7 @@ export default function TaskDetailDrawer({
     event.preventDefault();
     if (!linkedIssueId) return;
     const nextLinks = [...(Array.isArray(issue.links) ? issue.links : []), { type: linkType, issueId: linkedIssueId }];
-    patchIssue({ links: nextLinks }, 'Work item linked', `${linkType} ${issueKey(allIssues.find((item) => String(item.id) === String(linkedIssueId)) || {})}`);
+    patchIssue({ links: nextLinks });
     setLinkedIssueId('');
     setLinkComposerOpen(false);
   }
@@ -856,7 +942,7 @@ export default function TaskDetailDrawer({
     setUploading(true);
     const stored = await storeFiles(files, 'work_item');
     setUploading(false);
-    if (stored.length) patchIssue({}, 'Attachments added', stored.map((file) => file.name).join(', '));
+    if (stored.length) patchIssue({});
   }
 
   async function removeAttachment(file, index) {
@@ -866,13 +952,13 @@ export default function TaskDetailDrawer({
       try {
         const result = await api.deleteAttachment(file.id);
         replaceWorkItem(result.workItem);
-        patchIssue({}, 'Attachment removed', name);
+        patchIssue({});
       } catch (error) {
         setFileError(error.message);
       }
       return;
     }
-    patchIssue({ attachments: attachments.filter((_, itemIndex) => itemIndex !== index) }, 'Attachment removed', name);
+    patchIssue({ attachments: attachments.filter((_, itemIndex) => itemIndex !== index) });
   }
 
   const isEpicOrFeature = ['Epic', 'Feature'].includes(type);
@@ -1123,7 +1209,7 @@ export default function TaskDetailDrawer({
               {linkedItems.length ? <div className="td-linked-list">{linkedItems.map((link, index) => <div className="td-linked-row" key={`${link.issueId}-${index}`}>
                 <span className="td-linked-type">{link.type || tr('Relates to')}</span>
                 <button type="button" className="td-table-link" onClick={() => onOpenIssue(link.target.id)}>{issueKey(link.target)} — {issueTitle(link.target)}</button>
-                {allow.link && <button type="button" className="td-plain-icon danger" title={tr('Remove link')} onClick={() => patchIssue({ links: (issue.links || []).filter((_, itemIndex) => itemIndex !== index) }, 'Work item link removed')}><Icon name="close" size={13} /></button>}
+                {allow.link && <button type="button" className="td-plain-icon danger" title={tr('Remove link')} onClick={() => patchIssue({ links: (issue.links || []).filter((_, itemIndex) => itemIndex !== index) })}><Icon name="close" size={13} /></button>}
               </div>)}</div> : !linkComposerOpen && <EmptyPanel>{tr('No linked work items')}</EmptyPanel>}
             </section>
 
@@ -1155,7 +1241,7 @@ export default function TaskDetailDrawer({
                 {comments.length ? <div className="td-comment-list">{[...comments].reverse().map((comment, index) => renderComment(comment, 0))}</div> : <EmptyPanel>{tr('No comments yet')}</EmptyPanel>}
               </>}
 
-              {activeActivityTab === 'History' && (history.length ? <div className="td-history-list">{[...history].reverse().map((entry, index) => <div className="td-history-row" key={entry.id || index}><span className="td-history-dot" /><div><strong>{entry.actor || tr('You')}</strong> {entry.action || tr('updated this work item')}{entry.detail && <span> · {tr(entry.detail)}</span>}<time>{formatDate(entry.createdAt || entry.date, true)}</time></div></div>)}</div> : <EmptyPanel>{tr('No history yet')}</EmptyPanel>)}
+              {activeActivityTab === 'History' && <HistoryPanel entries={space?.readOnly ? (Array.isArray(issue.history) ? issue.history.map((entry, index) => ({ id: entry.id || index, action: 'legacy', detail: [entry.action, entry.detail].filter(Boolean).join(' · '), actor: entry.actor, createdAt: entry.createdAt || entry.date })).reverse() : []) : historyEntries} filter={historyFilter} onFilter={setHistoryFilter} />}
 
               {activeActivityTab === 'Work log' && <>
                 <div className="wl-head">

@@ -12,7 +12,8 @@
 // the LLM, otherwise by the rules engine. Users only see projects they can access and
 // can only apply priorities where they hold "Update task".
 import { Router } from 'express';
-import { db, createId, nowIso, parseJson, logActivity } from '../db.js';
+import { db, nowIso, parseJson, logActivity } from '../db.js';
+import { recordHistory } from '../workItemHistory.js';
 import { canAccessSpace } from '../access.js';
 import { allowed, presentItem } from '../workItemPermissions.js';
 import { notifyTaskUpdated } from '../notifications.js';
@@ -253,15 +254,10 @@ function applyPriorities(req, changes) {
       if (row.priority === priority) { skipped.push({ taskId, key: row.issue_key, reason: `Already ${priority}.` }); continue; }
       const data = parseJson(row.data_json, {});
       const now = nowIso();
-      const history = Array.isArray(data.history) ? data.history : [];
-      const next = {
-        ...data,
-        priority,
-        updatedAt: now,
-        history: [...history, { id: createId('history'), action: 'Priority updated (AI Assistant)', detail: `${row.priority} → ${priority}`, actor, createdAt: now }]
-      };
+      const next = { ...data, priority, updatedAt: now };
       db.prepare('UPDATE work_items SET priority = ?, updated_at = ?, data_json = ? WHERE id = ?').run(priority, now, JSON.stringify(next), row.id);
       logActivity({ spaceId: row.space_id, workItemId: row.id, actorName: actor, description: `changed priority of ${row.issue_key} from ${row.priority} to ${priority} (AI Assistant)` });
+      recordHistory({ itemId: row.id, spaceId: row.space_id, actor: req.user, action: 'updated', field: 'Priority', from: row.priority, to: priority, detail: 'AI Assistant', at: now });
       const saved = db.prepare('SELECT * FROM work_items WHERE id = ?').get(row.id);
       try { notifyTaskUpdated({ actor: req.user, item: saved, changes: [{ field: 'priority', from: row.priority, to: priority }] }); }
       catch (error) { console.error('[notifications] ai priority:', error.message); }

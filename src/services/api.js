@@ -237,6 +237,7 @@ export const api = {
   getWatchStatus: (workItemId) => request(`/work-items/${encodeURIComponent(workItemId)}/watch`),
   setWatching: (workItemId, watching) => request(`/work-items/${encodeURIComponent(workItemId)}/watch`, json('PUT', { watching })),
   getWorkItem: (id) => request(`/work-items/${encodeURIComponent(id)}`),
+  getWorkItemHistory: (id) => request(`/work-items/${encodeURIComponent(id)}/history`),
 
   // Files attached to work items
   getAttachments: (spaceId) => request(`/attachments${spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : ''}`),

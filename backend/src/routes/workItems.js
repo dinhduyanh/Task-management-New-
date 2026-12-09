@@ -6,6 +6,7 @@ import { canAccessSpace, requireSpaceAccess, spaceFilter, spaceIdOf } from '../a
 import { allowed, presentItem, reviewItemCreate, reviewItemUpdate, userRecord } from '../workItemPermissions.js';
 import { denied } from '../projectPermissions.js';
 import { isWatching, notifyComment, notifyWorkItemChanges, setWatching } from '../notifications.js';
+import { historyFor, recordChanges, recordHistory } from '../workItemHistory.js';
 
 const router = Router();
 
@@ -109,7 +110,16 @@ router.post('/rank', (req, res, next) => {
     if (rows.some((row) => !allowed(req, spaceId, 'task.move', row))) return denied(res, 'task.move');
     const now = nowIso();
     const update = db.prepare("UPDATE work_items SET data_json = json_set(data_json, '$.sprintId', json(?), '$.rank', ?, '$.updatedAt', ?), updated_at = ? WHERE id = ?");
-    db.transaction(() => ids.forEach((id, index) => update.run(JSON.stringify(sprintId), index, now, now, id)))();
+    db.transaction(() => {
+      ids.forEach((id, index) => update.run(JSON.stringify(sprintId), index, now, now, id));
+      // Only a change of sprint is history; a new order within the same list is not.
+      for (const row of rows) {
+        const oldSprint = parseJson(row.data_json, {}).sprintId || null;
+        if (String(oldSprint || '') !== String(sprintId || '')) {
+          recordChanges({ itemId: row.id, spaceId, actor: req.user, at: now, before: { sprintId: oldSprint }, after: { sprintId } });
+        }
+      }
+    })();
     res.json(ids.map((id) => presentItem(req, db.prepare('SELECT * FROM work_items WHERE id = ?').get(id))));
   } catch (error) { next(error); }
 });
@@ -189,6 +199,9 @@ router.post('/', (req, res, next) => {
         .run(createId('status'), id, status, creator.fullName, now);
       logActivity({ spaceId, workItemId: id, actorName: creator.fullName, description: `created ${issueType} ${key}` });
       setWatching(id, req.user.id, true); // the creator follows the work item
+      recordHistory(source
+        ? { itemId: id, spaceId, actor: req.user, action: 'cloned', field: 'Work item', from: source.issue_key, to: key, at: now }
+        : { itemId: id, spaceId, actor: req.user, action: 'created', field: 'Work item', to: `${issueType} ${key}`, at: now });
     })();
     safely('create', () => {
       const created = db.prepare('SELECT * FROM work_items WHERE id = ?').get(id);
@@ -211,9 +224,11 @@ router.patch('/:id', itemAccess, (req, res, next) => {
     if (!row) return res.status(404).json({ error: 'Work item not found.' });
     const review = reviewItemUpdate(req, row, req.body);
     if (review.error) return res.status(review.status).json({ error: review.error, permission: review.permission });
-    const updates = review.updates;
+    // History is written by the server only; a client-sent list is ignored.
+    const { history: _ignoredHistory, ...updates } = review.updates || {};
     const currentData = parseJson(row.data_json, {});
-    const nextData = { ...currentData, ...updates, updatedAt: nowIso() };
+    const nextData = { ...currentData, ...updates, history: currentData.history, updatedAt: nowIso() };
+    if (nextData.history === undefined) delete nextData.history;
     const title = String(nextData.title || nextData.summary || row.title).trim();
     const status = String(nextData.status || row.status);
     const priority = String(nextData.priority || row.priority);
@@ -272,6 +287,11 @@ router.patch('/:id', itemAccess, (req, res, next) => {
           .run(createId('status'), row.id, row.status, status, req.user.fullName || 'You', nextData.updatedAt);
       }
       logActivity({ spaceId: row.space_id, workItemId: row.id, actorName: req.user.fullName || 'You', description: `updated ${Object.keys(updates).join(', ') || 'work item'}` });
+      recordChanges({
+        itemId: row.id, spaceId: row.space_id, actor: req.user, at: nextData.updatedAt,
+        before: { ...currentData, title: row.title, status: row.status, priority: row.priority },
+        after: { ...nextData, title, status, priority }
+      });
     })();
 
     const saved = db.prepare('SELECT * FROM work_items WHERE id = ?').get(row.id);
@@ -342,12 +362,13 @@ router.post('/bulk-move', (req, res, next) => {
           sprintId: null, rank: nextRank(targetSpace.id, null),
           parentId, parent: null, team: null, teamId: null, release: null, releaseId: null,
           updatedAt: now,
-          history: [...history, { id: createId('history'), action: 'Moved', detail: `${row.issue_key} → ${key} (${from?.name || 'project'} → ${targetSpace.name})`, actor, createdAt: now }]
+          history
         };
         db.prepare(`UPDATE work_items SET space_id = ?, issue_key = ?, parent_id = ?, team_id = NULL, release_id = NULL, updated_at = ?, data_json = ? WHERE id = ?`)
           .run(targetSpace.id, key, parentId, now, JSON.stringify(next), row.id);
         db.prepare('UPDATE work_item_files SET space_id = ? WHERE work_item_id = ?').run(targetSpace.id, row.id);
         logActivity({ spaceId: targetSpace.id, workItemId: row.id, actorName: actor, description: `moved ${row.issue_key} here as ${key}` });
+        recordHistory({ itemId: row.id, spaceId: targetSpace.id, actor: req.user, action: 'moved', field: 'Project', from: `${from?.name || ''} (${row.issue_key})`, to: `${targetSpace.name} (${key})`, at: now });
         logActivity({ spaceId: row.space_id, actorName: actor, description: `moved ${row.issue_key} to ${targetSpace.name}` });
       }
       // Children that stay behind cannot keep a parent in another project.
@@ -391,11 +412,19 @@ router.post('/:id/comments', itemAccess, (req, res) => {
   db.prepare(`INSERT INTO comments (id, work_item_id, parent_comment_id, author_id, author_name, body, created_at, updated_at, data_json)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(id, issue.id, req.body?.parentCommentId || null, req.user.id, authorName, body, now, now, JSON.stringify(req.body?.metadata || {}));
+  recordHistory({ itemId: issue.id, spaceId: issue.space_id, actor: req.user, action: 'comment_added', field: 'Comment', to: body.slice(0, 300), at: now });
   safely('comment', () => {
     const parent = req.body?.parentCommentId ? db.prepare('SELECT author_id FROM comments WHERE id = ? AND work_item_id = ?').get(String(req.body.parentCommentId), issue.id) : null;
     notifyComment({ actor: req.user, item: issue, comment: { id, text: body }, parentAuthorId: parent?.author_id || null });
   });
   res.status(201).json({ id, workItemId: issue.id, parentCommentId: req.body?.parentCommentId || null, authorId: req.user.id, author: authorName, body, createdAt: now, updatedAt: now });
+});
+
+// Everything that happened to a work item, newest first.
+router.get('/:id/history', itemAccess, (req, res) => {
+  const row = db.prepare('SELECT id FROM work_items WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'Work item not found.' });
+  res.json(historyFor(row.id));
 });
 
 // Follow / unfollow: followers get "Task Updated" notifications.

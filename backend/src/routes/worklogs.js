@@ -7,6 +7,7 @@ import { db, createId, nowIso, logActivity } from '../db.js';
 import { requireSpaceAccess, spaceIdOf } from '../access.js';
 import { allowed } from '../workItemPermissions.js';
 import { denied, memberContext } from '../projectPermissions.js';
+import { recordHistory } from '../workItemHistory.js';
 import { MAX_MINUTES_PER_DAY, effectiveTo, formatDay, formatDuration, parseDay, todayIn, validateWorkLog } from '../../../shared/worklog.js';
 
 const router = Router();
@@ -80,6 +81,11 @@ router.post('/work-items/:id/worklogs', itemAccess, (req, res, next) => {
       check.dates.forEach((date) => insert.run(createId('wl'), item.id, item.space_id, req.user.id, name, date, check.minutesPerDay, input.description.trim(), batch, now, now));
       const when = check.dates.length > 1 ? `${formatDay(check.dates[0])} - ${formatDay(check.dates[check.dates.length - 1])} (${check.dates.length} days)` : formatDay(check.dates[0]);
       logActivity({ spaceId: item.space_id, workItemId: item.id, actorName: name, description: `logged ${formatDuration(check.minutesPerDay)}${check.dates.length > 1 ? '/day' : ''} on ${item.issue_key} for ${when}` });
+      recordHistory({
+        itemId: item.id, spaceId: item.space_id, actor: req.user, action: 'worklog_added', field: 'Work log', at: now,
+        to: `${formatDuration(check.minutesPerDay)}${check.dates.length > 1 ? '/day' : ''} · ${when}`,
+        detail: input.description.trim() || null
+      });
       return { days: check.dates.length, minutesPerDay: check.minutesPerDay };
     })();
     if (created.errors) {
@@ -94,7 +100,14 @@ router.delete('/worklogs/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM work_logs WHERE id = ?').get(req.params.id);
   if (!row || !requireAccess(req, row.space_id)) return res.status(404).json({ error: 'Work log not found.' });
   if (!mayDelete(req, row)) return res.status(403).json({ error: 'You can only delete your own work log.' });
-  db.prepare('DELETE FROM work_logs WHERE id = ?').run(row.id);
+  db.transaction(() => {
+    db.prepare('DELETE FROM work_logs WHERE id = ?').run(row.id);
+    recordHistory({
+      itemId: row.work_item_id, spaceId: row.space_id, actor: req.user, action: 'worklog_deleted', field: 'Work log',
+      from: `${formatDuration(row.minutes)} · ${formatDay(row.work_date)}${row.user_name && String(row.user_id) !== String(req.user.id) ? ` · ${row.user_name}` : ''}`,
+      detail: row.description || null
+    });
+  })();
   res.json(listFor(req, row.work_item_id));
 });
 

@@ -4,6 +4,7 @@
 import express, { Router } from 'express';
 import { Buffer } from 'node:buffer';
 import { db, createId, nowIso, parseJson, logActivity } from '../db.js';
+import { recordHistory } from '../workItemHistory.js';
 import { optionalAuth } from '../middleware/auth.js';
 import { requireSpaceAccess, spaceFilter, spaceIdOf } from '../access.js';
 import { allowed, presentItem } from '../workItemPermissions.js';
@@ -125,6 +126,7 @@ router.post(
             req.user?.id || null, req.user ? (req.user.fullName || req.user.username) : null, nowIso());
         syncWorkItemAttachments(item.id);
         logActivity({ spaceId: item.space_id, workItemId: item.id, actorName: req.user?.fullName || 'You', description: `attached ${name} to ${item.issue_key}` });
+        recordHistory({ itemId: item.id, spaceId: item.space_id, actor: req.user, action: 'attachment_added', field: 'Attachment', to: name, detail: source === 'comment' ? 'comment' : null });
       })();
       const row = db.prepare('SELECT * FROM work_item_files WHERE id = ?').get(id);
       // Comment files are part of the comment notification.
@@ -187,6 +189,7 @@ router.delete('/attachments/:id', fileAccess, (req, res, next) => {
       db.prepare('DELETE FROM work_item_files WHERE id = ?').run(row.id);
       syncWorkItemAttachments(row.work_item_id);
       logActivity({ spaceId: row.space_id, workItemId: row.work_item_id, actorName: req.user?.fullName || 'You', description: `deleted file ${row.file_name}` });
+      recordHistory({ itemId: row.work_item_id, spaceId: row.space_id, actor: req.user, action: 'attachment_removed', field: 'Attachment', from: row.file_name });
     })();
     notifySafely(() => notifyTaskUpdated({ actor: req.user, item, changes: [{ field: 'attachmentRemoved', from: row.file_name }] }));
     res.json({ workItem: presentItem(req, db.prepare('SELECT * FROM work_items WHERE id = ?').get(row.work_item_id)) });

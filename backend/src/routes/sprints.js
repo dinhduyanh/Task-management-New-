@@ -1,7 +1,8 @@
 // Sprints of a Space and the sprint lifecycle (future -> active -> completed).
 // Work items belong to a sprint through data_json.sprintId; no sprintId = Product Backlog.
 import { Router } from 'express';
-import { db, createId, nowIso, logActivity } from '../db.js';
+import { db, createId, nowIso, logActivity, parseJson } from '../db.js';
+import { recordChanges } from '../workItemHistory.js';
 import { requireSpaceAccess, spaceIdOf } from '../access.js';
 import { requirePermission } from '../projectPermissions.js';
 
@@ -85,14 +86,18 @@ function createSprint(space, name) {
 }
 
 /** Moves work items to a sprint (or the Space's backlog when sprintId is null), after its last rank. */
-function moveItemsTo(spaceId, itemIds, sprintId) {
+function moveItemsTo(spaceId, itemIds, sprintId, actor = null) {
   const ranks = sprintId
     ? db.prepare("SELECT MAX(CAST(json_extract(data_json, '$.rank') AS REAL)) AS max FROM work_items WHERE json_extract(data_json, '$.sprintId') = ?").get(sprintId)
     : db.prepare("SELECT MAX(CAST(json_extract(data_json, '$.rank') AS REAL)) AS max FROM work_items WHERE space_id = ? AND json_extract(data_json, '$.sprintId') IS NULL").get(spaceId);
   let rank = (ranks.max ?? -1) + 1;
   const update = db.prepare("UPDATE work_items SET data_json = json_set(data_json, '$.sprintId', json(?), '$.rank', ?), updated_at = ? WHERE id = ?");
   const now = nowIso();
-  itemIds.forEach((id) => { update.run(JSON.stringify(sprintId ?? null), rank, now, id); rank += 1; });
+  itemIds.forEach((id) => {
+    const before = parseJson(db.prepare('SELECT data_json FROM work_items WHERE id = ?').get(id)?.data_json, {}).sprintId || null;
+    update.run(JSON.stringify(sprintId ?? null), rank, now, id); rank += 1;
+    if (String(before || '') !== String(sprintId || '')) recordChanges({ itemId: id, spaceId, actor, at: now, before: { sprintId: before }, after: { sprintId: sprintId ?? null } });
+  });
 }
 
 const sprintAccess = requireSpaceAccess((req) => spaceIdOf.sprint(req.params.id), 'Sprint not found.');
@@ -175,7 +180,7 @@ router.post('/sprints/:id/complete', sprintAccess, mayUpdateSprint, (req, res, n
         const space = db.prepare('SELECT id, code FROM spaces WHERE id = ?').get(sprint.space_id);
         target = createSprint(space);
       }
-      moveItemsTo(sprint.space_id, openIds, target ? target.id : null);
+      moveItemsTo(sprint.space_id, openIds, target ? target.id : null, req.user);
       updateSprint(sprint.id, { status: 'completed', completed_at: nowIso() });
       logActivity({ spaceId: sprint.space_id, description: `completed sprint ${sprint.name}` });
       return { completedCount: items.length - openIds.length, movedCount: openIds.length };
@@ -195,7 +200,7 @@ router.delete('/sprints/:id', sprintAccess, requirePermission('sprint.delete', s
     if (!sprint) return res.status(404).json({ error: 'Sprint not found.' });
     if (sprint.status === 'completed') return res.status(400).json({ error: 'A completed sprint cannot be deleted.' });
     db.transaction(() => {
-      moveItemsTo(sprint.space_id, sprintItems(sprint.id).map((item) => item.id), null);
+      moveItemsTo(sprint.space_id, sprintItems(sprint.id).map((item) => item.id), null, req.user);
       db.prepare('DELETE FROM sprints WHERE id = ?').run(sprint.id);
       logActivity({ spaceId: sprint.space_id, description: `deleted sprint ${sprint.name}` });
     })();
