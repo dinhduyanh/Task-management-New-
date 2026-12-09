@@ -1,0 +1,81 @@
+/* Empty / loading state of a data table (src/components/common/TableEmptyState.jsx). */
+.tbl-empty-row,
+.tbl-empty-row:hover {
+  background: transparent !important;
+}
+
+.tbl-empty-cell.tbl-empty-cell {
+  height: auto;
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  text-align: center;
+  vertical-align: middle;
+  white-space: normal;
+  overflow: visible;
+  max-width: none;
+}
+
+.tbl-empty {
+  position: sticky;
+  left: 0;
+  display: flex;
+  width: 100%;
+  min-height: 220px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 32px 20px;
+  color: var(--tf-fg-6b778c);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.tbl-empty.is-compact {
+  min-height: 140px;
+  padding: 22px 16px;
+}
+
+.tbl-empty-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tf-bg-f1f2f4);
+  color: var(--tf-fg-6b778c);
+}
+
+.tbl-empty.is-compact .tbl-empty-icon {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 4px;
+}
+
+.tbl-empty-title {
+  color: var(--tf-fg-172b4d);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.tbl-empty.is-compact .tbl-empty-title {
+  font-size: 13px;
+}
+
+.tbl-empty-text {
+  max-width: 440px;
+  color: var(--tf-fg-6b778c);
+  font-size: 12.5px;
+}
+
+.tbl-empty-action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}

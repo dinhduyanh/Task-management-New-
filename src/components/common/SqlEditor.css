@@ -1,0 +1,110 @@
+/* SQL editor colours (Visual Studio Code "Light+" and "Dark+"). Used by SqlEditor.jsx. */
+:root {
+  --tf-sql-bg: #ffffff;
+  --tf-sql-text: #1f1f1f;
+  --tf-sql-border: #e4e6ea;
+  --tf-sql-keyword: #0000ff;
+  --tf-sql-type: #0000ff;
+  --tf-sql-function: #795e26;
+  --tf-sql-column: #001080;
+  --tf-sql-table: #267f99;
+  --tf-sql-alias: #0070c1;
+  --tf-sql-variable: #af00db;
+  --tf-sql-string: #a31515;
+  --tf-sql-number: #098658;
+  --tf-sql-comment: #008000;
+  --tf-sql-operator: #000000;
+  --tf-sql-punctuation: #383a42;
+  --tf-sql-caret: #000000;
+  --tf-sql-gutter-bg: #fafbfc;
+  --tf-sql-gutter: #8c959f;
+  --tf-sql-gutter-active: #0b216f;
+  --tf-sql-active-line: #f2f6fc;
+  --tf-sql-selection: #add6ff;
+  --tf-sql-bracket: #e1f0ff;
+  --tf-sql-bracket-border: #b9b9b9;
+  --tf-sql-panel: #f3f3f3;
+}
+
+:root[data-theme="dark"] {
+  --tf-sql-bg: #1e1e1e;
+  --tf-sql-text: #d4d4d4;
+  --tf-sql-border: #333740;
+  --tf-sql-keyword: #569cd6;
+  --tf-sql-type: #569cd6;
+  --tf-sql-function: #dcdcaa;
+  --tf-sql-column: #9cdcfe;
+  --tf-sql-table: #4ec9b0;
+  --tf-sql-alias: #4fc1ff;
+  --tf-sql-variable: #c586c0;
+  --tf-sql-string: #ce9178;
+  --tf-sql-number: #b5cea8;
+  --tf-sql-comment: #6a9955;
+  --tf-sql-operator: #d4d4d4;
+  --tf-sql-punctuation: #d4d4d4;
+  --tf-sql-caret: #aeafad;
+  --tf-sql-gutter-bg: #1e1e1e;
+  --tf-sql-gutter: #6e7681;
+  --tf-sql-gutter-active: #c6c6c6;
+  --tf-sql-active-line: #2a2d2e;
+  --tf-sql-selection: #264f78;
+  --tf-sql-bracket: #0064001a;
+  --tf-sql-bracket-border: #888888;
+  --tf-sql-panel: #252526;
+}
+
+.tf-sql-editor {
+  overflow: hidden;
+  min-height: 0;
+  border: 1px solid var(--tf-sql-border);
+  border-radius: 6px;
+  background: var(--tf-sql-bg);
+}
+
+.tf-sql-editor:focus-within {
+  border-color: var(--tf-bd-4c9aff);
+  box-shadow: 0 0 0 1px var(--tf-bd-4c9aff);
+}
+
+.tf-sql-editor .cm-editor {
+  height: 100%;
+}
+
+/* Context colours set by the editor (functions, aliases, tables) win over the grammar's. */
+.tf-sql-editor .cm-sql-function,
+.tf-sql-editor .cm-sql-function * { color: var(--tf-sql-function) !important; }
+.tf-sql-editor .cm-sql-alias,
+.tf-sql-editor .cm-sql-alias * { color: var(--tf-sql-alias) !important; }
+.tf-sql-editor .cm-sql-table,
+.tf-sql-editor .cm-sql-table * { color: var(--tf-sql-table) !important; }
+
+/* Completion list, search panel and fold markers follow the editor theme. */
+.tf-sql-editor .cm-tooltip {
+  border: 1px solid var(--tf-sql-border);
+  border-radius: 6px;
+  background: var(--tf-sql-panel);
+  color: var(--tf-sql-text);
+  overflow: hidden;
+}
+
+.tf-sql-editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--tf-sql-selection);
+  color: var(--tf-sql-text);
+}
+
+.tf-sql-editor .cm-panels {
+  border-color: var(--tf-sql-border);
+  background: var(--tf-sql-panel);
+  color: var(--tf-sql-text);
+}
+
+.tf-sql-editor .cm-panels input,
+.tf-sql-editor .cm-panels button {
+  color: inherit;
+}
+
+.tf-sql-editor .cm-foldPlaceholder {
+  border-color: var(--tf-sql-border);
+  background: var(--tf-sql-active-line);
+  color: var(--tf-sql-gutter);
+}

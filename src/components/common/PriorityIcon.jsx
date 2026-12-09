@@ -1,4 +1,5 @@
 import './PriorityIcon.css';
+import { tr } from '../../i18n';
 
 /**
  * Priority icons inspired by the Nexus reference UI.
@@ -58,7 +59,7 @@ export default function PriorityIcon({ priority, size = 16 }) {
       strokeWidth={normalizedPriority === 'medium' ? 2.5 : 2.1}
       strokeLinecap="round"
       strokeLinejoin="round"
-      aria-label={`${priority || 'Medium'} priority`}
+      aria-label={tr('$0 priority', priority || 'Medium')}
       role="img"
     >
       {iconShape}

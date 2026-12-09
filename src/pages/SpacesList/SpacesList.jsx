@@ -2,22 +2,29 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Header from '../../components/layout/Header';
 import Sidebar from '../../components/layout/Sidebar';
 import Icon from '../../components/common/Icon';
+import PersonAvatar from '../../components/common/PersonAvatar';
+import DatePicker from '../../components/common/DatePicker';
 import PriorityIcon from '../../components/common/PriorityIcon';
 import { getInitialStatus, getIssueStatus, getTransitionOptions, validateIssueTransition } from './workflows';
 import TaskDetailDrawer from './TaskDetailDrawer';
+import {
+  ISSUE_TYPES, STATUSES, PRIORITIES, ORDER_PRESETS,
+  issueKey, issueSummary, issueType, issueTypeOf, assigneeName, dateValue,
+  formatDateTime, toDateInputValue, formatDateOnly, getInitials, iconForType,
+  matchesIssueFilters, sortIssues, buildIssueTree, newestKeyFirst
+} from './issueHelpers';
+import { ExtraFilterControls, MoreFilters, MultiFilter, OrderFilter } from './IssueFilters';
+import ProjectHeader from './ProjectHeader';
+import { useAppShell } from '../../context/appShellContext';
+import { canInSpace, useProjectPermissions, userAsPerson } from '../../services/projectPermissions';
+import { api } from '../../services/api';
+import { FILE_ACCEPT, formatBytes, validateUploadFile } from '../../services/fileTypes';
 import './SpacesList.css';
 import './GlobalCreateSearch.css';
+import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
+import TableEmptyState from '../../components/common/TableEmptyState';
 
-const ISSUE_TYPES = ['Epic', 'Task', 'Bug', 'Improvement', 'Story', 'Sub-task', 'Feature'];
-const CHILD_TYPES_BY_PARENT = {
-  Epic: ['Story', 'Task', 'Bug', 'Improvement'],
-  Feature: ['Story', 'Task', 'Bug', 'Improvement'],
-  Story: ['Sub-task'],
-  Task: ['Bug', 'Sub-task'],
-  Bug: ['Sub-task'],
-  Improvement: ['Sub-task'],
-  'Sub-task': []
-};
 const PARENT_TYPES_BY_CHILD = {
   Story: ['Epic', 'Feature'],
   Task: ['Epic', 'Feature'],
@@ -25,131 +32,14 @@ const PARENT_TYPES_BY_CHILD = {
   Improvement: ['Epic', 'Feature'],
   'Sub-task': ['Story', 'Task', 'Bug', 'Improvement']
 };
-const STATUSES = ['Backlog', 'To Do', 'In Progress', 'In Review', 'Blocked', 'Done', 'Cancel'];
-const PRIORITIES = ['High', 'Highest', 'Low', 'Lowest', 'Medium'];
-const ORDER_OPTIONS = ['All', 'Newest created', 'Oldest created', 'Most recently updated', 'Least recently updated', 'Highest priority first', 'Lowest priority first', 'Latest start date', 'Earliest start date', 'Latest due date', 'Earliest due date'];
-const EXTRA_FIELDS = ['Priority', 'Start Date', 'End Date', 'Create Date', 'Updated Date'];
-const PRIORITY_RANK = { Highest: 1, High: 2, Medium: 3, Low: 4, Lowest: 5 };
 
-function issueKey(issue) { return issue.key || issue.code || issue.taskCode || '—'; }
-function issueSummary(issue) { return issue.summary || issue.title || issue.name || 'Untitled work item'; }
-function issueType(issue) {
-  const raw = issue.issueType || issue.type || 'Task';
-  return ISSUE_TYPES.find((type) => type.toLowerCase() === String(raw).toLowerCase()) || String(raw);
-}
-function issueTypeOf(issue) { return issueType(issue); }
-function assigneeName(issue) {
-  if (!issue?.assignee) return '';
-  return typeof issue.assignee === 'string' ? issue.assignee : issue.assignee.name || issue.assignee.fullName || '';
-}
-function dateValue(issue, field) {
-  const names = {
-    createdAt: ['createdAt', 'createdDate', 'createDate', 'created'],
-    updatedAt: ['updatedAt', 'updatedDate', 'lastUpdated'],
-    startDate: ['startDate', 'start'],
-    dueDate: ['dueDate', 'endDate', 'due', 'end']
-  }[field] || [field];
-  for (const name of names) if (issue?.[name] !== undefined && issue?.[name] !== null && issue?.[name] !== '') return issue[name];
-  return null;
-}
-function toDate(value) {
-  if (!value) return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  if (typeof value === 'number') return new Date(value);
-  const text = String(value).trim();
-  const match = text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
-  if (match) return new Date(+match[3], +match[2] - 1, +match[1], +(match[4] || 0), +(match[5] || 0), +(match[6] || 0));
-  const parsed = new Date(text);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-function formatDateTime(value) {
-  const date = toDate(value);
-  if (!date) return 'None';
-  const pad = (number) => String(number).padStart(2, '0');
-  return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-}
-function toDateInputValue(value) {
-  const date = toDate(value);
-  if (!date) return '';
-  const pad = (number) => String(number).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-function formatDateOnly(value) {
-  const date = toDate(value);
-  if (!date) return 'None';
-  const pad = (number) => String(number).padStart(2, '0');
-  return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`;
-}
-function getInitials(value) {
-  const parts = String(value || '').trim().split(/\s+/).filter(Boolean);
-  return parts.length > 1 ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase() : (parts[0] || '—').slice(0, 2).toUpperCase();
-}
-function iconForType(type) {
-  const icons = {
-    Epic: 'epic',
-    Feature: 'feature',
-    Task: 'tasks',
-    Improvement: 'improvement',
-    Bug: 'bug',
-    Story: 'story',
-    'Sub-task': 'subTask'
-  };
-  return icons[type] || 'tasks';
-}
-
-function MultiFilter({ label, options, selected, onChange, width = 190, showPriorityIcons = false }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const shown = options.filter((option) => option.toLowerCase().includes(query.toLowerCase()));
-  return (
-    <div className="slv-filter-wrap">
-      <button type="button" className={`slv-filter-pill ${open ? 'is-open' : ''}`} onClick={() => { setOpen((value) => !value); setQuery(''); }}>
-        <span>{label}</span><b>{selected.length ? selected.length : 'All'}</b><Icon name="chevron" size={13} />
-      </button>
-      {open && <div className="slv-popover" style={{ width }}>
-        <div className="slv-popover-search"><Icon name="search" size={14} /><input autoFocus placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-        <div className="slv-popover-options">
-          {shown.length ? shown.map((option) => <label className="slv-option" key={option}><input type="checkbox" checked={selected.includes(option)} onChange={() => onChange(selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option])} />{showPriorityIcons && <PriorityIcon priority={option} size={16} />}<span>{option}</span></label>) : <div className="slv-no-options">No options found</div>}
-        </div>
-        <div className="slv-popover-footer"><button type="button" onClick={() => onChange([])}>Clear</button><button type="button" className="primary-link" onClick={() => setOpen(false)}>Done</button></div>
-      </div>}
-    </div>
-  );
-}
-
-function OrderFilter({ value, onChange }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const shown = ORDER_OPTIONS.filter((item) => item.toLowerCase().includes(query.toLowerCase()));
-  return <div className="slv-filter-wrap">
-    <button type="button" className={`slv-filter-pill ${open ? 'is-open' : ''}`} onClick={() => { setOpen((v) => !v); setQuery(''); }}><span>Order by</span><b>{value}</b><Icon name="chevron" size={13} /></button>
-    {open && <div className="slv-popover slv-order-popover">
-      <div className="slv-popover-search"><Icon name="search" size={14} /><input autoFocus placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-      <div className="slv-popover-options">{shown.map((item) => <button type="button" key={item} className={`slv-single-option ${value === item ? 'selected' : ''}`} onClick={() => { onChange(item); setOpen(false); }}>{item}{value === item && <Icon name="check" size={14} />}</button>)}</div>
-    </div>}
-  </div>;
-}
-
-function MoreFilters({ selected, onChange }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const shown = EXTRA_FIELDS.filter((field) => field.toLowerCase().includes(query.toLowerCase()));
-  return <div className="slv-filter-wrap">
-    <button type="button" className={`slv-filter-pill ${open ? 'is-open' : ''}`} onClick={() => { setOpen((v) => !v); setQuery(''); }}>More filters{selected.length > 0 && <b className="slv-count">{selected.length}</b>}<Icon name="chevron" size={13} /></button>
-    {open && <div className="slv-popover slv-more-popover">
-      <div className="slv-popover-search"><Icon name="search" size={14} /><input autoFocus placeholder="Search fields" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-      <div className="slv-popover-options">{shown.map((field) => <label className="slv-option" key={field}><input type="checkbox" checked={selected.includes(field)} onChange={() => onChange(selected.includes(field) ? selected.filter((item) => item !== field) : [...selected, field])} /><span>{field}</span></label>)}</div>
-      <div className="slv-popover-footer"><button type="button" onClick={() => onChange([])}>Clear</button><button type="button" className="primary-link" onClick={() => setOpen(false)}>Done</button></div>
-    </div>}
-  </div>;
-}
 
 function SortHeading({ label, field, sort, onSort }) {
   const active = sort.field === field;
-  return <button type="button" className={`slv-sort-heading ${active ? 'active' : ''}`} onClick={() => onSort(field)}><span>{label}</span><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M6 1 3 4h6L6 1Z" fill={active && sort.direction === 'asc' ? '#0052CC' : '#A5ADBA'} /><path d="m6 13 3-3H3l3 3Z" fill={active && sort.direction === 'desc' ? '#0052CC' : '#A5ADBA'} /></svg></button>;
+  return <button type="button" className={`slv-sort-heading ${active ? 'active' : ''}`} onClick={() => onSort(field)}><span>{tr(label)}</span><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M6 1 3 4h6L6 1Z" fill={active && sort.direction === 'asc' ? '#0052CC' : '#A5ADBA'} /><path d="m6 13 3-3H3l3 3Z" fill={active && sort.direction === 'desc' ? '#0052CC' : '#A5ADBA'} /></svg></button>;
 }
 
-function PriorityCell({ value, onChange }) {
+export function PriorityCell({ value, onChange, disabled = false }) {
   const [open, setOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, width: 176 });
   const rootRef = useRef(null);
@@ -193,9 +83,10 @@ function PriorityCell({ value, onChange }) {
         type="button"
         className={`slv-priority-trigger ${open ? 'is-open' : ''}`}
         onClick={toggleMenu}
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Change priority, current priority ${priority}`}
+        aria-label={tr('Change priority, current priority $0', priority)}
       >
         <span className="slv-priority">
           <PriorityIcon priority={priority} size={16} />
@@ -208,7 +99,7 @@ function PriorityCell({ value, onChange }) {
           className="slv-priority-menu"
           style={{ position: 'fixed', top: menuPosition.top, left: menuPosition.left, width: menuPosition.width }}
           role="listbox"
-          aria-label="Choose priority"
+          aria-label={tr('Choose priority')}
         >
           {PRIORITIES.map((option) => (
             <button
@@ -230,7 +121,7 @@ function PriorityCell({ value, onChange }) {
   );
 }
 
-function StatusCell({ issue, allIssues = [], onChange }) {
+export function StatusCell({ issue, allIssues = [], onChange, disabled = false }) {
   const [open, setOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, width: 220 });
   const rootRef = useRef(null);
@@ -276,9 +167,10 @@ function StatusCell({ issue, allIssues = [], onChange }) {
         type="button"
         className={`slv-status ${statusClass}`}
         onClick={toggleMenu}
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Change status, current status ${status}`}
+        aria-label={tr('Change status, current status $0', status)}
       >
         <span>{String(status).toUpperCase()}</span>
         <Icon name="chevron" size={11} />
@@ -288,7 +180,7 @@ function StatusCell({ issue, allIssues = [], onChange }) {
           className="slv-status-menu"
           style={{ position: 'fixed', top: menuPosition.top, left: menuPosition.left, width: menuPosition.width }}
           role="listbox"
-          aria-label={`Available workflow transitions for ${issueType(issue)}`}
+          aria-label={tr('Available workflow transitions for $0', issueType(issue))}
         >
           {options.length ? options.map((option) => {
             const optionClass = `slv-status-${option.status.toLowerCase().replace(/\s+/g, '-')}`;
@@ -298,7 +190,7 @@ function StatusCell({ issue, allIssues = [], onChange }) {
                 role="option"
                 aria-selected={false}
                 aria-disabled={option.disabled || undefined}
-                title={option.reason || option.hint || ''}
+                title={option.reason || tr(option.hint) || ''}
                 key={option.status}
                 disabled={option.disabled}
                 className={`slv-status-option ${option.disabled ? 'is-disabled' : ''}`}
@@ -310,12 +202,12 @@ function StatusCell({ issue, allIssues = [], onChange }) {
               >
                 <span className={`slv-status-dot ${optionClass}`} />
                 <span>{option.status}</span>
-                {option.hint && <small className="slv-transition-hint">{option.hint}</small>}
+                {option.hint && <small className="slv-transition-hint">{tr(option.hint)}</small>}
                 {option.disabled && option.reason && <span className="slv-transition-help" title={option.reason}>i</span>}
               </button>
             );
           }) : (
-            <div className="slv-no-transitions">No further transitions available.</div>
+            <div className="slv-no-transitions">{tr('No further transitions available.')}</div>
           )}
         </div>
       )}
@@ -330,13 +222,12 @@ function optionLabel(item) {
   return item?.name || item?.fullName || item?.title || item?.label || item?.email || '';
 }
 
-const CURRENT_USER = {
-  id: 'current-user',
-  name: 'You',
-  fullName: 'You',
-  initials: 'YO',
-  isCurrentUser: true
-};
+/** The signed-in user as a person record (the "Current User" option in user pickers). */
+function useCurrentUserRecord() {
+  const { user } = useAppShell();
+  const person = userAsPerson(user) || { id: '', name: 'You', fullName: 'You', email: '' };
+  return { ...person, initials: getInitials(person.name), isCurrentUser: true };
+}
 
 function getUserId(user) {
   return String(user?.id ?? user?.email ?? user?.username ?? optionLabel(user));
@@ -344,10 +235,11 @@ function getUserId(user) {
 
 // Inline assignee selector. It remains available after assignment so the
 // user can reopen it and change or clear the assignee at any time.
-function AssigneeCell({ value, members, onAssign }) {
+export function AssigneeCell({ value, members, onAssign, disabled = false }) {
+  const CURRENT_USER = useCurrentUserRecord();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, width: 232 });
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, width: 260 });
   const rootRef = useRef(null);
 
   function toggleMenu(event) {
@@ -356,7 +248,7 @@ function AssigneeCell({ value, members, onAssign }) {
       return;
     }
     const rect = event.currentTarget.getBoundingClientRect();
-    const width = 232;
+    const width = 260;
     const estimatedHeight = Math.min(330, 105 + (Array.isArray(members) ? members.length : 0) * 43);
     const top = window.innerHeight - rect.bottom < estimatedHeight + 8
       ? Math.max(8, rect.top - estimatedHeight - 4)
@@ -404,17 +296,17 @@ function AssigneeCell({ value, members, onAssign }) {
     ? currentUser
     : otherUsers.find((member) => getUserId(member) === selectedId) || value || null;
   const selectedName = selectedUser
-    ? (selectedId === CURRENT_USER.id ? 'You' : optionLabel(selectedUser) || String(selectedUser))
-    : 'Unassigned';
+    ? (selectedId === CURRENT_USER.id ? optionLabel(currentUser) : optionLabel(selectedUser) || String(selectedUser))
+    : tr('Unassigned');
 
   function choose(user) {
     onAssign(user ? {
       id: getUserId(user),
-      name: getUserId(user) === CURRENT_USER.id ? 'You' : optionLabel(user),
-      fullName: getUserId(user) === CURRENT_USER.id ? 'You' : (user.fullName || optionLabel(user)),
+      // Store the real name: "You" is only how the signed-in user sees themself.
+      name: optionLabel(user),
+      fullName: user.fullName || optionLabel(user),
       email: user?.email || '',
-      initials: user?.initials || getInitials(optionLabel(user)),
-      isCurrentUser: getUserId(user) === CURRENT_USER.id
+      initials: getInitials(optionLabel(user))
     } : null);
     setOpen(false);
     setQuery('');
@@ -426,20 +318,23 @@ function AssigneeCell({ value, members, onAssign }) {
         type="button"
         className={`slv-assignee-trigger ${open ? 'is-open' : ''} ${selectedUser ? 'has-assignee' : 'is-unassigned'}`}
         onClick={(event) => { setQuery(''); toggleMenu(event); }}
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={selectedUser ? `Change assignee, currently ${selectedName}` : 'Assign work item'}
+        aria-label={selectedUser ? tr('Change assignee, currently $0', selectedName) : tr('Assign work item')}
       >
-        {selectedUser && <span className="slv-assignee-avatar">{selectedId === CURRENT_USER.id ? 'YO' : getInitials(selectedName)}</span>}
+        {selectedUser
+          ? <PersonAvatar person={selectedId === CURRENT_USER.id ? CURRENT_USER : selectedUser} className="slv-assignee-avatar" />
+          : <span className="slv-assignee-avatar is-empty" aria-hidden="true"><Icon name="user" size={12} /></span>}
         <span className="slv-assignee-name">{selectedName}</span>
         <span className="slv-assignee-action"><Icon name={selectedUser ? 'chevron' : 'plus'} size={13} /></span>
       </button>
 
       {open && (
-        <div className="slv-assignee-menu" style={{ position: 'fixed', top: menuPosition.top, left: menuPosition.left, width: menuPosition.width }} role="listbox" aria-label="Choose assignee">
+        <div className="slv-assignee-menu" style={{ position: 'fixed', top: menuPosition.top, left: menuPosition.left, width: menuPosition.width }} role="listbox" aria-label={tr('Choose assignee')}>
           <div className="slv-assignee-search">
             <Icon name="search" size={14} />
-            <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search users" />
+            <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr('Search')} aria-label={tr('Search users')} />
           </div>
 
           <button
@@ -450,7 +345,7 @@ function AssigneeCell({ value, members, onAssign }) {
             onClick={() => choose(null)}
           >
             <span className="slv-assignee-check">{!selectedUser && <Icon name="check" size={11} />}</span>
-            <span>Unassigned</span>
+            <span>{tr('Unassigned')}</span>
           </button>
 
           {showCurrentUser && (
@@ -462,8 +357,8 @@ function AssigneeCell({ value, members, onAssign }) {
               onClick={() => choose(currentUser)}
             >
               <span className="slv-assignee-check">{selectedId === CURRENT_USER.id && <Icon name="check" size={11} />}</span>
-              <span className="slv-assignee-current-icon"><Icon name="user" size={13} /></span>
-              <span className="slv-assignee-option-label">Current User</span>
+              <PersonAvatar person={currentUser} className="slv-assignee-avatar" />
+              <span className="slv-assignee-option-label slv-current-label" title={tr('$0 (Current user)', optionLabel(currentUser))}><span className="slv-current-name">{optionLabel(currentUser)}</span><small className="slv-current-tag">{tr('(Current user)')}</small></span>
               {selectedId === CURRENT_USER.id && <Icon name="check" size={14} />}
             </button>
           )}
@@ -482,7 +377,7 @@ function AssigneeCell({ value, members, onAssign }) {
                 onClick={() => choose(member)}
               >
                 <span className="slv-assignee-check">{selected && <Icon name="check" size={11} />}</span>
-                <span className="slv-assignee-avatar">{getInitials(name)}</span>
+                <PersonAvatar person={member} className="slv-assignee-avatar" />
                 <span className="slv-assignee-option-label" title={`${name}${member.email ? ` – ${member.email}` : ''}`}>{name}</span>
                 {selected && <Icon name="check" size={14} />}
               </button>
@@ -490,10 +385,10 @@ function AssigneeCell({ value, members, onAssign }) {
           })}
 
           {!showCurrentUser && visibleUsers.length === 0 && (
-            <div className="slv-assignee-empty">No users match your search.</div>
+            <div className="slv-assignee-empty">{tr('No users match your search.')}</div>
           )}
           {showCurrentUser && visibleUsers.length === 0 && (
-            <div className="slv-assignee-hint" title="Only Current User is available until the system user directory is connected.">Only Current User is available...</div>
+            <div className="slv-assignee-hint" title={tr('Only Current User is available until the system user directory is connected.')}>{tr('Only Current User is available...')}</div>
           )}
         </div>
       )}
@@ -502,23 +397,28 @@ function AssigneeCell({ value, members, onAssign }) {
 }
 
 
-function EditableDateCell({ value, onChange, label }) {
+export function EditableDateCell({ value, onChange, label, disabled = false }) {
   const inputValue = toDateInputValue(value);
+  if (disabled) return <span className="slv-inline-date is-readonly">{formatDateOnly(value)}</span>;
   return (
-    <label className="slv-inline-date" title={`Choose ${label}`}>
-      <span>{formatDateOnly(value)}</span>
-      <Icon name="calendar" size={13} />
-      <input
-        type="date"
-        value={inputValue}
-        onChange={(event) => onChange(event.target.value || null)}
-        aria-label={`Choose ${label}`}
-      />
-    </label>
+    <DatePicker
+      value={inputValue}
+      onChange={(next) => onChange(next || null)}
+      ariaLabel={tr(label)}
+      renderTrigger={({ ref, open, toggle }) => (
+        <span ref={ref} className="slv-inline-date-wrap">
+          <button type="button" className={`slv-inline-date ${open ? 'is-open' : ''}`} onClick={toggle} title={tr('Choose $0', label)} aria-label={tr('Choose $0', label)} aria-haspopup="dialog" aria-expanded={open}>
+            <span>{formatDateOnly(value)}</span>
+            <Icon name="calendar" size={13} />
+          </button>
+        </span>
+      )}
+    />
   );
 }
 
 function SearchableUserField({ label, value, onChange, members, placeholder, required = false }) {
+  const CURRENT_USER = useCurrentUserRecord();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const rootRef = useRef(null);
@@ -570,7 +470,7 @@ function SearchableUserField({ label, value, onChange, members, placeholder, req
 
   return (
     <div className="slv-field">
-      <span>{label}{required && <b> *</b>}</span>
+      <span>{tr(label)}{required && <b> *</b>}</span>
       <div className="slv-user-picker" ref={rootRef}>
         <button
           type="button"
@@ -581,8 +481,8 @@ function SearchableUserField({ label, value, onChange, members, placeholder, req
         >
           <span className={selectedUser ? '' : 'placeholder'}>
             {selectedUser
-              ? (value === CURRENT_USER.id ? 'Current User' : optionLabel(selectedUser))
-              : placeholder}
+              ? (value === CURRENT_USER.id ? optionLabel(currentUser) : optionLabel(selectedUser))
+              : tr(placeholder)}
           </span>
           <Icon name="chevron" size={14} />
         </button>
@@ -595,8 +495,8 @@ function SearchableUserField({ label, value, onChange, members, placeholder, req
                 autoFocus
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search users"
-                aria-label={`Search ${label}`}
+                placeholder={tr('Search users')}
+                aria-label={tr('Search $0', label)}
               />
             </div>
 
@@ -608,10 +508,10 @@ function SearchableUserField({ label, value, onChange, members, placeholder, req
                 className={`slv-user-option current-user ${value === CURRENT_USER.id ? 'selected' : ''}`}
                 onClick={() => choose(currentUser)}
               >
-                <span className="slv-user-avatar">YO</span>
+                <PersonAvatar person={currentUser} className="slv-user-avatar" />
                 <span className="slv-user-option-text">
-                  <strong>Current User</strong>
-                  <small>{optionLabel(currentUser)}</small>
+                  <strong>{optionLabel(currentUser)}</strong>
+                  <small>{tr('Current user')}</small>
                 </span>
                 {value === CURRENT_USER.id && <Icon name="check" size={15} />}
               </button>
@@ -629,7 +529,7 @@ function SearchableUserField({ label, value, onChange, members, placeholder, req
                   key={id}
                   onClick={() => choose(user)}
                 >
-                  <span className="slv-user-avatar">{getInitials(optionLabel(user))}</span>
+                  <PersonAvatar person={user} className="slv-user-avatar" />
                   <span className="slv-user-option-text">
                     <strong>{optionLabel(user)}</strong>
                     {user.email && <small>{user.email}</small>}
@@ -642,14 +542,12 @@ function SearchableUserField({ label, value, onChange, members, placeholder, req
             {!showCurrentUser && filteredUsers.length === 0 && (
               <div className="slv-user-picker-empty">
                 {otherUsers.length
-                  ? 'No users match your search.'
-                  : 'No other users are available in this Space yet.'}
+                  ? tr('No users match your search.')
+                  : tr('No other users are available in this Space yet.')}
               </div>
             )}
             {showCurrentUser && filteredUsers.length === 0 && otherUsers.length === 0 && (
-              <div className="slv-user-picker-hint">
-                The system user directory will be connected through Backend later.
-              </div>
+              <div className="slv-user-picker-hint">{tr('The system user directory will be connected through Backend later.')}</div>
             )}
           </div>
         )}
@@ -659,9 +557,13 @@ function SearchableUserField({ label, value, onChange, members, placeholder, req
 }
 
 
-function resolveAssigneeRecord(userId, members = []) {
+function resolveAssigneeRecord(userId, members = [], currentUser = null) {
   if (!userId) return null;
-  if (String(userId) === CURRENT_USER.id) return { ...CURRENT_USER };
+  if (currentUser?.id && String(userId) === currentUser.id) {
+    const record = { ...currentUser };
+    delete record.isCurrentUser; // a per-viewer flag, never stored
+    return record;
+  }
   const member = (Array.isArray(members) ? members : []).find((item) => getUserId(item) === String(userId));
   if (!member) return null;
   const name = optionLabel(member);
@@ -676,31 +578,33 @@ function resolveAssigneeRecord(userId, members = []) {
   };
 }
 
-function StartTransitionModal({ issues, members, assigneeId, onAssigneeChange, onClose, onConfirm }) {
+/** Asks for an assignee before unassigned work items move to In Progress. Calls onConfirm(assigneeRecord). */
+export function StartTransitionModal({ issues, members, assigneeId, onAssigneeChange, onClose, onConfirm }) {
+  const CURRENT_USER = useCurrentUserRecord();
   const isBulk = issues.length > 1;
   return (
     <div className="slv-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="slv-modal slv-confirm-modal slv-start-modal" role="dialog" aria-modal="true" aria-labelledby="slv-start-title">
         <div className="slv-modal-head">
           <div>
-            <h2 id="slv-start-title">{isBulk ? 'Start work items' : 'Start'}</h2>
-            {isBulk && <p>Select one assignee for the unassigned work items.</p>}
+            <h2 id="slv-start-title">{isBulk ? tr('Start work items') : tr('Start')}</h2>
+            {isBulk && <p>{tr('Select one assignee for the unassigned work items.')}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close">×</button>
+          <button type="button" onClick={onClose} aria-label={tr('Close')}>×</button>
         </div>
         <div className="slv-modal-content">
           <SearchableUserField
-            label="Assignee"
+            label={tr('Assignee')}
             value={assigneeId}
             onChange={onAssigneeChange}
             members={members}
-            placeholder="Select Assignee"
+            placeholder={tr('Select Assignee')}
             required
           />
         </div>
         <div className="slv-modal-foot">
-          <button type="button" className="slv-btn secondary" onClick={onClose}>Cancel</button>
-          <button type="button" className="slv-btn primary" disabled={!assigneeId} onClick={onConfirm}>Update</button>
+          <button type="button" className="slv-btn secondary" onClick={onClose}>{tr('Cancel')}</button>
+          <button type="button" className="slv-btn primary" disabled={!assigneeId} onClick={() => { const assignee = resolveAssigneeRecord(assigneeId, members, CURRENT_USER); if (assignee) onConfirm(assignee); }}>{tr('Update')}</button>
         </div>
       </div>
     </div>
@@ -742,7 +646,7 @@ function ParentIssueField({ issues = [], value, onChange, required, issueType: c
 
   return (
     <div className="slv-field">
-      <span>Parent {required && <b>*</b>}</span>
+      <span>{tr('Parent')}{' '}{required && <b>*</b>}</span>
       <div className="slv-parent-picker" ref={rootRef}>
         <button
           type="button"
@@ -751,14 +655,14 @@ function ParentIssueField({ issues = [], value, onChange, required, issueType: c
           aria-haspopup="listbox"
           aria-expanded={open}
         >
-          <span>{selectedIssue ? `${issueKey(selectedIssue)} - ${issueSummary(selectedIssue)}` : 'Select Parent'}</span>
+          <span>{selectedIssue ? `${issueKey(selectedIssue)} - ${issueSummary(selectedIssue)}` : tr('Select Parent')}</span>
           <Icon name="chevron" size={14} />
         </button>
         {open && (
           <div className="slv-parent-picker-menu" role="listbox">
             <div className="slv-user-picker-search">
               <Icon name="search" size={14} />
-              <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search parent work items" />
+              <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr('Search parent work items')} />
             </div>
             {visibleIssues.length ? visibleIssues.map((issue) => {
               const selected = String(value) === String(issue.id);
@@ -776,12 +680,12 @@ function ParentIssueField({ issues = [], value, onChange, required, issueType: c
                   <small>{issueTypeOf(issue)}</small>
                 </button>
               );
-            }) : <div className="slv-user-picker-empty">{compatibleIssues.length ? 'No parent work items match your search.' : safeIssues.length ? `No compatible Parent work items are available for ${childIssueType}.` : 'No work items are available to select as Parent.'}</div>}
-            {value && <button type="button" className="slv-parent-clear" onClick={() => { onChange(''); setOpen(false); }}>Clear parent</button>}
+            }) : <div className="slv-user-picker-empty">{compatibleIssues.length ? tr('No parent work items match your search.') : safeIssues.length ? tr('No compatible Parent work items are available for $0.', childIssueType) : tr('No work items are available to select as Parent.')}</div>}
+            {value && <button type="button" className="slv-parent-clear" onClick={() => { onChange(''); setOpen(false); }}>{tr('Clear parent')}</button>}
           </div>
         )}
       </div>
-      {required && <small className="slv-field-hint">A Parent must be selected before creating a Sub-task.</small>}
+      {required && <small className="slv-field-hint">{tr('A Parent must be selected before creating a Sub-task.')}</small>}
     </div>
   );
 }
@@ -825,19 +729,19 @@ function ProjectSearchSelect({ spaces = [], value = '', onChange = () => {} }) {
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span>{selectedSpace ? (selectedSpace.name || selectedSpace.code || 'Untitled Space') : 'Select Project'}</span>
+        <span>{selectedSpace ? (selectedSpace.name || selectedSpace.code || tr('Untitled Space')) : tr('Select Project')}</span>
         <Icon name="chevron" size={14} />
       </button>
       {open && (
-        <div className="slv-project-picker-popover" role="listbox" aria-label="Select Project">
+        <div className="slv-project-picker-popover" role="listbox" aria-label={tr('Select Project')}>
           <div className="slv-project-picker-search">
             <Icon name="search" size={14} />
             <input
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search Projects"
-              aria-label="Search Projects"
+              placeholder={tr('Search Projects')}
+              aria-label={tr('Search Projects')}
             />
           </div>
           <div className="slv-project-picker-options">
@@ -853,15 +757,15 @@ function ProjectSearchSelect({ spaces = [], value = '', onChange = () => {} }) {
                   onClick={() => { onChange(String(item.id)); setOpen(false); setQuery(''); }}
                 >
                   <span className="slv-project-picker-option-main">
-                    <strong>{item.name || item.code || 'Untitled Space'}</strong>
-                    <small>{item.code || item.taskKeyPrefix || 'Project'}</small>
+                    <strong>{item.name || item.code || tr('Untitled Space')}</strong>
+                    <small>{item.code || item.taskKeyPrefix || tr('Project')}</small>
                   </span>
                   {active && <Icon name="check" size={15} />}
                 </button>
               );
-            }) : <div className="slv-project-picker-empty">No Projects found.</div>}
+            }) : <div className="slv-project-picker-empty">{tr('No Projects found.')}</div>}
           </div>
-          <div className="slv-project-picker-count">{filteredSpaces.length} of {spaces.length} Projects</div>
+          <div className="slv-project-picker-count">{tr('$0 of $1 Projects', filteredSpaces.length, spaces.length)}</div>
         </div>
       )}
     </div>
@@ -891,7 +795,6 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
     description: '',
     priority: 'Medium',
     assigneeId: '',
-    creatorId: '',
     teamId: '',
     releaseId: '',
     labels: [],
@@ -904,17 +807,27 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
     attachments: []
   });
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  // Set when the work item was created but some files failed to upload; the form then only closes.
+  const [createdWithErrors, setCreatedWithErrors] = useState(false);
+  const { replaceWorkItem } = useAppShell();
+  const CURRENT_USER = useCurrentUserRecord();
+  // The new work item will have the signed-in user as its Creator ("User in Field" rules).
+  const { can: canInActiveSpace } = useProjectPermissions(activeSpace);
+  const prospectiveItem = { creatorId: CURRENT_USER.id };
+  const mayAssign = canInActiveSpace('task.assign', prospectiveItem);
+  const mayLink = canInActiveSpace('task.link', prospectiveItem);
+  const mayAttach = canInActiveSpace('attachment.add', prospectiveItem);
+  const creatableSpaces = (Array.isArray(spaces) ? spaces : []).filter((item) => canInSpace(item, 'task.create', null, CURRENT_USER));
 
   const members = Array.isArray(activeSpace?.members) ? activeSpace.members : [];
-  const teams = Array.isArray(activeSpace?.teams) ? activeSpace.teams : [];
+  // Inactive project teams cannot be chosen for new work items.
+  const teams = (Array.isArray(activeSpace?.teams) ? activeSpace.teams : []).filter((team) => team?.status !== 'inactive');
   const releases = Array.isArray(activeSpace?.releases) ? activeSpace.releases : [];
   const memberById = new Map(members.map((member) => [getUserId(member), member]));
   const selectedAssignee = form.assigneeId === CURRENT_USER.id
     ? CURRENT_USER
     : memberById.get(String(form.assigneeId)) || null;
-  const selectedCreator = form.creatorId === CURRENT_USER.id
-    ? CURRENT_USER
-    : memberById.get(String(form.creatorId)) || null;
   const selectedTeam = teams.find((item) => String(item.id ?? item) === String(form.teamId));
   const selectedRelease = releases.find((item) => String(item.id ?? item) === String(form.releaseId));
   const parentIssue = scopedIssues.find((issue) => String(issue.id) === String(form.parentId));
@@ -942,27 +855,27 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
     event.preventDefault();
 
     if (allowProjectSelection && !activeSpace) {
-      setError('Please select a Project.');
+      setError(tr('Please select a Project.'));
       return;
     }
     if (!issueType) {
-      setError('Please select a Work Type.');
+      setError(tr('Please select a Work Type.'));
       return;
     }
     if (!availableIssueTypes.includes(issueType)) {
-      setError('This work type is not allowed under the selected Parent.');
+      setError(tr('This work type is not allowed under the selected Parent.'));
       return;
     }
     if (!form.title.trim()) {
-      setError('Title is required.');
+      setError(tr('Title is required.'));
       return;
     }
     if (isSubTask && !form.parentId) {
-      setError('Parent is required for a Sub-task.');
+      setError(tr('Parent is required for a Sub-task.'));
       return;
     }
     if (form.startDate && form.dueDate && form.dueDate < form.startDate) {
-      setError('Due Date must be on or after Start Date.');
+      setError(tr('Due Date must be on or after Start Date.'));
       return;
     }
 
@@ -974,7 +887,8 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
       priority: form.priority,
       status: getInitialStatus(issueType),
       assignee: selectedAssignee || null,
-      creator: selectedCreator || CURRENT_USER,
+      // The server records the signed-in user as Creator.
+      creator: CURRENT_USER,
       team: selectedTeam || null,
       labels: form.labels,
       release: selectedRelease || null,
@@ -985,17 +899,35 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
       links: form.linkedIssueId
         ? [{ type: form.linkType, issueId: form.linkedIssueId }]
         : [],
-      attachments: form.attachments,
+      // Files are uploaded to the created work item below, not sent as JSON.
+      attachments: [],
       spaceId: activeSpace.id,
       spaceCode: activeSpace.code
     };
 
+    setSubmitting(true);
     try {
       const created = await onCreate(payload);
       if (created === false || created === null) return;
+      const failed = [];
+      for (const file of form.attachments) {
+        try {
+          const result = await api.uploadAttachment(created.id, file);
+          replaceWorkItem(result.workItem);
+        } catch (uploadError) {
+          failed.push(`${file.name} (${uploadError.message})`);
+        }
+      }
+      if (failed.length) {
+        setCreatedWithErrors(true);
+        setError(tr('$0 was created, but $1 file$2 could not be uploaded: $3. You can add them from the work item details.', created.key || 'The work item', failed.length, failed.length === 1 ? '' : 's', failed.join(', ')));
+        return;
+      }
       onClose();
     } catch (createError) {
-      setError(createError?.message || 'Unable to create Work Item. Please try again.');
+      setError(createError?.message || tr('Unable to create Work Item. Please try again.'));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -1005,7 +937,7 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
     const allowedParentTypes = PARENT_TYPES_BY_CHILD[issueType] || [];
     return !allowedParentTypes.length || allowedParentTypes.includes(issueTypeOf(issue));
   });
-  const allowedFileTypes = '.pdf,.xlsx,.xls,.doc,.docx,.jpg,.jpeg,.png';
+  const allowedFileTypes = FILE_ACCEPT;
 
   return (
     <div className="slv-create-backdrop" onMouseDown={(event) => {
@@ -1013,59 +945,59 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
     }}>
       <form className="slv-create-window" onSubmit={submit}>
         <header className="slv-create-header">
-          <button type="button" className="slv-create-close" onClick={onClose} aria-label="Close create work item">
+          <button type="button" className="slv-create-close" onClick={onClose} aria-label={tr('Close create work item')}>
             <Icon name="close" size={16} />
           </button>
-          <h2>Create work item</h2>
+          <h2>{tr('Create work item')}</h2>
         </header>
 
         <div className="slv-create-scroll">
           <div className="slv-create-form-column">
             <section className="slv-create-section">
-              <h3>General information</h3>
+              <h3>{tr('General information')}</h3>
               <div className="slv-create-two-cols">
                 <label className="slv-field">
-                  <span><b>*</b> Project</span>
+                  <span><b>*</b>{' '}{tr('Project')}</span>
                   {allowProjectSelection ? (
                     <ProjectSearchSelect
-                      spaces={Array.isArray(spaces) ? spaces : []}
+                      spaces={creatableSpaces}
                       value={selectedSpaceId}
                       onChange={(nextId) => {
                         setSelectedSpaceId(nextId);
                         setIssueType('');
-                        setForm({ title: '', description: '', priority: 'Medium', assigneeId: '', creatorId: '', teamId: '', releaseId: '', labels: [], labelDraft: '', startDate: '', dueDate: '', linkType: 'Blocks', linkedIssueId: '', parentId: '', attachments: [] });
+                        setForm({ title: '', description: '', priority: 'Medium', assigneeId: '', teamId: '', releaseId: '', labels: [], labelDraft: '', startDate: '', dueDate: '', linkType: 'Blocks', linkedIssueId: '', parentId: '', attachments: [] });
                         setError('');
                       }}
                     />
                   ) : (
-                    <input value={activeSpace?.name || activeSpace?.code || ''} readOnly aria-label="Project" />
+                    <input value={activeSpace?.name || activeSpace?.code || ''} readOnly aria-label={tr('Project')} />
                   )}
                 </label>
                 <label className="slv-field">
-                  <span><b>*</b> Work type</span>
-                  <select value={issueType} disabled={!activeSpace} onChange={(event) => {
+                  <span><b>*</b>{' '}{tr('Work type')}</span>
+                  <Select block value={issueType} disabled={!activeSpace} onChange={(event) => {
                     const nextType = event.target.value;
                     setIssueType(nextType);
                     if (nextType === 'Epic' || nextType === 'Feature') setField('parentId', '');
                     else setError('');
                   }}>
-                    <option value="">Select Work Type</option>
+                    <option value="">{tr('Select Work Type')}</option>
                     {availableIssueTypes.map((type) => <option key={type} value={type}>{type}</option>)}
-                  </select>
+                  </Select>
                 </label>
               </div>
               {allowProjectSelection && !spaces?.length && (
-                <p className="slv-field-hint">No Projects are available. Create a Space before creating a work item.</p>
+                <p className="slv-field-hint">{tr('No Projects are available. Create a Space before creating a work item.')}</p>
               )}
             </section>
 
             {hasConfiguredType && (
               <>
                 <section className="slv-create-section">
-                  <h3>Priority &amp; description</h3>
+                  <h3>{tr('Priority & description')}</h3>
                   <div className="slv-field">
-                    <span>Priority</span>
-                    <div className="slv-priority-choice" role="group" aria-label="Priority">
+                    <span>{tr('Priority')}</span>
+                    <div className="slv-priority-choice" role="group" aria-label={tr('Priority')}>
                       {PRIORITIES.map((priority) => (
                         <button
                           type="button"
@@ -1081,30 +1013,30 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
                   </div>
 
                   <label className="slv-field">
-                    <span>Title <b>*</b></span>
+                    <span>{tr('Title')}{' '}<b>*</b></span>
                     <input
                       autoFocus
                       value={form.title}
                       onChange={(event) => setField('title', event.target.value)}
-                      placeholder="Enter title"
+                      placeholder={tr('Enter title')}
                       required
                     />
                   </label>
 
                   <label className="slv-field slv-description-field">
-                    <span>Description</span>
+                    <span>{tr('Description')}</span>
                     <textarea
                       rows="5"
                       value={form.description}
                       onChange={(event) => setField('description', event.target.value)}
-                      placeholder="Write a description"
+                      placeholder={tr('Write a description')}
                     />
                   </label>
                 </section>
 
                 {showParent && (
                   <section className="slv-create-section">
-                    <h3>Parent relationship</h3>
+                    <h3>{tr('Parent relationship')}</h3>
                     <ParentIssueField
                       issues={compatibleParentIssues}
                       value={form.parentId}
@@ -1117,90 +1049,96 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
 
                 <>
                     <section className="slv-create-section">
-                      <h3>Assignment &amp; details</h3>
-                      <SearchableUserField
-                        label="Assignee"
-                        value={form.assigneeId}
-                        onChange={(value) => setField('assigneeId', value)}
-                        members={members}
-                        placeholder="Unassigned"
-                      />
-                      <SearchableUserField
-                        label="Creator"
-                        value={form.creatorId}
-                        onChange={(value) => setField('creatorId', value)}
-                        members={members}
-                        placeholder="Select Creator"
-                      />
+                      <h3>{tr('Assignment & details')}</h3>
+                      {mayAssign ? (
+                        <SearchableUserField
+                          label={tr('Assignee')}
+                          value={form.assigneeId}
+                          onChange={(value) => setField('assigneeId', value)}
+                          members={members}
+                          placeholder={tr('Unassigned')}
+                        />
+                      ) : (
+                        <label className="slv-field">
+                          <span>{tr('Assignee')}</span>
+                          <input value={tr('Unassigned')} readOnly aria-label={tr('Assignee')} />
+                          <small className="slv-field-hint">{tr('You do not have the Assign issue permission in this project.')}</small>
+                        </label>
+                      )}
                       <label className="slv-field">
-                        <span>Team</span>
-                        <select value={form.teamId} onChange={(event) => setField('teamId', event.target.value)}>
-                          <option value="">{teams.length ? 'Select Team' : 'No teams available'}</option>
+                        <span>{tr('Creator')}</span>
+                        <input value={CURRENT_USER.name} readOnly aria-label={tr('Creator')} />
+                        <small className="slv-field-hint">{tr('Set automatically to the person who creates the work item.')}</small>
+                      </label>
+                      <label className="slv-field">
+                        <span>{tr('Team')}</span>
+                        <Select block value={form.teamId} onChange={(event) => setField('teamId', event.target.value)}>
+                          <option value="">{teams.length ? tr('Select Team') : tr('No teams available')}</option>
                           {teams.map((team) => (
                             <option key={team.id || optionLabel(team)} value={team.id ?? team}>
                               {optionLabel(team)}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
                       <div className="slv-field slv-label-field">
-                        <span>Labels</span>
+                        <span>{tr('Labels')}</span>
                         <div className="slv-label-input">
                           {form.labels.map((label) => (
                             <span className="slv-label-chip" key={label}>
-                              {label}
-                              <button type="button" onClick={() => setField('labels', form.labels.filter((item) => item !== label))} aria-label={`Remove ${label}`}>×</button>
+                              {tr(label)}
+                              <button type="button" onClick={() => setField('labels', form.labels.filter((item) => item !== label))} aria-label={tr('Remove $0', label)}>×</button>
                             </span>
                           ))}
                           <input
                             value={form.labelDraft}
                             onChange={(event) => setField('labelDraft', event.target.value)}
                             onKeyDown={addLabel}
-                            placeholder="Enter label and press Enter"
+                            placeholder={tr('Enter label and press Enter')}
                           />
                         </div>
                       </div>
                       <label className="slv-field">
-                        <span>Release</span>
-                        <select value={form.releaseId} onChange={(event) => setField('releaseId', event.target.value)}>
-                          <option value="">{releases.length ? 'Select Release' : 'No releases available'}</option>
+                        <span>{tr('Release')}</span>
+                        <Select block value={form.releaseId} onChange={(event) => setField('releaseId', event.target.value)}>
+                          <option value="">{releases.length ? tr('Select Release') : tr('No releases available')}</option>
                           {releases.map((release) => (
                             <option key={release.id || optionLabel(release)} value={release.id ?? release}>
                               {optionLabel(release)}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
-                      <label className="slv-field">
-                        <span>Start Date</span>
-                        <input type="date" value={form.startDate} onChange={(event) => setField('startDate', event.target.value)} />
-                      </label>
-                      <label className="slv-field">
-                        <span>Due Date</span>
-                        <input type="date" value={form.dueDate} onChange={(event) => setField('dueDate', event.target.value)} />
-                      </label>
+                      <div className="slv-field">
+                        <span>{tr('Start Date')}</span>
+                        <DatePicker value={form.startDate} max={form.dueDate || undefined} onChange={(value) => setField('startDate', value)} ariaLabel={tr('Start Date')} />
+                      </div>
+                      <div className="slv-field">
+                        <span>{tr('Due Date')}</span>
+                        <DatePicker value={form.dueDate} min={form.startDate || undefined} onChange={(value) => setField('dueDate', value)} ariaLabel={tr('Due Date')} />
+                      </div>
                     </section>
 
-                    <section className="slv-create-section">
-                      <h3>Link work items</h3>
+                    {mayLink && <section className="slv-create-section">
+                      <h3>{tr('Link work items')}</h3>
                       <div className="slv-link-row">
-                        <select value={form.linkType} onChange={(event) => setField('linkType', event.target.value)} aria-label="Link type">
+                        <Select block value={form.linkType} onChange={(event) => setField('linkType', event.target.value)} aria-label={tr('Link type')}>
                           {relationOptions.map((type) => <option key={type}>{type}</option>)}
-                        </select>
-                        <select value={form.linkedIssueId} onChange={(event) => setField('linkedIssueId', event.target.value)} aria-label="Work item to link">
-                          <option value="">Search work items</option>
+                        </Select>
+                        <Select block value={form.linkedIssueId} onChange={(event) => setField('linkedIssueId', event.target.value)} aria-label={tr('Work item to link')}>
+                          <option value="">{tr('Search work items')}</option>
                           {linkedIssueOptions.map((issue) => (
                             <option key={issue.id} value={issue.id}>
                               {issue.key || issue.code || issue.id} — {issueSummary(issue)}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
-                      {!linkedIssueOptions.length && <p className="slv-field-hint">No other work items are available in this Space yet.</p>}
-                    </section>
+                      {!linkedIssueOptions.length && <p className="slv-field-hint">{tr('No other work items are available in this Space yet.')}</p>}
+                    </section>}
 
-                    <section className="slv-create-section">
-                      <h3>Attachments</h3>
+                    {mayAttach && <section className="slv-create-section">
+                      <h3>{tr('Attachments')}</h3>
                       <label className="slv-upload-zone">
                         <input
                           type="file"
@@ -1208,25 +1146,28 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
                           accept={allowedFileTypes}
                           onChange={(event) => {
                             const files = Array.from(event.target.files || []);
-                            if (files.length) setField('attachments', [...form.attachments, ...files]);
+                            const problems = files.map(validateUploadFile).filter(Boolean);
+                            const valid = files.filter((file) => !validateUploadFile(file));
+                            if (valid.length) setField('attachments', [...form.attachments, ...valid]);
+                            setError(problems.join(' '));
                             event.target.value = '';
                           }}
                         />
                         <Icon name="upload" size={25} />
-                        <span>Click or drag files to this area to upload</span>
-                        <small>Support PDF, XLSX, DOC, JPG/JPEG, PNG</small>
+                        <span>{tr('Click or drag files to this area to upload')}</span>
+                        <small>{tr('PDF, Word, Excel, PowerPoint, TXT, CSV, ZIP and images (JPG, PNG, GIF, WEBP), up to 10 MB each')}</small>
                       </label>
                       {form.attachments.length > 0 && (
                         <div className="slv-attachment-list">
                           {form.attachments.map((file, index) => (
                             <div key={`${file.name}-${file.size}-${index}`}>
-                              <span>{file.name}</span>
-                              <button type="button" onClick={() => setField('attachments', form.attachments.filter((_, fileIndex) => fileIndex !== index))} aria-label={`Remove ${file.name}`}>×</button>
+                              <span>{file.name} <small>({formatBytes(file.size)})</small></span>
+                              <button type="button" onClick={() => setField('attachments', form.attachments.filter((_, fileIndex) => fileIndex !== index))} aria-label={tr('Remove $0', file.name)}>×</button>
                             </div>
                           ))}
                         </div>
                       )}
-                    </section>
+                    </section>}
                 </>
               </>
             )}
@@ -1236,25 +1177,61 @@ export function IssueModal({ space = {}, spaces = [], allowProjectSelection = fa
         </div>
 
         <footer className="slv-create-footer">
-          <span className="slv-create-footer-hint">{isSubTask ? 'Parent is required for Sub-task.' : 'Fields marked with * are required.'}</span>
-          <button type="submit" className="slv-btn primary" disabled={!activeSpace || !issueType}>
-            Create work item
-          </button>
+          <span className="slv-create-footer-hint">{isSubTask ? tr('Parent is required for Sub-task.') : tr('Fields marked with * are required.')}</span>
+          {createdWithErrors ? (
+            <button type="button" className="slv-btn primary" onClick={onClose}>{tr('Close')}</button>
+          ) : (
+            <button type="submit" className="slv-btn primary" disabled={!activeSpace || !issueType || submitting}>
+              {submitting ? (form.attachments.length ? tr('Creating and uploading…') : tr('Creating…')) : tr('Create work item')}
+            </button>
+          )}
         </footer>
       </form>
     </div>
   );
 }
-function MoveModal({ spaces, currentSpace, onClose, onMove }) {
+/** Choose the project to move work items to (only projects where the user may create work items). */
+export function MoveModal({ spaces, currentSpace, count = 1, onClose, onMove }) {
   const [target, setTarget] = useState('');
-  const options = spaces.filter((space) => space.id !== currentSpace.id);
-  return <div className="slv-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <div className="slv-modal slv-confirm-modal">
-      <div className="slv-modal-head"><h2>Move work items</h2><button type="button" onClick={onClose} aria-label="Close">×</button></div>
-      <div className="slv-modal-content">{options.length ? <label className="slv-field"><span>Destination Space</span><select value={target} onChange={(event) => setTarget(event.target.value)}><option value="">Select a Space</option>{options.map((item) => <option key={item.id} value={item.id}>{item.name || item.code}</option>)}</select></label> : <p className="slv-confirm-text">There are no other Spaces available.</p>}</div>
-      <div className="slv-modal-foot"><button type="button" className="slv-btn secondary" onClick={onClose}>Cancel</button><button type="button" className="slv-btn primary" disabled={!target} onClick={() => onMove(target)}>Move</button></div>
+  const [busy, setBusy] = useState(false);
+  const CURRENT_USER = useCurrentUserRecord();
+  const options = spaces.filter((space) => String(space.id) !== String(currentSpace?.id) && canInSpace(space, 'task.create', null, CURRENT_USER));
+  async function submit() {
+    setBusy(true);
+    await onMove(target);
+    setBusy(false);
+  }
+  return <div className="slv-modal-backdrop is-top" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="slv-modal slv-confirm-modal" role="dialog" aria-modal="true" aria-label={tr('Move work items')}>
+      <div className="slv-modal-head"><h2>{tr('Move $0', count === 1 ? tr('work item') : tr('$0 work items', count))}</h2><button type="button" onClick={onClose} aria-label={tr('Close')}>×</button></div>
+      <div className="slv-modal-content">
+        {options.length ? <>
+          <label className="slv-field"><span>{tr('Destination project')}</span><Select block value={target} onChange={(event) => setTarget(event.target.value)}><option value="">{tr('Select a project')}</option>{options.map((item) => <option key={item.id} value={item.id}>{item.name || item.code}</option>)}</Select></label>
+          <p className="slv-field-hint">{tr('Moved work items get a key of the destination project and go to its backlog. Sprint, team and release are cleared; sub-tasks move with their parent.')}</p>
+        </> : <p className="slv-confirm-text">{tr('There is no other project where you can create work items.')}</p>}
+      </div>
+      <div className="slv-modal-foot"><button type="button" className="slv-btn secondary" onClick={onClose}>{tr('Cancel')}</button><button type="button" className="slv-btn primary" disabled={!target || busy} onClick={submit}>{busy ? tr('Moving…') : tr('Move')}</button></div>
     </div>
   </div>;
+}
+
+const LIST_VIEW_KEY = 'taskflow.listView';
+
+/** Chevron of an expandable row: right when closed, down when open. */
+function TreeChevron({ open }) {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{open ? <path d="m7 10 5 5 5-5" /> : <path d="m10 7 5 5-5 5" />}</svg>;
+}
+
+/** Rows of the parent / child view: each top-level item, then its open children (any depth). */
+function flattenTree(items, childrenOf, expanded, depth = 0, out = [], seen = new Set()) {
+  for (const issue of items) {
+    const id = String(issue.id);
+    if (seen.has(id)) continue; // never loop on a broken parent chain
+    seen.add(id);
+    out.push({ issue, depth });
+    if (expanded.has(id)) flattenTree(childrenOf.get(id) || [], childrenOf, expanded, depth + 1, out, seen);
+  }
+  return out;
 }
 
 export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavigate = () => {}, onCreateSpace = () => {}, onOpenSpaceSettings = () => {}, onDeleteSpace = () => {}, onCreateTask = () => {}, onUpdateTask = () => {}, onDeleteTasks = () => {}, onMoveTasks = () => {}, onRefresh = () => {}, onGlobalCreate = () => {}, onOpenTask = () => {}, initialTaskId = null, initialTaskOpenRequestId = null, fullPageTaskDetail = false }) {
@@ -1268,6 +1245,9 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
   const [priorityFilter, setPriorityFilter] = useState([]);
   const [dateRanges, setDateRanges] = useState({});
   const [sort, setSort] = useState({ field: '', direction: 'asc' });
+  // 'flat': every work item, newest key first. 'tree': top-level items, children open under their parent.
+  const [viewMode, setViewMode] = useState(() => { try { return localStorage.getItem(LIST_VIEW_KEY) === 'tree' ? 'tree' : 'flat'; } catch { return 'flat'; } });
+  const [expanded, setExpanded] = useState(() => new Set());
   const [selected, setSelected] = useState([]);
   const [page, setPage] = useState(1);
   const [bulkStatus, setBulkStatus] = useState('');
@@ -1281,7 +1261,8 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
   const pageSize = 20;
 
   const autoOpenedTaskRequestRef = useRef(null);
-  const spaceName = space.name || space.code || 'Untitled Space';
+  const { can } = useProjectPermissions(space);
+  const mayCreate = can('task.create');
 
   const inSpace = useMemo(() => {
     const id = String(space.id ?? '');
@@ -1315,59 +1296,50 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
   const assigneeOptions = useMemo(() => [...new Set(inSpace.map(assigneeName).filter(Boolean))].sort(), [inSpace]);
 
   const filtered = useMemo(() => {
-    const keyword = searchApplied.trim().toLowerCase();
-    const rows = inSpace.filter((issue) => {
-      const values = [issueKey(issue), issueSummary(issue), issueType(issue), assigneeName(issue)];
-      const textMatch = !keyword || values.some((value) => String(value || '').toLowerCase().includes(keyword));
-      const typeMatch = !selectedTypes.length || selectedTypes.includes(issueType(issue));
-      const name = assigneeName(issue) || 'Unassigned';
-      const assigneeMatch = !selectedAssignees.length || selectedAssignees.includes(name);
-      const statusMatch = !selectedStatuses.length || selectedStatuses.includes(getIssueStatus(issue));
-      const priorityMatch = !priorityFilter.length || priorityFilter.includes(issue.priority || 'Medium');
-      if (!textMatch || !typeMatch || !assigneeMatch || !statusMatch || !priorityMatch) return false;
-      for (const field of moreFields) {
-        if (field === 'Priority') continue;
-        const dateKey = { 'Start Date': 'startDate', 'End Date': 'dueDate', 'Create Date': 'createdAt', 'Updated Date': 'updatedAt' }[field];
-        const date = toDate(dateValue(issue, dateKey));
-        const range = dateRanges[field] || {};
-        if (range.from && (!date || date < new Date(`${range.from}T00:00:00`))) return false;
-        if (range.to && (!date || date > new Date(`${range.to}T23:59:59`))) return false;
-      }
-      return true;
-    });
-
-    const preset = {
-      'Newest created': ['createdAt', 'desc'], 'Oldest created': ['createdAt', 'asc'],
-      'Most recently updated': ['updatedAt', 'desc'], 'Least recently updated': ['updatedAt', 'asc'],
-      'Highest priority first': ['priority', 'asc'], 'Lowest priority first': ['priority', 'desc'],
-      'Latest start date': ['startDate', 'desc'], 'Earliest start date': ['startDate', 'asc'],
-      'Latest due date': ['dueDate', 'desc'], 'Earliest due date': ['dueDate', 'asc']
-    };
-    const activeSort = sort.field ? [sort.field, sort.direction] : (preset[orderBy] || []);
-    if (activeSort.length) {
-      const [field, direction] = activeSort;
-      rows.sort((a, b) => {
-        if (field === 'priority') {
-          const delta = (PRIORITY_RANK[a.priority] || 99) - (PRIORITY_RANK[b.priority] || 99);
-          return direction === 'asc' ? delta : -delta;
-        }
-        const dateFields = ['createdAt', 'updatedAt', 'startDate', 'dueDate'];
-        if (dateFields.includes(field)) {
-          const av = toDate(dateValue(a, field))?.getTime() ?? (direction === 'asc' ? Number.MAX_SAFE_INTEGER : 0);
-          const bv = toDate(dateValue(b, field))?.getTime() ?? (direction === 'asc' ? Number.MAX_SAFE_INTEGER : 0);
-          return direction === 'asc' ? av - bv : bv - av;
-        }
-        const value = (item) => field === 'assignee' ? assigneeName(item) : field === 'status' ? getIssueStatus(item) : field === 'type' ? issueType(item) : field === 'key' ? issueKey(item) : issueSummary(item);
-        return String(value(a) || '').localeCompare(String(value(b) || '')) * (direction === 'asc' ? 1 : -1);
-      });
-    }
-    return rows;
+    const rows = inSpace.filter((issue) => matchesIssueFilters(issue, {
+      keyword: searchApplied,
+      types: selectedTypes,
+      assignees: selectedAssignees,
+      statuses: selectedStatuses,
+      priorities: priorityFilter,
+      moreFields,
+      dateRanges
+    }));
+    const [field, direction] = sort.field ? [sort.field, sort.direction] : (ORDER_PRESETS[orderBy] || []);
+    // Default order: the most recently created work item key on top.
+    return field ? sortIssues(rows, field, direction) : rows.sort(newestKeyFirst);
   }, [inSpace, searchApplied, selectedTypes, selectedAssignees, selectedStatuses, priorityFilter, moreFields, dateRanges, orderBy, sort]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const tree = useMemo(() => buildIssueTree(filtered), [filtered]);
+  const treeMode = viewMode === 'tree';
+  // In the parent / child view, pages hold top-level items; their open children follow them.
+  const topLevel = treeMode ? tree.roots : filtered;
+  const pageCount = Math.max(1, Math.ceil(topLevel.length / pageSize));
   const currentPage = Math.min(page, pageCount);
-  const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const visibleIds = pageRows.map((issue) => issue.id);
+  const pageTop = topLevel.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const pageRows = treeMode ? flattenTree(pageTop, tree.childrenOf, expanded) : pageTop.map((issue) => ({ issue, depth: 0 }));
+  const visibleIds = pageRows.map((row) => row.issue.id);
+  const expandable = treeMode ? filtered.filter((issue) => tree.childrenOf.has(String(issue.id))) : [];
+  const allExpanded = expandable.length > 0 && expandable.every((issue) => expanded.has(String(issue.id)));
+
+  function changeViewMode(mode) {
+    setViewMode(mode);
+    setPage(1);
+    try { localStorage.setItem(LIST_VIEW_KEY, mode); } catch { /* storage unavailable: keep it for this visit */ }
+  }
+
+  function toggleExpanded(issue) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      const id = String(issue.id);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleExpandAll() {
+    setExpanded(allExpanded ? new Set() : new Set(expandable.map((issue) => String(issue.id))));
+  }
   const allPageSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
   const selectedInSpace = selected.filter((id) => inSpace.some((issue) => issue.id === id));
   const bulkStatusOptions = STATUSES.filter((targetStatus) => selectedInSpace.length > 0 && selectedInSpace.every((issue) => validateIssueTransition(issue, targetStatus, inSpace).allowed));
@@ -1400,9 +1372,10 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
     setSelected([]);
     setBulkStatus('');
   }
-  function moveSelected(targetId) {
+  async function moveSelected(targetId) {
     const target = spaces.find((item) => String(item.id) === String(targetId));
-    if (target) onMoveTasks(selectedInSpace, target);
+    const moved = target ? await onMoveTasks(selectedInSpace, target) : null;
+    if (moved && detailIssueId !== null && moved.some((item) => String(item.id) === String(detailIssueId))) setDetailIssueId(null);
     setSelected([]); setMoveOpen(false);
   }
   async function createIssue(payload) {
@@ -1425,10 +1398,8 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
     setStartRequest(null);
     setStartAssigneeId('');
   }
-  function confirmStartRequest() {
-    if (!startRequest || !startAssigneeId) return;
-    const assignee = resolveAssigneeRecord(startAssigneeId, space.members);
-    if (!assignee) return;
+  function confirmStartRequest(assignee) {
+    if (!startRequest || !assignee) return;
     const needsAssignment = new Set(startRequest.issues.filter((issue) => !assigneeName(issue)).map((issue) => issue.id));
     startRequest.issues.forEach((issue) => {
       const changes = { status: startRequest.targetStatus };
@@ -1438,32 +1409,33 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
     if (startRequest.issues.length > 1) setSelected([]);
     closeStartRequest();
   }
-  function navigateTab(tab) {
-    if (tab === 'Summary') onNavigate('space', { id: space.id, name: spaceName });
-    else if (tab === 'List') onNavigate('spaceList', { id: space.id, name: spaceName });
-    else onNavigate('spaceTab', { id: space.id, name: spaceName, tab });
-  }
-
   return <div className="app-shell spaces-list-shell">
     <Header spaces={spaces} tasks={tasks} onGlobalCreate={onGlobalCreate} onOpenTask={onOpenTask} />
     <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
     <main className="spaces-list-main">
-      <div className="slv-project-heading"><div className="slv-breadcrumb"><span>Projects</span><span>/</span><strong>{spaceName}</strong></div><h1>{spaceName}</h1></div>
-      <nav className="slv-tabs" aria-label="Project navigation">
-        { [['Summary','dashboard'],['Timeline','calendar'],['Board','tasks'],['List','file'],['Backlog','spaces'],['Active Sprints','check'],['Teams','users']].map(([label, icon]) => <button key={label} type="button" className={`slv-tab ${label === 'List' ? 'active' : ''}`} onClick={() => navigateTab(label)}><Icon name={icon} size={15} /><span>{label}</span></button>) }
-      </nav>
+      <ProjectHeader space={space} activeTab="List" onNavigate={onNavigate} />
       <section className="slv-toolbar">
-        <form className="slv-search" onSubmit={applySearch}><Icon name="search" size={15} /><input placeholder="Search" value={searchText} onChange={(event) => setSearchText(event.target.value)} aria-label="Search work items" />{searchText && <button type="button" onClick={() => { setSearchText(''); setSearchApplied(''); }} aria-label="Clear search">×</button>}</form>
-        <MultiFilter label="Issue Type" options={ISSUE_TYPES} selected={selectedTypes} onChange={setSelectedTypes} />
-        <MultiFilter label="Assignee" options={['Unassigned', ...assigneeOptions]} selected={selectedAssignees} onChange={setSelectedAssignees} width={210} />
-        <MultiFilter label="Status" options={STATUSES} selected={selectedStatuses} onChange={setSelectedStatuses} />
+        <form className="slv-search" onSubmit={applySearch}><Icon name="search" size={15} /><input placeholder={tr('Search')} value={searchText} onChange={(event) => setSearchText(event.target.value)} aria-label={tr('Search work items')} />{searchText && <button type="button" onClick={() => { setSearchText(''); setSearchApplied(''); }} aria-label={tr('Clear search')}>×</button>}</form>
+        <MultiFilter label={tr('Issue Type')} options={ISSUE_TYPES} selected={selectedTypes} onChange={setSelectedTypes} />
+        <MultiFilter label={tr('Assignee')} options={['Unassigned', ...assigneeOptions]} selected={selectedAssignees} onChange={setSelectedAssignees} width={210} />
+        <MultiFilter label={tr('Status')} options={STATUSES} selected={selectedStatuses} onChange={setSelectedStatuses} />
         <OrderFilter value={orderBy} onChange={(value) => { setOrderBy(value); setSort({ field: '', direction: 'asc' }); }} />
-        {moreFields.filter((field) => field !== 'Priority').map((field) => <div className="slv-date-filter" key={field}><span>{field}</span><input type="date" value={dateRanges[field]?.from || ''} aria-label={`${field} from`} onChange={(event) => setDateRanges((current) => ({ ...current, [field]: { ...current[field], from: event.target.value } }))} /><span>to</span><input type="date" value={dateRanges[field]?.to || ''} aria-label={`${field} to`} onChange={(event) => setDateRanges((current) => ({ ...current, [field]: { ...current[field], to: event.target.value } }))} /><button type="button" onClick={() => updateExtraFields(moreFields.filter((item) => item !== field))} aria-label={`Remove ${field}`}>×</button></div>)}
-        {moreFields.includes('Priority') && <div className="slv-priority-filter"><MultiFilter label="Priority" options={PRIORITIES} selected={priorityFilter} onChange={setPriorityFilter} showPriorityIcons /><button type="button" onClick={() => updateExtraFields(moreFields.filter((item) => item !== 'Priority'))} aria-label="Remove priority filter">×</button></div>}
+        <ExtraFilterControls
+          moreFields={moreFields}
+          dateRanges={dateRanges}
+          onDateRangesChange={setDateRanges}
+          priorities={priorityFilter}
+          onPrioritiesChange={setPriorityFilter}
+          onRemoveField={(field) => updateExtraFields(moreFields.filter((item) => item !== field))}
+        />
         <MoreFilters selected={moreFields} onChange={updateExtraFields} />
+        <div className="slv-view-switch" role="group" aria-label={tr('List view')}>
+          <button type="button" className={!treeMode ? 'active' : ''} aria-pressed={!treeMode} onClick={() => changeViewMode('flat')} title={tr('All work items, newest first')} aria-label={tr('All work items, newest first')}><Icon name="list" size={15} /></button>
+          <button type="button" className={treeMode ? 'active' : ''} aria-pressed={treeMode} onClick={() => changeViewMode('tree')} title={tr('Parents with their child work items')} aria-label={tr('Parents with their child work items')}><Icon name="subTask" size={15} /></button>
+        </div>
       </section>
 
-      {selectedInSpace.length > 0 && <section className="slv-bulk-bar"><strong>{selectedInSpace.length} selected</strong><label><input type="checkbox" checked={selectedInSpace.length === filtered.length && filtered.length > 0} onChange={(event) => setSelected(event.target.checked ? filtered.map((issue) => issue.id) : [])} /> Select all</label><button type="button" onClick={() => setMoveOpen(true)}><Icon name="spaces" size={14} /> Move issue</button><label className="slv-bulk-status">Change status <select value={bulkStatus} onChange={(event) => applyBulkStatus(event.target.value)} disabled={!bulkStatusOptions.length}><option value="">{bulkStatusOptions.length ? 'Select status' : 'No common transition'}</option>{bulkStatusOptions.map((status) => <option key={status} value={status}>{status}</option>)}</select></label><button type="button" className="delete-action" onClick={() => setDeleteOpen(true)}><Icon name="trash" size={14} /> Delete</button></section>}
+      {selectedInSpace.length > 0 && <section className="slv-bulk-bar"><strong>{tr('$0 selected', selectedInSpace.length)}</strong><label><input type="checkbox" checked={selectedInSpace.length === filtered.length && filtered.length > 0} onChange={(event) => setSelected(event.target.checked ? filtered.map((issue) => issue.id) : [])} />{' '}{tr('Select all')}</label>{selectedInSpace.every((issue) => can('task.move', issue)) && <button type="button" onClick={() => setMoveOpen(true)}><Icon name="spaces" size={14} />{' '}{tr('Move issue')}</button>}<label className="slv-bulk-status">{tr('Change status')}{' '}<Select size="sm" value={bulkStatus} onChange={(event) => applyBulkStatus(event.target.value)} disabled={!bulkStatusOptions.length || !selectedInSpace.every((issue) => can('task.move', issue))}><option value="">{bulkStatusOptions.length ? tr('Select status') : tr('No common transition')}</option>{bulkStatusOptions.map((status) => <option key={status} value={status}>{status}</option>)}</Select></label>{selectedInSpace.every((issue) => can('task.delete', issue)) && <button type="button" className="delete-action" onClick={() => setDeleteOpen(true)}><Icon name="trash" size={14} />{' '}{tr('Delete')}</button>}</section>}
 
       <section className="slv-table-card">
         <div className="slv-table-scroll"><table className="slv-table"><colgroup>
@@ -1476,30 +1448,34 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
           <col className="slv-col-start" />
           <col className="slv-col-end" />
         </colgroup><thead><tr>
-          <th className="slv-check-col"><input type="checkbox" checked={allPageSelected} onChange={togglePage} disabled={!pageRows.length} aria-label="Select all visible rows" /></th>
-          <th className="slv-work-col"><SortHeading label="Work" field="summary" sort={sort} onSort={changeSort} /></th>
-          <th><SortHeading label="Assignee" field="assignee" sort={sort} onSort={changeSort} /></th>
-          <th><SortHeading label="Priority" field="priority" sort={sort} onSort={changeSort} /></th>
-          <th><SortHeading label="Status" field="status" sort={sort} onSort={changeSort} /></th>
-          <th><SortHeading label="Create Date" field="createdAt" sort={sort} onSort={changeSort} /></th>
-          <th><SortHeading label="Start Date" field="startDate" sort={sort} onSort={changeSort} /></th>
-          <th><SortHeading label="End Date" field="dueDate" sort={sort} onSort={changeSort} /></th>
+          <th className="slv-check-col"><input type="checkbox" checked={allPageSelected} onChange={togglePage} disabled={!pageRows.length} aria-label={tr('Select all visible rows')} /></th>
+          <th className="slv-work-col"><div className="slv-work-head">{treeMode && <button type="button" className={`slv-expand-all ${allExpanded ? 'is-open' : ''}`} onClick={toggleExpandAll} disabled={!expandable.length} title={allExpanded ? tr('Collapse all') : tr('Expand all')} aria-label={allExpanded ? tr('Collapse all') : tr('Expand all')}><TreeChevron open={allExpanded} /></button>}<SortHeading label={tr('Work')} field="summary" sort={sort} onSort={changeSort} /></div></th>
+          <th className="is-center"><SortHeading label={tr('Assignee')} field="assignee" sort={sort} onSort={changeSort} /></th>
+          <th className="is-center"><SortHeading label={tr('Priority')} field="priority" sort={sort} onSort={changeSort} /></th>
+          <th className="is-center"><SortHeading label={tr('Status')} field="status" sort={sort} onSort={changeSort} /></th>
+          <th className="is-center"><SortHeading label={tr('Create Date')} field="createdAt" sort={sort} onSort={changeSort} /></th>
+          <th className="is-center"><SortHeading label={tr('Start Date')} field="startDate" sort={sort} onSort={changeSort} /></th>
+          <th className="is-center"><SortHeading label={tr('End Date')} field="dueDate" sort={sort} onSort={changeSort} /></th>
         </tr></thead><tbody>
-          {pageRows.length ? pageRows.map((issue) => {
-            const type = issueType(issue); const assignee = assigneeName(issue);
-            return <tr key={issue.id} className={selected.includes(issue.id) ? 'row-selected' : ''}>
-              <td className="slv-check-col"><input type="checkbox" checked={selected.includes(issue.id)} onChange={() => setSelected((current) => current.includes(issue.id) ? current.filter((id) => id !== issue.id) : [...current, issue.id])} aria-label={`Select ${issueKey(issue)}`} /></td>
-              <td><div className="slv-work-cell"><span className={`slv-type-icon type-${type.toLowerCase().replace(/[^a-z]+/g, '-')}`}><Icon name={iconForType(type)} size={15} /></span><button type="button" onClick={() => setDetailIssueId(issue.id)} className="slv-key" title={`Open ${issueKey(issue)} details`}>{issueKey(issue)}</button><span className="slv-summary" title={issueSummary(issue)}>{issueSummary(issue)}</span></div></td>
-              <td><AssigneeCell value={issue.assignee} members={space.members} onAssign={(member) => onUpdateTask(issue.id, { assignee: member })} /></td>
-              <td><PriorityCell value={issue.priority} onChange={(value) => onUpdateTask(issue.id, { priority: value })} /></td>
-              <td><StatusCell issue={issue} allIssues={inSpace} onChange={(value) => changeStatus(issue, value)} /></td>
-              <td className="slv-date-cell">{formatDateTime(dateValue(issue, 'createdAt'))}</td>
-              <td className="slv-date-cell"><EditableDateCell value={dateValue(issue, 'startDate')} label="Start Date" onChange={(value) => onUpdateTask(issue.id, { startDate: value })} /></td>
-              <td className="slv-date-cell"><EditableDateCell value={dateValue(issue, 'dueDate')} label="Due Date" onChange={(value) => onUpdateTask(issue.id, { dueDate: value })} /></td>
+          {pageRows.length ? pageRows.map(({ issue, depth }) => {
+            const type = issueType(issue);
+            const children = treeMode ? tree.childrenOf.get(String(issue.id)) || [] : [];
+            const open = expanded.has(String(issue.id));
+            return <tr key={issue.id} className={`${selected.includes(issue.id) ? 'row-selected' : ''} ${depth ? 'slv-child-row' : ''}`} data-depth={depth}>
+              <td className="slv-check-col"><input type="checkbox" checked={selected.includes(issue.id)} onChange={() => setSelected((current) => current.includes(issue.id) ? current.filter((id) => id !== issue.id) : [...current, issue.id])} aria-label={tr('Select $0', issueKey(issue))} /></td>
+              <td><div className="slv-work-cell" style={treeMode ? { paddingLeft: depth * 22 } : undefined}>{treeMode && (children.length
+                ? <button type="button" className={`slv-row-toggle ${open ? 'is-open' : ''}`} onClick={() => toggleExpanded(issue)} aria-expanded={open} aria-label={open ? tr('Hide child work items of $0', issueKey(issue)) : tr('Show $0 child work items of $1', children.length, issueKey(issue))} title={open ? tr('Hide child work items') : tr('Show $0 child work items', children.length)}><TreeChevron open={open} /></button>
+                : <span className={`slv-row-toggle-spacer ${depth ? 'is-branch' : ''}`} aria-hidden="true" />)}<span className={`slv-type-icon type-${type.toLowerCase().replace(/[^a-z]+/g, '-')}`}><Icon name={iconForType(type)} size={15} /></span><button type="button" onClick={() => setDetailIssueId(issue.id)} className="slv-key" title={tr('Open $0 details', issueKey(issue))}>{issueKey(issue)}</button><span className="slv-summary" title={issueSummary(issue)}>{issueSummary(issue)}</span>{treeMode && children.length > 0 && <span className="slv-child-count" title={tr('$0 child work items', children.length)}>{children.length}</span>}</div></td>
+              <td className="is-center"><AssigneeCell value={issue.assignee} members={space.members} disabled={!can('task.assign', issue)} onAssign={(member) => onUpdateTask(issue.id, { assignee: member })} /></td>
+              <td className="is-center"><PriorityCell value={issue.priority} disabled={!can('task.update', issue)} onChange={(value) => onUpdateTask(issue.id, { priority: value })} /></td>
+              <td className="is-center"><StatusCell issue={issue} allIssues={inSpace} disabled={!can('task.move', issue)} onChange={(value) => changeStatus(issue, value)} /></td>
+              <td className="slv-date-cell is-center">{formatDateTime(dateValue(issue, 'createdAt'))}</td>
+              <td className="slv-date-cell is-center"><EditableDateCell value={dateValue(issue, 'startDate')} label={tr('Start Date')} disabled={!can('task.update', issue)} onChange={(value) => onUpdateTask(issue.id, { startDate: value })} /></td>
+              <td className="slv-date-cell is-center"><EditableDateCell value={dateValue(issue, 'dueDate')} label={tr('Due Date')} disabled={!can('task.update', issue)} onChange={(value) => onUpdateTask(issue.id, { dueDate: value })} /></td>
             </tr>;
-          }) : <tr><td colSpan="8" className="slv-empty"><div><Icon name="file" size={28} /><strong>{inSpace.length ? 'No work items match your filters' : 'No work items yet'}</strong><span>{inSpace.length ? 'Try changing your search or filters.' : 'Work items created in this Space will appear here.'}</span>{!inSpace.length && <button type="button" onClick={() => { setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); setCreateOpen(true); }}><Icon name="plus" size={14} /> Create</button>}</div></td></tr>}
+          }) : <TableEmptyState colSpan={8} className="slv-empty" icon="file" title={inSpace.length ? tr('No work items match your filters') : tr('No work items yet')} description={inSpace.length ? tr('Try changing your search or filters.') : tr('Work items created in this Space will appear here.')} action={!inSpace.length && mayCreate && <button type="button" className="slv-empty-create" onClick={() => { setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); setCreateOpen(true); }}><Icon name="plus" size={14} />{' '}{tr('Create')}</button>} />}
         </tbody></table></div>
-        <footer className="slv-footer"><button type="button" className="slv-create-button" onClick={() => { setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); setCreateOpen(true); }}><Icon name="plus" size={15} /> Create</button><div className="slv-pagination"><button type="button" disabled={currentPage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} aria-label="Previous page">‹</button><strong>{pageRows.length} of {filtered.length}</strong><button type="button" className="slv-refresh" onClick={() => { setSelected([]); onRefresh(); }} title="Refresh" aria-label="Refresh"><Icon name="refresh" size={14} /></button><button type="button" disabled={currentPage >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))} aria-label="Next page">›</button></div><span className="slv-total-count">{filtered.length} work items</span></footer>
+        <footer className="slv-footer">{mayCreate ? <button type="button" className="slv-create-button" onClick={() => { setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); setCreateOpen(true); }}><Icon name="plus" size={15} />{' '}{tr('Create')}</button> : <span />}<div className="slv-pagination"><button type="button" disabled={currentPage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} aria-label={tr('Previous page')}>‹</button><strong>{treeMode ? tr('$0 of $1', pageTop.length, topLevel.length) : tr('$0 of $1', pageRows.length, filtered.length)}</strong><button type="button" className="slv-refresh" onClick={() => { setSelected([]); onRefresh(); }} title={tr('Refresh')} aria-label={tr('Refresh')}><Icon name="refresh" size={14} /></button><button type="button" disabled={currentPage >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))} aria-label={tr('Next page')}>›</button></div><span className="slv-total-count">{tr('$0 work items', filtered.length)}</span></footer>
       </section>
     </main>
     {detailIssueId !== null && inSpace.some((issue) => String(issue.id) === String(detailIssueId)) && (
@@ -1517,11 +1493,12 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
           setCreateOpen(true);
         }}
         onOpenIssue={(issueId) => setDetailIssueId(issueId)}
+        onMoveTask={(issue) => { setSelected([issue.id]); setMoveOpen(true); }}
       />
     )}
     {createOpen && <IssueModal space={space} existingIssues={inSpace} initialIssueType={createDefaults.issueType} initialParentId={createDefaults.parentId} allowedIssueTypes={createDefaults.allowedIssueTypes} onClose={() => { setCreateOpen(false); setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); }} onCreate={createIssue} />}
     {startRequest && <StartTransitionModal issues={startRequest.issues} members={space.members} assigneeId={startAssigneeId} onAssigneeChange={setStartAssigneeId} onClose={closeStartRequest} onConfirm={confirmStartRequest} />}
-    {moveOpen && <MoveModal spaces={spaces} currentSpace={space} onClose={() => setMoveOpen(false)} onMove={moveSelected} />}
-    {deleteOpen && <div className="slv-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDeleteOpen(false); }}><div className="slv-modal slv-confirm-modal"><div className="slv-modal-head"><h2>Delete work items?</h2><button type="button" onClick={() => setDeleteOpen(false)} aria-label="Close">×</button></div><div className="slv-modal-content"><p className="slv-confirm-text">Are you sure you want to delete {selectedInSpace.length} selected work item(s)?</p></div><div className="slv-modal-foot"><button type="button" className="slv-btn secondary" onClick={() => setDeleteOpen(false)}>Cancel</button><button type="button" className="slv-btn danger" onClick={() => { onDeleteTasks(selectedInSpace); setSelected([]); setDeleteOpen(false); }}>Delete</button></div></div></div>}
+    {moveOpen && <MoveModal spaces={spaces} currentSpace={space} count={selectedInSpace.length} onClose={() => setMoveOpen(false)} onMove={moveSelected} />}
+    {deleteOpen && <div className="slv-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDeleteOpen(false); }}><div className="slv-modal slv-confirm-modal"><div className="slv-modal-head"><h2>{tr('Delete work items?')}</h2><button type="button" onClick={() => setDeleteOpen(false)} aria-label={tr('Close')}>×</button></div><div className="slv-modal-content"><p className="slv-confirm-text">{tr('Are you sure you want to delete $0 selected work item(s)?', selectedInSpace.length)}</p></div><div className="slv-modal-foot"><button type="button" className="slv-btn secondary" onClick={() => setDeleteOpen(false)}>{tr('Cancel')}</button><button type="button" className="slv-btn danger" onClick={() => { onDeleteTasks(selectedInSpace); setSelected([]); setDeleteOpen(false); }}>{tr('Delete')}</button></div></div></div>}
   </div>;
 }

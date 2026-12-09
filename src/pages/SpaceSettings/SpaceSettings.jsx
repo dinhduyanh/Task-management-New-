@@ -1,7 +1,17 @@
 import { useMemo, useRef, useState } from 'react';
 import Header from '../../components/layout/Header';
 import Icon from '../../components/common/Icon';
+import { CalendarPopover } from '../../components/common/DatePicker';
+import { PeopleSettings } from './SpacePeople';
+import PermissionsSettings from './SpacePermissions';
+import Toast from '../../components/common/Toast';
+import { canInSpace } from '../../services/projectPermissions';
+import { PROJECT_FEATURES, isFeatureVisible } from '../SpacesList/projectNavigation';
+import WorkflowSettings from './SpaceWorkflows';
+import WorkItemsSettings from './SpaceWorkItems';
 import './SpaceSettings.css';
+import { tr } from '../../i18n';
+import Select from '../../components/common/Select';
 
 const SETTINGS_ITEMS = [
   { label: 'Summary', icon: 'file' },
@@ -10,15 +20,6 @@ const SETTINGS_ITEMS = [
   { label: 'Features', icon: 'dashboard' },
   { label: 'Workflow', icon: 'workflow' },
   { label: 'Work Items', icon: 'tasks' }
-];
-
-const ISSUE_TYPES = ['Epic', 'Task', 'Bug', 'Improvement', 'Story', 'Sub-task', 'Feature'];
-const WORKFLOW_STATUSES = [
-  { label: 'Backlog', tone: 'backlog' },
-  { label: 'To Do', tone: 'todo' },
-  { label: 'In Progress', tone: 'progress' },
-  { label: 'In Review', tone: 'review' },
-  { label: 'Done', tone: 'done' }
 ];
 
 function parseDate(value) {
@@ -50,27 +51,16 @@ function formatDate(value) {
   return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
 }
 
-function initials(name) {
-  const words = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return '—';
-  return words.length === 1 ? words[0].slice(0, 2).toUpperCase() : `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
-}
-
 function SettingsDateField({ id, label, value, onChange, required = false, error }) {
-  const dateRef = useRef(null);
-  function openPicker() {
-    const input = dateRef.current;
-    if (!input) return;
-    if (typeof input.showPicker === 'function') input.showPicker();
-    else { input.focus(); input.click(); }
-  }
+  const [controlEl, setControlEl] = useState(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   return (
     <div className="settings-form-field">
       <label className="settings-field-label" htmlFor={`${id}-text`}>
-        {label}{required && <span className="settings-required"> *</span>}
+        {tr(label)}{required && <span className="settings-required"> *</span>}
       </label>
-      <div className={`settings-date-control ${error ? 'has-error' : ''}`}>
+      <div ref={setControlEl} className={`settings-date-control ${error ? 'has-error' : ''}`}>
         <input
           id={`${id}-text`}
           type="text"
@@ -89,20 +79,19 @@ function SettingsDateField({ id, label, value, onChange, required = false, error
           autoComplete="off"
         />
         {value && (
-          <button type="button" className="settings-date-clear" onClick={() => onChange('')} aria-label={`Clear ${label}`}>×</button>
+          <button type="button" className="settings-date-clear" onClick={() => onChange('')} aria-label={tr('Clear $0', label)}>×</button>
         )}
-        <button type="button" className="settings-date-picker-button" onClick={openPicker} aria-label={`Choose ${label}`}>
+        <button type="button" className="settings-date-picker-button" onClick={() => setCalendarOpen((open) => !open)} aria-label={tr('Choose $0', label)} aria-haspopup="dialog" aria-expanded={calendarOpen}>
           <Icon name="calendar" size={16} />
         </button>
-        <input
-          ref={dateRef}
-          className="settings-native-date"
-          type="date"
-          value={toIsoDate(value)}
-          onChange={(event) => onChange(fromIsoDate(event.target.value))}
-          tabIndex={-1}
-          aria-hidden="true"
-        />
+        {calendarOpen && (
+          <CalendarPopover
+            anchorEl={controlEl}
+            value={toIsoDate(value)}
+            onSelect={(iso) => onChange(fromIsoDate(iso))}
+            onClose={() => setCalendarOpen(false)}
+          />
+        )}
       </div>
       {error && <span className="settings-field-error">{error}</span>}
     </div>
@@ -112,20 +101,20 @@ function SettingsDateField({ id, label, value, onChange, required = false, error
 function SettingsSidebar({ space, activeTab, onTabChange, onBack }) {
   return (
     <aside className="space-settings-sidebar">
-      <button type="button" className="settings-back-link" onClick={onBack}>
+      <button type="button" className="settings-back-link" onClick={onBack} title={tr('Back')}>
         <Icon name="arrowLeft" size={17} />
-        <span>Space settings</span>
+        <span>{tr('Space settings')}</span>
       </button>
 
-      <div className="settings-space-identity">
+      <div className="settings-space-identity" title={space.name || space.code || ''}>
         {space.icon ? <img src={space.icon} alt="" /> : <span>{(space.name || space.code || 'S').charAt(0).toUpperCase()}</span>}
         <div>
-          <strong>{space.name || 'Untitled Space'}</strong>
-          <small>{space.code || 'No code'}</small>
+          <strong>{space.name || tr('Untitled Space')}</strong>
+          <small>{space.code || tr('No code')}</small>
         </div>
       </div>
 
-      <nav className="settings-nav" aria-label="Space settings sections">
+      <nav className="settings-nav" aria-label={tr('Space settings sections')}>
         {SETTINGS_ITEMS.map((item) => (
           <button
             type="button"
@@ -133,9 +122,10 @@ function SettingsSidebar({ space, activeTab, onTabChange, onBack }) {
             className={`settings-nav-item ${activeTab === item.label ? 'active' : ''}`}
             onClick={() => onTabChange(item.label)}
             aria-current={activeTab === item.label ? 'page' : undefined}
+            title={tr(item.label)}
           >
             <Icon name={item.icon} size={16} />
-            <span>{item.label}</span>
+            <span>{tr(item.label)}</span>
           </button>
         ))}
       </nav>
@@ -161,12 +151,12 @@ function SummarySettings({ space, onSave }) {
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setErrors((current) => ({ ...current, icon: 'Please select an image file.' }));
+      setErrors((current) => ({ ...current, icon: tr('Please select an image file.') }));
       event.target.value = '';
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setErrors((current) => ({ ...current, icon: 'Image size must not exceed 2 MB.' }));
+      setErrors((current) => ({ ...current, icon: tr('Image size must not exceed 2 MB.') }));
       event.target.value = '';
       return;
     }
@@ -175,7 +165,7 @@ function SummarySettings({ space, onSave }) {
       setSpaceIcon(String(reader.result || ''));
       setErrors((current) => ({ ...current, icon: '' }));
     };
-    reader.onerror = () => setErrors((current) => ({ ...current, icon: 'Could not read this image.' }));
+    reader.onerror = () => setErrors((current) => ({ ...current, icon: tr('Could not read this image.') }));
     reader.readAsDataURL(file);
   }
 
@@ -184,15 +174,15 @@ function SummarySettings({ space, onSave }) {
     const nextErrors = {};
     const normalizedPrefix = taskKeyPrefix.trim().toUpperCase();
 
-    if (!name.trim()) nextErrors.name = 'Name is required.';
-    if (!startDate.trim()) nextErrors.startDate = 'Start Date is required.';
-    else if (!parseDate(startDate)) nextErrors.startDate = 'Enter a valid date in dd-mm-yyyy format.';
-    if (dueDate.trim() && !parseDate(dueDate)) nextErrors.dueDate = 'Enter a valid date in dd-mm-yyyy format.';
+    if (!name.trim()) nextErrors.name = tr('Name is required.');
+    if (!startDate.trim()) nextErrors.startDate = tr('Start Date is required.');
+    else if (!parseDate(startDate)) nextErrors.startDate = tr('Enter a valid date in dd-mm-yyyy format.');
+    if (dueDate.trim() && !parseDate(dueDate)) nextErrors.dueDate = tr('Enter a valid date in dd-mm-yyyy format.');
     if (normalizedPrefix && !/^[A-Z][A-Z0-9]{1,9}$/.test(normalizedPrefix)) {
-      nextErrors.taskKeyPrefix = 'Use 2–10 uppercase letters or digits, starting with a letter.';
+      nextErrors.taskKeyPrefix = tr('Use 2–10 uppercase letters or digits, starting with a letter.');
     }
     if (parseDate(startDate) && parseDate(dueDate) && parseDate(dueDate) < parseDate(startDate)) {
-      nextErrors.dueDate = 'Due Date cannot be earlier than Start Date.';
+      nextErrors.dueDate = tr('Due Date cannot be earlier than Start Date.');
     }
 
     setErrors(nextErrors);
@@ -209,36 +199,34 @@ function SummarySettings({ space, onSave }) {
       endDate: dueDate || null,
       icon: spaceIcon || null
     });
-    setSaveMessage('Space settings saved in this session.');
+    setSaveMessage(tr('Space settings saved in this session.'));
   }
 
   return (
     <form className="settings-summary-form" onSubmit={handleSubmit} noValidate>
       <div className="settings-content-heading">
-        <h1>Summary</h1>
-        <p>Required fields are marked with an asterisk <span className="settings-required">*</span></p>
+        <h1>{tr('Summary')}</h1>
+        <p>{tr('Required fields are marked with an asterisk')}{' '}<span className="settings-required">*</span></p>
       </div>
 
       <div className="settings-form-card">
         <div className="settings-space-avatar-area">
           <div className="settings-space-avatar-preview">
-            {spaceIcon ? <img src={spaceIcon} alt="Space icon" /> : <span>{projectInitial}</span>}
+            {spaceIcon ? <img src={spaceIcon} alt={tr('Space icon')} /> : <span>{projectInitial}</span>}
           </div>
-          <button type="button" className="settings-change-icon" onClick={() => fileInputRef.current?.click()}>
-            Change icon
-          </button>
+          <button type="button" className="settings-change-icon" onClick={() => fileInputRef.current?.click()}>{tr('Change icon')}</button>
           <input ref={fileInputRef} className="settings-hidden-file" type="file" accept="image/*" onChange={handleIconFile} />
           {errors.icon && <span className="settings-field-error">{errors.icon}</span>}
         </div>
 
         <div className="settings-form-grid">
           <div className="settings-form-field">
-            <label className="settings-field-label" htmlFor="settings-code">Code <span className="settings-required">*</span></label>
+            <label className="settings-field-label" htmlFor="settings-code">{tr('Code')}{' '}<span className="settings-required">*</span></label>
             <input id="settings-code" className="settings-text-input is-readonly" value={space.code || ''} readOnly disabled />
           </div>
 
           <div className="settings-form-field">
-            <label className="settings-field-label" htmlFor="settings-prefix">Task key prefix</label>
+            <label className="settings-field-label" htmlFor="settings-prefix">{tr('Task key prefix')}</label>
             <input
               id="settings-prefix"
               className={`settings-text-input ${errors.taskKeyPrefix ? 'has-error' : ''}`}
@@ -249,12 +237,12 @@ function SummarySettings({ space, onSave }) {
                 setErrors((current) => ({ ...current, taskKeyPrefix: '' }));
               }}
             />
-            <span className="settings-field-hint">2–10 uppercase letters or digits, starting with a letter. Changing it does not rename keys already issued.</span>
+            <span className="settings-field-hint">{tr('2–10 uppercase letters or digits, starting with a letter. Changing it does not rename keys already issued.')}</span>
             {errors.taskKeyPrefix && <span className="settings-field-error">{errors.taskKeyPrefix}</span>}
           </div>
 
           <div className="settings-form-field settings-full-width">
-            <label className="settings-field-label" htmlFor="settings-name">Name <span className="settings-required">*</span></label>
+            <label className="settings-field-label" htmlFor="settings-name">{tr('Name')}{' '}<span className="settings-required">*</span></label>
             <input
               id="settings-name"
               className={`settings-text-input ${errors.name ? 'has-error' : ''}`}
@@ -266,137 +254,128 @@ function SummarySettings({ space, onSave }) {
           </div>
 
           <div className="settings-form-field settings-full-width">
-            <label className="settings-field-label" htmlFor="settings-manager">Project Manager</label>
-            <select id="settings-manager" className="settings-select-input" value={projectManager} onChange={(event) => setProjectManager(event.target.value)}>
-              <option value="">Select Project Manager</option>
+            <label className="settings-field-label" htmlFor="settings-manager">{tr('Project Manager')}</label>
+            <Select id="settings-manager" className="settings-select-input" value={projectManager} onChange={(event) => setProjectManager(event.target.value)}>
+              <option value="">{tr('Select Project Manager')}</option>
               {projectManager && <option value={projectManager}>{projectManager}</option>}
-              <option value="__none__" disabled>No users available yet</option>
-            </select>
-            <span className="settings-field-hint">User options will be available when user management is connected.</span>
+              <option value="__none__" disabled>{tr('No users available yet')}</option>
+            </Select>
+            <span className="settings-field-hint">{tr('User options will be available when user management is connected.')}</span>
           </div>
 
           <div className="settings-form-field settings-full-width">
-            <label className="settings-field-label" htmlFor="settings-description">Description</label>
+            <label className="settings-field-label" htmlFor="settings-description">{tr('Description')}</label>
             <textarea
               id="settings-description"
               className="settings-textarea"
               rows={4}
-              placeholder="Enter value for Description"
+              placeholder={tr('Enter value for Description')}
               value={description}
               maxLength={1000}
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
 
-          <SettingsDateField id="settings-start-date" label="Start Date" value={startDate} onChange={(value) => { setStartDate(value); setErrors((current) => ({ ...current, startDate: '', dueDate: '' })); }} required error={errors.startDate} />
-          <SettingsDateField id="settings-due-date" label="Due Date" value={dueDate} onChange={(value) => { setDueDate(value); setErrors((current) => ({ ...current, dueDate: '' })); }} error={errors.dueDate} />
+          <SettingsDateField id="settings-start-date" label={tr('Start Date')} value={startDate} onChange={(value) => { setStartDate(value); setErrors((current) => ({ ...current, startDate: '', dueDate: '' })); }} required error={errors.startDate} />
+          <SettingsDateField id="settings-due-date" label={tr('Due Date')} value={dueDate} onChange={(value) => { setDueDate(value); setErrors((current) => ({ ...current, dueDate: '' })); }} error={errors.dueDate} />
         </div>
 
         <div className="settings-form-footer">
           {saveMessage && <span className="settings-save-message" role="status">{saveMessage}</span>}
-          <button type="submit" className="settings-save-button">Save</button>
+          <button type="submit" className="settings-save-button">{tr('Save')}</button>
         </div>
       </div>
     </form>
   );
 }
 
-function PeopleSettings({ space }) {
-  const members = Array.isArray(space.members) ? space.members : [];
-  return (
-    <section className="settings-secondary-content">
-      <div className="settings-content-heading"><h1>People</h1><p>People who have access to this space.</p></div>
-      <div className="settings-section-card">
-        <div className="settings-section-card-header"><strong>Space members</strong><span>{members.length} members</span></div>
-        {members.length ? members.map((member, index) => {
-          const memberName = member.name || member.fullName || 'Unnamed member';
-          return <div className="settings-member-row" key={member.id || `${memberName}-${index}`}><span className="settings-member-avatar">{member.initials || initials(memberName)}</span><div className="settings-member-name"><strong>{memberName}</strong><small>{member.role || 'Member'}</small></div><span className="settings-member-role">{member.role || 'Member'}</span></div>;
-        }) : <div className="settings-empty-state">No members have been added to this space yet.</div>}
-      </div>
-    </section>
-  );
-}
+function FeaturesSettings({ space = {}, onSetFeatures = async () => '' }) {
+  const canEdit = canInSpace(space, 'project.setting');
+  // Optimistic ticks while a change is being saved: { [featureKey]: enabled }.
+  const [pending, setPending] = useState({});
+  const [toast, setToast] = useState(null);
+  const shown = (feature) => (feature.key in pending ? pending[feature.key] : isFeatureVisible(space, feature.key));
+  const visibleCount = PROJECT_FEATURES.filter(shown).length;
 
-function PermissionsSettings() {
-  const roles = [
-    ['Owner', 'Full control over space settings, members and work items.'],
-    ['Project Manager', 'Manage project work, members and project-level configuration.'],
-    ['Member', 'Create and update work items according to assigned permissions.'],
-    ['Viewer', 'View project information and work items.']
-  ];
-  return (
-    <section className="settings-secondary-content">
-      <div className="settings-content-heading"><h1>Permissions</h1><p>Review the roles used to manage access within this space.</p></div>
-      <div className="settings-section-card">
-        <div className="settings-section-card-header"><strong>Project roles</strong><span>Role overview</span></div>
-        {roles.map(([role, description]) => <div className="settings-role-row" key={role}><span className="settings-role-icon"><Icon name="shield" size={17} /></span><div><strong>{role}</strong><p>{description}</p></div></div>)}
-        <p className="settings-note">Permission rules and role assignments will be configurable when the authorization module is implemented.</p>
-      </div>
-    </section>
-  );
-}
+  async function toggle(feature, enabled) {
+    if (!canEdit || feature.locked) return;
+    setPending((current) => ({ ...current, [feature.key]: enabled }));
+    const message = await onSetFeatures({ [feature.key]: enabled });
+    setPending((current) => {
+      const next = { ...current };
+      delete next[feature.key];
+      return next;
+    });
+    setToast(message
+      ? { type: 'error', message }
+      : { type: 'success', message: enabled ? tr('$0 is shown in this project.', feature.key) : tr('$0 is hidden from this project.', feature.key) });
+  }
 
-function FeaturesSettings() {
-  const features = [
-    ['Summary', 'Project overview and key metrics.'],
-    ['Timeline', 'View project work across a timeline.'],
-    ['Board', 'Manage work items on a visual board.'],
-    ['List', 'View and manage work items in a list.'],
-    ['Backlog', 'Prioritize and organize upcoming work.'],
-    ['Active Sprints', 'Plan and track active sprints.'],
-    ['Teams', 'View project teams and members.']
-  ];
   return (
     <section className="settings-secondary-content">
-      <div className="settings-content-heading"><h1>Features</h1><p>Features available in this project.</p></div>
-      <div className="settings-section-card">
-        {features.map(([name, description], index) => <div className="settings-feature-row" key={name}><span className="settings-feature-number">{String(index + 1).padStart(2, '0')}</span><div><strong>{name}</strong><p>{description}</p></div><span className="settings-feature-state">Available</span></div>)}
+      <div className="settings-content-heading">
+        <h1>{tr('Features')}</h1>
+        <p>{tr('Choose which features appear in this project\'s tab bar. Unticked features are hidden for everyone in the project.')}</p>
       </div>
-    </section>
-  );
-}
-
-function WorkflowSettings() {
-  return (
-    <section className="settings-secondary-content">
-      <div className="settings-content-heading"><h1>Workflow</h1><p>Overview of the work item lifecycle for this space.</p></div>
       <div className="settings-section-card">
-        <div className="settings-section-card-header"><strong>Default workflow</strong><span>Workflow overview</span></div>
-        <div className="settings-workflow-list">
-          {WORKFLOW_STATUSES.map((status, index) => <div className="settings-workflow-step" key={status.label}><span className={`settings-workflow-dot ${status.tone}`}>{index + 1}</span><strong>{status.label}</strong>{index < WORKFLOW_STATUSES.length - 1 && <span className="settings-workflow-connector" />}</div>)}
+        <div className="settings-section-card-header">
+          <strong>{tr('Project features')}</strong>
+          <span>{tr('$0 of $1 shown', visibleCount, PROJECT_FEATURES.length)}</span>
         </div>
-        <div className="settings-workflow-extras"><span className="settings-workflow-chip blocked">Blocked</span><span className="settings-workflow-chip cancelled">Cancel</span><small>Additional workflow states</small></div>
-        <p className="settings-note">Workflow editing and transition rules will be added in a later implementation step.</p>
+        <ul className="settings-feature-list">
+          {PROJECT_FEATURES.map((feature) => {
+            const checked = shown(feature);
+            const disabled = !canEdit || feature.locked || feature.key in pending;
+            const id = `feature-${feature.key.replace(/\s+/g, '-').toLowerCase()}`;
+            return (
+              <li key={feature.key} className={`settings-feature-row ${checked ? '' : 'is-hidden'} ${disabled ? '' : 'is-editable'}`}>
+                <label htmlFor={id} className="settings-feature-main">
+                  <span className={`settings-feature-icon tone-${feature.tone}`} aria-hidden="true"><Icon name={feature.icon} size={18} /></span>
+                  <span className="settings-feature-text">
+                    <strong>{feature.key}</strong>
+                    <span>{tr(feature.description)}</span>
+                  </span>
+                </label>
+                <span className={`settings-feature-state ${feature.locked ? 'is-locked' : checked ? 'is-on' : 'is-off'}`}>
+                  {feature.locked ? <><Icon name="lock" size={11} />{' '}{tr('Always on')}</> : checked ? tr('Visible') : tr('Hidden')}
+                </span>
+                <input
+                  id={id}
+                  type="checkbox"
+                  className="settings-feature-check"
+                  checked={checked}
+                  disabled={disabled}
+                  onChange={(event) => toggle(feature, event.target.checked)}
+                  aria-label={tr('Show $0 in this project', feature.key)}
+                  title={feature.locked ? tr('Summary is the project home and is always shown.') : !canEdit ? tr('You need the Project Setting permission to change features.') : checked ? tr('Hide $0', feature.key) : tr('Show $0', feature.key)}
+                />
+              </li>
+            );
+          })}
+        </ul>
+        <p className="settings-note">
+          {canEdit
+            ? 'Hidden features disappear from the project tab bar; their data is kept and comes back when you tick them again.'
+            : tr('Only members with the Project Setting permission can show or hide features.')}
+        </p>
       </div>
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </section>
   );
 }
 
-function WorkItemsSettings() {
-  return (
-    <section className="settings-secondary-content">
-      <div className="settings-content-heading"><h1>Work Items</h1><p>Issue types that can be used in this space.</p></div>
-      <div className="settings-section-card">
-        <div className="settings-section-card-header"><strong>Issue types</strong><span>{ISSUE_TYPES.length} types</span></div>
-        <div className="settings-issue-types">{ISSUE_TYPES.map((type) => <div className="settings-issue-type" key={type}><span className="settings-issue-type-icon"><Icon name={type === 'Bug' ? 'bug' : 'tasks'} size={16} /></span><strong>{type}</strong></div>)}</div>
-        <p className="settings-note">Issue type creation and configuration will be connected to the work item module.</p>
-      </div>
-    </section>
-  );
-}
-
-export default function SpaceSettings({ space = {}, spaces = [], tasks = [], onGlobalCreate = () => {}, onOpenTask = () => {}, onBack = () => {}, onSave = () => {} }) {
+export default function SpaceSettings({ space = {}, spaces = [], tasks = [], onGlobalCreate = () => {}, onOpenTask = () => {}, onBack = () => {}, onSave = () => {}, onAddMember = async () => '', onAddMembers = async () => '', onRemoveMember = async () => '', onSetFeatures = async () => '' }) {
   const [activeTab, setActiveTab] = useState('Summary');
   const pageContent = useMemo(() => {
     switch (activeTab) {
-      case 'People': return <PeopleSettings space={space} />;
-      case 'Permissions': return <PermissionsSettings />;
-      case 'Features': return <FeaturesSettings />;
-      case 'Workflow': return <WorkflowSettings />;
-      case 'Work Items': return <WorkItemsSettings />;
+      case 'People': return <PeopleSettings space={space} onAddMember={onAddMember} onAddMembers={onAddMembers} onRemoveMember={onRemoveMember} />;
+      case 'Permissions': return <PermissionsSettings space={space} />;
+      case 'Features': return <FeaturesSettings space={space} onSetFeatures={onSetFeatures} />;
+      case 'Workflow': return <WorkflowSettings key={space.id} space={space} />;
+      case 'Work Items': return <WorkItemsSettings key={space.id} space={space} />;
       default: return <SummarySettings key={space.id} space={space} onSave={onSave} />;
     }
-  }, [activeTab, onSave, space]);
+  }, [activeTab, onSave, onAddMember, onAddMembers, onRemoveMember, onSetFeatures, space]);
 
   return (
     <div className="space-settings-shell">

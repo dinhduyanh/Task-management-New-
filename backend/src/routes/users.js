@@ -8,12 +8,15 @@ const router = Router();
 const scrypt = promisify(scryptCallback);
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MIME = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+const LANGUAGES = new Set(['en', 'vi']);
 const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
 
 function publicUser(row) {
   return {
     id: row.id, username: row.username, email: row.email,
     fullName: row.full_name, avatarUrl: row.avatar_url,
+    role: row.role === 'admin' ? 'admin' : 'user',
+    language: LANGUAGES.has(row.language) ? row.language : null,
     createdAt: row.created_at, updatedAt: row.updated_at
   };
 }
@@ -25,8 +28,15 @@ async function hashPassword(password) {
 
 router.use(requireAuth);
 
+// User directory (used to pick team members). Active users only, no private fields.
+router.get('/', (_req, res) => {
+  const rows = db.prepare(`SELECT id, username, email, full_name, avatar_url, role, language, created_at, updated_at
+    FROM users WHERE is_active = 1 ORDER BY lower(full_name), lower(username)`).all();
+  res.json(rows.map(publicUser));
+});
+
 router.get('/me', (req, res) => {
-  const row = db.prepare(`SELECT id, username, email, full_name, avatar_url, created_at, updated_at
+  const row = db.prepare(`SELECT id, username, email, full_name, avatar_url, role, language, created_at, updated_at
     FROM users WHERE id = ?`).get(req.user.id);
   if (!row) return res.status(404).json({ error: 'User not found.' });
   res.json({ user: publicUser(row) });
@@ -34,12 +44,22 @@ router.get('/me', (req, res) => {
 
 router.patch('/me', (req, res, next) => {
   try {
-    const fullName = String(req.body?.fullName || '').trim();
-    if (!fullName) return res.status(400).json({ error: 'Full name is required.' });
-    if (fullName.length > 120) return res.status(400).json({ error: 'Full name must be 120 characters or fewer.' });
-    const now = nowIso();
-    db.prepare('UPDATE users SET full_name = ?, updated_at = ? WHERE id = ?').run(fullName, now, req.user.id);
-    const row = db.prepare(`SELECT id, username, email, full_name, avatar_url, created_at, updated_at
+    const body = req.body || {};
+    const updates = {};
+    if (body.fullName !== undefined || body.language === undefined) {
+      const fullName = String(body.fullName || '').trim();
+      if (!fullName) return res.status(400).json({ error: 'Full name is required.' });
+      if (fullName.length > 120) return res.status(400).json({ error: 'Full name must be 120 characters or fewer.' });
+      updates.full_name = fullName;
+    }
+    if (body.language !== undefined) {
+      if (!LANGUAGES.has(body.language)) return res.status(400).json({ error: 'Language must be "en" or "vi".' });
+      updates.language = body.language;
+    }
+    const columns = Object.keys(updates);
+    db.prepare(`UPDATE users SET ${columns.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
+      .run(...columns.map((c) => updates[c]), nowIso(), req.user.id);
+    const row = db.prepare(`SELECT id, username, email, full_name, avatar_url, role, language, created_at, updated_at
       FROM users WHERE id = ?`).get(req.user.id);
     res.json({ user: publicUser(row) });
   } catch (error) { next(error); }

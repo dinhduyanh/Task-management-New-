@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import PriorityIcon from '../../../components/common/PriorityIcon';
 import { MORE_FILTER_FIELDS } from '../filterFields';
 import './FilterBar.css';
+import { tr } from '../../../i18n';
 
 const PRIORITY_OPTIONS = [
   { value: 'High', label: 'High', icon: 'high' },
@@ -60,7 +61,7 @@ function SearchableDropdown({
   onChange,
   multiple = true,
   showPriorityIcons = false,
-  emptyMessage = 'No results found',
+  emptyMessage = tr('No results found'),
   className = ''
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -101,7 +102,7 @@ function SearchableDropdown({
     if (!keyword) return options;
 
     return options.filter((option) =>
-      String(option.label).toLowerCase().includes(keyword)
+      tr(option.label).toLowerCase().includes(keyword)
     );
   }, [options, searchTerm]);
 
@@ -140,7 +141,7 @@ function SearchableDropdown({
         onClick={() => setIsOpen((previous) => !previous)}
         aria-expanded={isOpen}
       >
-        <span className="filter-dropdown-label">{selectedLabel}</span>
+        <span className="filter-dropdown-label">{tr(selectedLabel)}</span>
         {hasSelection && multiple && (
           <span className="filter-selected-count">{selectedValues.length}</span>
         )}
@@ -156,15 +157,15 @@ function SearchableDropdown({
               type="text"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Search"
-              aria-label={`Search ${label}`}
+              placeholder={tr('Search')}
+              aria-label={tr('Search $0', label)}
             />
             {searchTerm && (
               <button
                 type="button"
                 className="filter-search-clear"
                 onClick={() => setSearchTerm('')}
-                aria-label="Clear search"
+                aria-label={tr('Clear search')}
               >
                 ×
               </button>
@@ -185,7 +186,7 @@ function SearchableDropdown({
                       type="checkbox"
                       checked={checked}
                       onChange={() => handleSelect(option.value)}
-                      aria-label={option.label}
+                      aria-label={tr(option.label)}
                     />
                     <span className="filter-checkbox-visual" aria-hidden="true">
                       {checked ? '✓' : ''}
@@ -193,7 +194,7 @@ function SearchableDropdown({
                     {showPriorityIcons && (
                       <PriorityIcon priority={option.value} size={16} />
                     )}
-                    <span className="filter-option-label">{option.label}</span>
+                    <span className="filter-option-label">{tr(option.label)}</span>
                   </label>
                 );
               })
@@ -204,8 +205,8 @@ function SearchableDropdown({
 
           {multiple && hasSelection && (
             <div className="filter-dropdown-footer">
-              <button type="button" onClick={clearSelection}>Clear selection</button>
-              <span>{selectedValues.length} selected</span>
+              <button type="button" onClick={clearSelection}>{tr('Clear selection')}</button>
+              <span>{tr('$0 selected', selectedValues.length)}</span>
             </div>
           )}
         </div>
@@ -244,17 +245,17 @@ export default function FilterBar({
         <SearchIcon />
         <input
           type="search"
-          placeholder="Search tasks..."
+          placeholder={tr('Search tasks...')}
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
-          aria-label="Search tasks"
+          aria-label={tr('Search tasks')}
         />
         {search && (
           <button
             type="button"
             className="filter-search-clear"
             onClick={() => onSearchChange('')}
-            aria-label="Clear task search"
+            aria-label={tr('Clear task search')}
           >
             ×
           </button>
@@ -262,7 +263,7 @@ export default function FilterBar({
       </form>
 
       <SearchableDropdown
-        label="Priority"
+        label={tr('Priority')}
         options={PRIORITY_OPTIONS}
         selectedValues={priorities}
         onChange={onPrioritiesChange}
@@ -271,7 +272,7 @@ export default function FilterBar({
       />
 
       <SearchableDropdown
-        label="Status"
+        label={tr('Status')}
         options={STATUS_OPTIONS}
         selectedValues={statuses}
         onChange={onStatusesChange}
@@ -279,7 +280,7 @@ export default function FilterBar({
       />
 
       <SearchableDropdown
-        label="Order By"
+        label={tr('Order By')}
         options={ORDER_OPTIONS}
         selectedValues={[orderBy]}
         onChange={onOrderByChange}
@@ -298,19 +299,19 @@ export default function FilterBar({
           multiple
           emptyMessage={
             fieldOptions[field]?.length
-              ? 'No matching values'
-              : 'No available values yet'
+              ? tr('No matching values')
+              : tr('No available values yet')
           }
         />
       ))}
 
       <SearchableDropdown
-        label="More Filter"
+        label={tr('More Filter')}
         options={MORE_FILTER_FIELDS}
         selectedValues={selectedFields}
         onChange={onSelectedFieldsChange}
         multiple
-        emptyMessage="No matching fields"
+        emptyMessage={tr('No matching fields')}
       />
 
       {/* Apply the selected dropdown filters only when this button is clicked. */}
@@ -318,8 +319,8 @@ export default function FilterBar({
         type="button"
         className={`apply-filters-button ${hasPendingFilterChanges ? 'has-pending-changes' : ''}`}
         onClick={onApplyFilters}
-        title="Apply filters"
-        aria-label="Apply filters"
+        title={tr('Apply filters')}
+        aria-label={tr('Apply filters')}
       >
         <SearchIcon />
       </button>
