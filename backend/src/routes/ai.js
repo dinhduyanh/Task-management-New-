@@ -1,8 +1,11 @@
 // AI Project Assistant API.
 //   POST /api/ai/chat            { projectId, selectedTaskIds?, message?, intent?, history?, language? }
 //   POST /api/ai/suggest-task    { projectId, description, language? }
-// language: 'vi' | 'en' — the language chosen under Language; without it, the user's saved
-// language; otherwise Vietnamese. Replies, reasons, plan titles and the LLM answer use it.
+// Reply language: the language of the user's message (detectLanguage: 'vi' | 'en'). When the
+// message is empty (quick actions), too short or unclear (a key, a number, a name), the
+// interface language is used: `language` from the UI ('vi' | 'en'), else the user's saved
+// language, else Vietnamese. Replies, reasons, plan titles and the LLM answer use it; the
+// response returns { language, languageSource: 'message' | 'interface' }.
 //   POST /api/ai/apply-priority  { changes: [{ taskId, newPriority }] }
 // Data comes from the project's work items in SQLite; the rules engine computes every
 // priority proposal. With GEMINI_API_KEY / OPENAI_API_KEY the explanation is written by
@@ -19,6 +22,7 @@ import {
   pillarLabel, planFrom, proposalsFrom, risksFrom, statsFrom, suggestTask, wantsApply, workloadFrom
 } from '../ai/assistant.js';
 import { aiProvider, completeWithLlm } from '../ai/llm.js';
+import { detectLanguage } from '../ai/language.js';
 
 const router = Router();
 const INTENTS = new Set(['review', 'plan', 'risks', 'suggest', 'overview', 'workload', 'mine', 'help', 'task']);
@@ -38,11 +42,17 @@ function today(lang = 'vi') {
   return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
 }
 
-/** The reply language: the one sent by the UI (Language menu), else the user's saved one, else Vietnamese. */
-function requestLang(req) {
+/** The interface language: the one sent by the UI (Language menu), else the user's saved one, else Vietnamese. */
+function interfaceLang(req) {
   const asked = req.body?.language;
   if (asked === 'en' || asked === 'vi') return asked;
   return normalizeLang(req.user?.language);
+}
+
+/** Reply language: the message's own language when it is clear, else the interface language. */
+function replyLanguage(req, text) {
+  const detected = detectLanguage(text);
+  return detected ? { lang: detected, source: 'message' } : { lang: interfaceLang(req), source: 'interface' };
 }
 
 // ---- rules-engine replies (Vietnamese or English, by the user's language) ----------------
@@ -185,7 +195,7 @@ function helpText(space, lang) {
       '- **Answer about one task** by its key. Example: "analyze SHOP-12".',
       '- **Suggest a new task** from a description. Example: "create a task: checkout fails on production, fix by tomorrow".',
       '',
-      'Answers follow the language chosen under Language (English or Vietnamese).'
+      'I answer in the language you write in (English or Vietnamese); short messages such as a key use your interface language.'
     ].join('\n');
   }
   return [
@@ -199,7 +209,7 @@ function helpText(space, lang) {
     '- **Hỏi về một task** bằng mã của nó. Ví dụ: "phân tích SHOP-12".',
     '- **Đề xuất task mới** từ mô tả. Ví dụ: "tạo task: lỗi không thanh toán được trên production, xong trước ngày mai".',
     '',
-    'Có thể gõ tiếng Việt có dấu hoặc không dấu. Ngôn ngữ trả lời theo mục Language (Tiếng Việt hoặc English).'
+    'Có thể gõ tiếng Việt có dấu hoặc không dấu. Tôi trả lời bằng ngôn ngữ bạn dùng để hỏi (Tiếng Việt hoặc English); tin nhắn quá ngắn như một mã task sẽ theo ngôn ngữ giao diện.'
   ].join('\n');
 }
 
@@ -315,11 +325,12 @@ const LLM_TASKS = {
 };
 
 /** The user turn sent to the LLM, in the reply language. */
-function llmUserTurn(lang, { intent, message, name, context, applied, unknownKeys }) {
+function llmUserTurn(lang, { intent, message, name, context, applied, unknownKeys, languageSource = 'message' }) {
   const en = normalizeLang(lang) === 'en';
   const parts = [
     LLM_TASKS[en ? 'en' : 'vi'][intent],
     '',
+    replyLanguageLine(lang, languageSource),
     en ? `User request: ${message || '(chosen from a quick action)'}` : `Yêu cầu của người dùng: ${message || '(chọn từ nút lệnh nhanh)'}`,
     en ? `User: ${name}` : `Người dùng: ${name}`
   ];
@@ -327,6 +338,18 @@ function llmUserTurn(lang, { intent, message, name, context, applied, unknownKey
   if (applied) parts.push('', en ? `The system applied ${applied.updated.length} Priority changes at the user's request.` : `Hệ thống đã áp dụng ${applied.updated.length} thay đổi Priority theo lệnh của người dùng.`);
   if (unknownKeys?.length) parts.push('', en ? `These keys were not found: ${unknownKeys.join(', ')}.` : `Không tìm thấy các mã: ${unknownKeys.join(', ')}.`);
   return parts.join('\n');
+}
+
+/**
+ * Tells the LLM which language to answer in and why: the language of the user's latest message,
+ * or the interface language when the message is empty / unclear. Earlier turns in another
+ * language do not change it.
+ */
+function replyLanguageLine(lang, source) {
+  const name = normalizeLang(lang) === 'en' ? 'English' : 'Vietnamese (Tiếng Việt)';
+  return source === 'message'
+    ? `Reply language: ${name} — the language of the user's latest message. Answer in ${name} even if earlier turns or the interface use another language.`
+    : `Reply language: ${name} — the user's interface language (the latest message is empty, too short or unclear).`;
 }
 
 function cleanHistory(history) {
@@ -348,7 +371,7 @@ router.post('/chat', async (req, res, next) => {
     if (!space) return;
     const message = String(req.body?.message || '').slice(0, MAX_MESSAGE).trim();
     const history = cleanHistory(req.body?.history);
-    const lang = requestLang(req);
+    const { lang, source: languageSource } = replyLanguage(req, message);
     const L = (vi, en) => pick(lang, vi, en);
     let intent = INTENTS.has(req.body?.intent) ? req.body.intent : detectIntent(message);
     const { items, links } = loadProjectItems(space.id);
@@ -380,7 +403,7 @@ router.post('/chat', async (req, res, next) => {
       scopeKind = 'mine';
     }
     const scopeInfo = { projectId: space.id, projectName: space.name, taskCount: chosen.length, selected: scopeKind === 'selected', kind: scopeKind, keys: scopeKind === 'keys' ? keyed.map((item) => item.key) : [] };
-    const base = { intent, language: lang, scope: scopeInfo, followUps: followUpsFor(intent, lang) };
+    const base = { intent, language: lang, languageSource, scope: scopeInfo, followUps: followUpsFor(intent, lang) };
     const unknownNote = unknownKeys.length ? `\n\n_${L(`Không tìm thấy ${unknownKeys.join(', ')} trong project ${space.name}.`, `${unknownKeys.join(', ')} not found in the ${space.name} project.`)}_` : '';
 
     if (intent === 'suggest') {
@@ -388,7 +411,7 @@ router.post('/chat', async (req, res, next) => {
       return res.json({ ...base, provider: result.provider, reply: result.reply, suggestion: { ...result.suggestion, canCreate: allowed(req, space.id, 'task.create') } });
     }
     if (intent === 'help') {
-      const llm = await completeWithLlm({ history, lang, user: `${llmUserTurn(lang, { intent, message, name: req.user.fullName || req.user.username })}\nProject: ${space.name}` });
+      const llm = await completeWithLlm({ history, lang, user: `${llmUserTurn(lang, { intent, message, languageSource, name: req.user.fullName || req.user.username })}\nProject: ${space.name}` });
       return res.json({ ...base, provider: providerInfo(llm), reply: llm?.text || helpText(space, lang) });
     }
     if (!chosen.length) {
@@ -425,7 +448,7 @@ router.post('/chat', async (req, res, next) => {
     const llm = await completeWithLlm({
       history,
       lang,
-      user: llmUserTurn(lang, { intent, message, name, applied, unknownKeys, context: llmContext({ space, intent, message, items: chosen, evaluations, proposals, plan, risks, stats, workload }) })
+      user: llmUserTurn(lang, { intent, message, name, applied, unknownKeys, languageSource, context: llmContext({ space, intent, message, items: chosen, evaluations, proposals, plan, risks, stats, workload }) })
     });
     const showProposals = intent === 'review' || intent === 'task';
     res.json({
@@ -471,9 +494,9 @@ router.post('/suggest-task', async (req, res, next) => {
     if (!space) return;
     const description = String(req.body?.description || '').slice(0, MAX_MESSAGE).trim();
     if (description.length < 5) return res.status(400).json({ error: 'Describe the work in a few words.' });
-    const lang = requestLang(req);
+    const { lang, source: languageSource } = replyLanguage(req, description);
     const result = await suggestionFor(description, space, cleanHistory(req.body?.history), lang);
-    res.json({ ...result.suggestion, language: lang, provider: result.provider, reply: result.reply, canCreate: allowed(req, space.id, 'task.create') });
+    res.json({ ...result.suggestion, language: lang, languageSource, provider: result.provider, reply: result.reply, canCreate: allowed(req, space.id, 'task.create') });
   } catch (error) { next(error); }
 });
 

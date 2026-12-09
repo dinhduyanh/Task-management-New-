@@ -89,7 +89,11 @@ test('task suggestion from an English description', () => {
 });
 
 test('LLM system prompt follows the language', () => {
-  assert.match(systemPrompt('en'), /always answer in English/);
-  assert.match(systemPrompt('vi'), /luôn trả lời bằng tiếng Việt/);
+  assert.match(systemPrompt('en'), /language of the user's LATEST message, not the interface language/);
+  assert.match(systemPrompt('vi'), /ngôn ngữ của tin nhắn MỚI NHẤT của người dùng, không theo ngôn ngữ giao diện/);
+  for (const lang of ['en', 'vi']) {
+    assert.doesNotMatch(systemPrompt(lang), /always answer in English|luôn trả lời bằng tiếng Việt/, 'no prompt forces one language');
+    assert.match(systemPrompt(lang), /Reply language/);
+  }
   assert.equal(systemPrompt(), systemPrompt('vi'));
 });
