@@ -34,7 +34,7 @@ function moveTo(columns, key, column, index) {
 /**
  * One dashboard. Viewing: its gadgets in columns (single, two, three or with a narrow side
  * column). Opening it records the visit.
- * Edit (as in Jira, on the same page): Add gadget, Change layout, drag gadgets within and
+ * Edit (as in Jira, on the same page): Add widget, Change layout, drag gadgets within and
  * between columns, ⋮ › Move / Remove. Every change is saved automatically; Done leaves Edit.
  */
 export default function DashboardView({
@@ -63,7 +63,7 @@ export default function DashboardView({
   const [draft, setDraft] = useState(null); // { columnLayout, columns } while editing
   const [widgets, setWidgets] = useState(null);
   const [widgetsError, setWidgetsError] = useState('');
-  const [panel, setPanel] = useState(null); // { column } — the Add gadget panel
+  const [panel, setPanel] = useState(null); // { column } — the Add widget panel
   const [dragging, setDragging] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
   const [saveState, setSaveState] = useState('idle'); // idle | saving | saved | error
@@ -250,7 +250,7 @@ export default function DashboardView({
           <div className="dbx-head-actions">
             {starButton}
             <button type="button" className={`dbx-button dbx-add-gadget ${panel ? 'is-open' : ''}`} onClick={() => setPanel(panel ? null : { column: 0 })} aria-expanded={Boolean(panel)}>
-              {tr('Add gadget')}
+              {tr('Add widget')}
             </button>
             <ChangeLayoutMenu value={draft.columnLayout} onChange={changeLayout} />
             <button type="button" className="dbx-button is-primary dbx-done" onClick={finishEditing}>

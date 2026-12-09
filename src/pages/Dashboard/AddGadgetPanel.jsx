@@ -6,7 +6,7 @@ import { tr } from '../../i18n';
 const CHART_ICONS = { table: 'list', number: 'info', bar: 'chart', line: 'chart', pie: 'dashboard' };
 
 /**
- * "Add gadget": a panel on the right listing the SQL widgets the user may add (configured by
+ * "Add widget": a panel on the right listing the SQL widgets the user may add (configured by
  * administrators). "Add" puts the gadget at the top of the target column; gadgets can also be
  * dragged from here into any column. The dashboard stays usable while the panel is open.
  */
@@ -24,10 +24,10 @@ export default function AddGadgetPanel({ widgets, usedIds, targetLabel, error = 
   }, [onClose]);
 
   return (
-    <aside className="dbx-gadget-panel" aria-label={tr('Add gadget')}>
+    <aside className="dbx-gadget-panel" aria-label={tr('Add widget')}>
       <div className="dbx-gadget-head">
         <div>
-          <h2>{tr('Add gadget')}</h2>
+          <h2>{tr('Add widget')}</h2>
           <small>{tr('Added to the top of $0. You can also drag a gadget into any column.', targetLabel)}</small>
         </div>
         <button type="button" className="dbx-icon-button" onClick={onClose} aria-label={tr('Close')}><Icon name="close" size={16} /></button>

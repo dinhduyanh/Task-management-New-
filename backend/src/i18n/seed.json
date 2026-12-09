@@ -966,6 +966,12 @@
   "en": "Add user"
  },
  {
+  "name": "ui.add_widget",
+  "defaultValue": "Add widget",
+  "vi": "Thêm widget",
+  "en": "Add widget"
+ },
+ {
   "name": "ui.add_work_items_to_start_this_sprint",
   "defaultValue": "Add work items to start this sprint.",
   "vi": "Thêm công việc để bắt đầu sprint này.",
