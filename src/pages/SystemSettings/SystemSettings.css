@@ -1334,25 +1334,36 @@
   white-space: nowrap;
 }
 
-.ss-widget-chip.is-on {
-  background: var(--tf-bg-e3fcef);
-  color: var(--tf-fg-006644);
-}
-
 .ss-widget-access {
   display: grid;
-  align-content: start;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 14px;
   padding-top: 6px;
 }
 
-.ss-widget-access .dbx-ofield-hint {
-  margin-top: -2px;
+/* Permission and its hint in the left column; Share to below, across the whole width. */
+.ss-widget-access > .dbx-ofield,
+.ss-widget-access > .dbx-ofield-hint {
+  grid-column: 1;
 }
 
-.ss-widget-active {
-  align-self: start;
-  margin-top: 10px;
+.ss-widget-access > .dbx-sharebox,
+.ss-widget-access > .dbx-sharebox ~ .dbx-ofield-hint {
+  grid-column: 1 / -1;
+}
+
+.ss-widget-access .dbx-ofield-hint {
+  margin: 0;
+  padding-left: 2px;
+}
+
+.ss-widget-access > .dbx-sharebox {
+  margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .ss-widget-access { grid-template-columns: minmax(0, 1fr); }
 }
 
 .ss-sql-workspace {

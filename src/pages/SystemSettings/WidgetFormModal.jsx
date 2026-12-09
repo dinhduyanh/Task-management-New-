@@ -67,7 +67,7 @@ function readCollapsed() {
 
 /**
  * Create / edit an SQL widget (System settings → Widgets).
- * - Widget details (name, display type, description, access, Show on Dashboard) can be collapsed
+ * - Widget details (name, display type, description, access) can be collapsed
  *   to give the SQL editor and the preview more room; the values are kept.
  * - Access: Private / Public / Share to, like dashboards (Share to lists the people).
  * - The SQL editor (syntax colours, line numbers) and the preview open full screen together;
@@ -78,7 +78,8 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
   const [description, setDescription] = useState(widget?.description || '');
   const [chartType, setChartType] = useState(widget?.chartType || 'table');
   const [access, setAccess] = useState({ visibility: widgetVisibility(widget?.visibility), sharedWith: widget?.sharedWith || [] });
-  const [isActive, setIsActive] = useState(widget ? widget.isActive : true);
+  // Shown / hidden is switched from the widget list (Dashboard column).
+  const isActive = widget ? widget.isActive : true;
   const [sql, setSql] = useState(widget?.sql || '');
   const [preview, setPreview] = useState(null); // { result } | { error }
   const [running, setRunning] = useState(false);
@@ -194,7 +195,6 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
               <span className="ss-widget-summary-name">{name.trim() || tr('Untitled widget')}</span>
               <span className="ss-widget-chip">{tr(CHART_TYPE_LABELS[chartType])}</span>
               <span className="ss-widget-chip"><Icon name={accessOption.icon} size={12} /> {tr(accessOption.label)}{access.visibility === 'shared' ? ` · ${access.sharedWith.length}` : ''}</span>
-              <span className={`ss-widget-chip ${isActive ? 'is-on' : ''}`}>{isActive ? tr('Shown on Dashboard') : tr('Hidden')}</span>
             </div>
           )}
           <button
@@ -224,7 +224,7 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
             <span>{tr('Description')}</span>
             <input value={description} maxLength={300} onChange={(event) => setDescription(event.target.value)} placeholder={tr('Shown under the widget title')} />
           </label>
-          <div className="ss-widget-access">
+          <div className="ss-widget-access ss-span-2">
             <DashboardAccessField
               value={access}
               onChange={(next) => { setAccess(next); setError(''); }}
@@ -235,10 +235,6 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
               shareHint="Shared people can see the widget and add it to their dashboards. Only administrators can change its SQL."
             />
           </div>
-          <label className="ss-check ss-widget-active">
-            <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
-            <span><strong>{tr('Show on Dashboard')}</strong><small>{tr('Inactive widgets are kept but hidden.')}</small></span>
-          </label>
           {access.visibility !== 'private' && (
             <p className="ss-warning ss-span-2"><Icon name="info" size={15} /> {/@me\b/.test(sql)
               ? tr('This query uses @me, so each viewer sees their own rows.')
