@@ -109,6 +109,32 @@
   font-size: 13px;
 }
 
+/* The Sign In page is always light: native controls and autofill must not use dark colours. */
+.login-page {
+  color-scheme: light;
+}
+
+/*
+ * Browser autofill (Chrome, Edge, Cốc Cốc, Safari) paints its own light-blue or dark background
+ * on the input only, which leaves a coloured block inside the white field. Paint the input with
+ * the field's own colours instead; the long transition keeps the browser colour from showing.
+ */
+.login-input-group input:-webkit-autofill,
+.login-input-group input:-webkit-autofill:hover,
+.login-input-group input:-webkit-autofill:focus,
+.login-input-group input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--tf-bg-ffffff) inset !important;
+  box-shadow: 0 0 0 1000px var(--tf-bg-ffffff) inset !important;
+  -webkit-text-fill-color: var(--tf-fg-333333) !important;
+  caret-color: var(--tf-fg-333333);
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.login-input-group input:autofill {
+  box-shadow: 0 0 0 1000px var(--tf-bg-ffffff) inset !important;
+  -webkit-text-fill-color: var(--tf-fg-333333) !important;
+}
+
 .login-input-group input::placeholder {
   color: var(--tf-fg-9ba8bd);
 }

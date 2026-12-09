@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from './services/api';
 import { authService, clearSession, getStoredUser, isAuthenticated, storeUser } from './services/authService';
 import { userProfileService } from './services/userProfileService';
 import { AppShellContext } from './context/appShellContext';
-import { applyTheme, getInitialTheme } from './theme/theme';
+import { applyTheme, getInitialTheme, showTheme } from './theme/theme';
 import { getLanguage, loadTranslations, normalizeLanguage, setLanguage as applyLanguage, useI18n } from './i18n';
 import Login from './pages/Login/Login';
 import SpaceInvolved from './pages/SpaceInvolved/SpaceInvolved';
@@ -133,9 +133,11 @@ export default function App() {
     return () => { active = false; };
   }, [isLoggedIn]);
 
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+  // Signed in: the user's theme (saved). Sign In page: always light, without overwriting the saved choice.
+  useLayoutEffect(() => {
+    if (isLoggedIn) applyTheme(theme);
+    else showTheme('light');
+  }, [theme, isLoggedIn]);
 
   // Strings managed in System settings > Multilingual (public: the Sign In page uses them too).
   useEffect(() => {

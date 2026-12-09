@@ -29,3 +29,11 @@ export function applyTheme(theme) {
   }
   return normalized;
 }
+
+/**
+ * Shows a theme without saving it. The Sign In page always uses the light design (white card,
+ * light inputs) even when the last user chose dark; their choice comes back after signing in.
+ */
+export function showTheme(theme) {
+  document.documentElement.dataset.theme = normalize(theme);
+}
