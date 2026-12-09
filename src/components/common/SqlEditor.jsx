@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useImperativeHandle, useRef } from 'react';
 import { basicSetup } from 'codemirror';
 import { EditorView, Decoration, ViewPlugin, keymap, placeholder as placeholderExtension } from '@codemirror/view';
-import { EditorState, Prec, RangeSetBuilder } from '@codemirror/state';
+import { Compartment, EditorState, Prec, RangeSetBuilder } from '@codemirror/state';
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language';
 import { indentWithTab } from '@codemirror/commands';
 import { SQLite, sql } from '@codemirror/lang-sql';
@@ -12,7 +12,8 @@ import './SqlEditor.css';
  * SQL code editor (CodeMirror 6) with Visual Studio Code–like colours in the light and dark
  * themes: keywords, functions, strings, numbers, comments, aliases, tables, columns and @me.
  * Line numbers, Tab / Shift+Tab indentation, bracket matching, undo history, search (Ctrl+F),
- * keyword completion, and Ctrl+Enter (⌘+Enter) runs `onRun`.
+ * completion of keywords and, with `schema` ({ table: [column, …] }), of table and column names,
+ * and Ctrl+Enter (⌘+Enter) runs `onRun`. `ref.current.insert(text)` types text at the cursor.
  * The colours are CSS variables (--tf-sql-*) defined in SqlEditor.css for each theme.
  */
 const highlight = HighlightStyle.define([
@@ -93,9 +94,27 @@ const editorTheme = EditorView.theme({
   '&.cm-focused': { outline: 'none' }
 });
 
-export default function SqlEditor({ value, onChange, onRun, ariaLabel, placeholder = '', className = '', autoFocus = false }) {
+const sqlLanguage = (schema) => sql({ dialect: SQLite, upperCaseKeywords: true, ...(schema ? { schema } : {}) });
+
+export default function SqlEditor({ ref, value, onChange, onRun, ariaLabel, placeholder = '', className = '', autoFocus = false, schema = null }) {
   const hostRef = useRef(null);
   const viewRef = useRef(null);
+  const languageRef = useRef(new Compartment());
+
+  useImperativeHandle(ref, () => ({
+    /** Replaces the selection with `text` (adding spaces around it when needed) and focuses the editor. */
+    insert(text) {
+      const view = viewRef.current;
+      if (!view) return;
+      const { from, to } = view.state.selection.main;
+      const before = from > 0 ? view.state.sliceDoc(from - 1, from) : '';
+      const after = view.state.sliceDoc(to, to + 1);
+      const insert = `${before && !/[\s(,.]/.test(before) ? ' ' : ''}${text}${after && !/[\s),.;]/.test(after) ? ' ' : ''}`;
+      view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true });
+      view.focus();
+    },
+    focus() { viewRef.current?.focus(); }
+  }), []);
   const callbacks = useRef({ onChange, onRun });
   useEffect(() => { callbacks.current = { onChange, onRun }; });
 
@@ -109,7 +128,7 @@ export default function SqlEditor({ value, onChange, onRun, ariaLabel, placehold
           basicSetup,
           Prec.highest(keymap.of([{ key: 'Mod-Enter', run, preventDefault: true }, indentWithTab])),
           EditorState.tabSize.of(2),
-          sql({ dialect: SQLite, upperCaseKeywords: true }),
+          languageRef.current.of(sqlLanguage(schema)),
           syntaxHighlighting(highlight),
           nameRolePlugin,
           editorTheme,
@@ -128,7 +147,12 @@ export default function SqlEditor({ value, onChange, onRun, ariaLabel, placehold
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Text set from outside (e.g. an example query) replaces the editor content.
+  // Table and column names for completion (loaded after the editor opens).
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: languageRef.current.reconfigure(sqlLanguage(schema)) });
+  }, [schema]);
+
+  // Text set from outside replaces the editor content.
   useEffect(() => {
     const view = viewRef.current;
     if (view && value !== view.state.doc.toString()) {

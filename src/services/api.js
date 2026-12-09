@@ -145,6 +145,7 @@ export const api = {
     updateWidget: (id, data) => request(`/admin/widgets/${encodeURIComponent(id)}`, json('PATCH', data)),
     deleteWidget: (id) => request(`/admin/widgets/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     previewWidget: (sql) => request('/admin/widgets/preview', json('POST', { sql })),
+    getWidgetSchema: () => request('/admin/widgets/schema'),
     getTranslations: (query = {}) => {
       const params = new URLSearchParams();
       Object.entries(query).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') params.set(key, value); });

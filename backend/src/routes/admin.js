@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { db, createId, nowIso } from '../db.js';
 import { ALL_MEMBER_ROLE, renameRoleInRules } from '../projectPermissions.js';
 import { PASSWORD_RULE, PASSWORD_RULE_MESSAGE, hashPassword } from '../passwords.js';
-import { CHART_TYPES, runWidgetSql, validateWidgetSql } from '../widgetQuery.js';
+import { CHART_TYPES, describeTables, runWidgetSql, validateWidgetSql } from '../widgetQuery.js';
 
 const router = Router();
 const USERNAME_RE = /^[A-Za-z0-9._-]{3,40}$/;
@@ -348,6 +348,11 @@ router.delete('/widgets/:id', (req, res) => {
   const result = db.prepare('DELETE FROM dashboard_widgets WHERE id = ?').run(req.params.id);
   if (!result.changes) return res.status(404).json({ error: 'Widget not found.' });
   res.status(204).end();
+});
+
+// The tables and columns widget queries can read (the "Tables" list of the widget editor).
+router.get('/widgets/schema', (_req, res) => {
+  res.json(describeTables());
 });
 
 // Runs SQL without saving it (the "Run query" button in the widget editor).

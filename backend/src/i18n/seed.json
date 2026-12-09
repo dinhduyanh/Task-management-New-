@@ -948,6 +948,12 @@
   "en": "Add $0 $1"
  },
  {
+  "name": "ui.add_p0_to_the_query",
+  "defaultValue": "Add $0 to the query",
+  "vi": "Thêm $0 vào câu truy vấn",
+  "en": "Add $0 to the query"
+ },
+ {
   "name": "ui.add_p0_to_the_team",
   "defaultValue": "Add $0 to the team",
   "vi": "Thêm $0 vào nhóm",
@@ -1884,6 +1890,12 @@
   "en": "Clear task search"
  },
  {
+  "name": "ui.click_a_name_to_add_it_to_the_query",
+  "defaultValue": "Click a name to add it to the query.",
+  "vi": "Bấm vào tên để thêm vào câu truy vấn.",
+  "en": "Click a name to add it to the query."
+ },
+ {
   "name": "ui.click_a_task_to_open_it_fields_you_may_change_ca",
   "defaultValue": "Click a task to open it. Fields you may change can be edited in place.",
   "vi": "Nhấn vào một công việc để mở. Các trường bạn được phép sửa có thể chỉnh trực tiếp.",
@@ -2002,6 +2014,12 @@
   "defaultValue": "Close preview",
   "vi": "Đóng xem trước",
   "en": "Close preview"
+ },
+ {
+  "name": "ui.close_tables",
+  "defaultValue": "Close tables",
+  "vi": "Đóng danh sách bảng",
+  "en": "Close tables"
  },
  {
   "name": "ui.close_task_detail",
@@ -4044,6 +4062,18 @@
   "en": "Hide child work items of $0"
  },
  {
+  "name": "ui.hide_columns",
+  "defaultValue": "Hide columns",
+  "vi": "Ẩn các cột",
+  "en": "Hide columns"
+ },
+ {
+  "name": "ui.hide_columns_of_p0",
+  "defaultValue": "Hide columns of $0",
+  "vi": "Ẩn các cột của $0",
+  "en": "Hide columns of $0"
+ },
+ {
   "name": "ui.hide_empty_fields",
   "defaultValue": "Hide empty fields",
   "vi": "Ẩn trường trống",
@@ -4060,6 +4090,12 @@
   "defaultValue": "Ẩn mật khẩu",
   "vi": "Ẩn mật khẩu",
   "en": "Hide password"
+ },
+ {
+  "name": "ui.hide_the_list_of_tables",
+  "defaultValue": "Hide the list of tables",
+  "vi": "Ẩn danh sách bảng",
+  "en": "Hide the list of tables"
  },
  {
   "name": "ui.high",
@@ -4540,6 +4576,12 @@
   "defaultValue": "Loading sprints…",
   "vi": "Đang tải các sprint…",
   "en": "Loading sprints…"
+ },
+ {
+  "name": "ui.loading_tables",
+  "defaultValue": "Loading tables…",
+  "vi": "Đang tải danh sách bảng…",
+  "en": "Loading tables…"
  },
  {
   "name": "ui.loading_teams",
@@ -5526,6 +5568,12 @@
   "en": "No strings match the filters."
  },
  {
+  "name": "ui.no_tables_or_columns_match_p0",
+  "defaultValue": "No tables or columns match \"$0\".",
+  "vi": "Không có bảng hoặc cột nào khớp với \"$0\".",
+  "en": "No tables or columns match \"$0\"."
+ },
+ {
   "name": "ui.no_tasks_found",
   "defaultValue": "No tasks found",
   "vi": "Không tìm thấy công việc",
@@ -6498,6 +6546,12 @@
   "en": "$0 row$1$2"
  },
  {
+  "name": "ui.p0_rows",
+  "defaultValue": "$0 rows",
+  "vi": "$0 dòng",
+  "en": "$0 rows"
+ },
+ {
   "name": "ui.p0_saved",
   "defaultValue": "\"$0\" saved.",
   "vi": "Đã lưu \"$0\".",
@@ -7320,6 +7374,12 @@
   "en": "Redirecting to Google…"
  },
  {
+  "name": "ui.references_p0",
+  "defaultValue": "References $0",
+  "vi": "Tham chiếu tới $0",
+  "en": "References $0"
+ },
+ {
   "name": "ui.refresh",
   "defaultValue": "Refresh",
   "vi": "Làm mới",
@@ -7878,6 +7938,12 @@
   "en": "Search summary"
  },
  {
+  "name": "ui.search_tables_or_columns",
+  "defaultValue": "Search tables or columns",
+  "vi": "Tìm bảng hoặc cột",
+  "en": "Search tables or columns"
+ },
+ {
   "name": "ui.search_tasks",
   "defaultValue": "Search tasks",
   "vi": "Tìm công việc",
@@ -8286,6 +8352,18 @@
   "en": "Shared with me"
  },
  {
+  "name": "ui.show_columns",
+  "defaultValue": "Show columns",
+  "vi": "Hiện các cột",
+  "en": "Show columns"
+ },
+ {
+  "name": "ui.show_columns_of_p0",
+  "defaultValue": "Show columns of $0",
+  "vi": "Hiện các cột của $0",
+  "en": "Show columns of $0"
+ },
+ {
   "name": "ui.show_epics_and_features",
   "defaultValue": "Show Epics and Features",
   "vi": "Hiện Epic và Feature",
@@ -8362,6 +8440,12 @@
   "defaultValue": "Show Sub-tasks",
   "vi": "Hiện Sub-task",
   "en": "Show Sub-tasks"
+ },
+ {
+  "name": "ui.show_the_tables_of_the_system_database",
+  "defaultValue": "Show the tables of the system database",
+  "vi": "Xem các bảng trong cơ sở dữ liệu của hệ thống",
+  "en": "Show the tables of the system database"
  },
  {
   "name": "ui.show_time_as",
@@ -8908,6 +8992,12 @@
   "defaultValue": "Đã tạo $0 $1 trong $2.",
   "vi": "Đã tạo $0 $1 trong $2.",
   "en": "Created $0 $1 in $2."
+ },
+ {
+  "name": "ui.tables",
+  "defaultValue": "Tables",
+  "vi": "Bảng dữ liệu",
+  "en": "Tables"
  },
  {
   "name": "ui.task",

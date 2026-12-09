@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../../components/common/Icon';
 import Select from '../../components/common/Select';
 import WidgetView from '../../components/widgets/WidgetView';
@@ -7,59 +7,15 @@ import DashboardAccessField from '../Dashboard/DashboardAccessField';
 import { api } from '../../services/api';
 import { WIDGET_ACCESS, widgetVisibility } from '../../services/dashboards';
 import SettingsModal from './SettingsModal';
+import WidgetTablesPanel from './WidgetTablesPanel';
 import { tr } from '../../i18n';
 import '../Dashboard/Dashboards.css';
-
-// @me = the id of the user viewing the widget (filled in by the server).
-const MY_PROJECTS = "EXISTS (SELECT 1 FROM space_members m WHERE m.space_id = w.space_id AND m.user_id = @me)";
-const EXAMPLES = [
-  {
-    label: 'Assigned to me',
-    chartType: 'table',
-    description: 'Open work items assigned to the person viewing the dashboard.',
-    sql: `SELECT w.issue_key AS "Key", w.title AS "Title", w.status AS "Status",
-       w.priority AS "Priority", s.name AS "Project",
-       COALESCE(w.due_date, '') AS "Due date"
-FROM work_items w
-JOIN spaces s ON s.id = w.space_id
-WHERE w.assignee_id = @me
-  AND w.status NOT IN ('Done', 'Cancel')
-  AND ${MY_PROJECTS}
-ORDER BY CASE w.priority WHEN 'Highest' THEN 1 WHEN 'High' THEN 2 WHEN 'Medium' THEN 3
-         WHEN 'Low' THEN 4 ELSE 5 END,
-         w.due_date IS NULL, w.due_date`
-  },
-  {
-    label: 'My open tasks (count)',
-    chartType: 'number',
-    description: 'How many open work items are assigned to you.',
-    sql: `SELECT COUNT(*) AS my_open_tasks
-FROM work_items w
-WHERE w.assignee_id = @me
-  AND w.status NOT IN ('Done', 'Cancel')
-  AND ${MY_PROJECTS}`
-  },
-  {
-    label: 'My tasks by status',
-    chartType: 'pie',
-    description: 'Your assigned work items grouped by status.',
-    sql: `SELECT w.status, COUNT(*) AS total
-FROM work_items w
-WHERE w.assignee_id = @me
-  AND ${MY_PROJECTS}
-GROUP BY w.status
-ORDER BY total DESC`
-  },
-  { label: 'Work items by status', chartType: 'bar', sql: 'SELECT status, COUNT(*) AS total\nFROM work_items\nGROUP BY status\nORDER BY total DESC' },
-  { label: 'Work items per project', chartType: 'pie', sql: 'SELECT s.name AS project, COUNT(w.id) AS work_items\nFROM spaces s\nLEFT JOIN work_items w ON w.space_id = s.id\nGROUP BY s.id\nORDER BY work_items DESC' },
-  { label: 'Open work items', chartType: 'number', sql: "SELECT COUNT(*) AS open_work_items\nFROM work_items\nWHERE status NOT IN ('Done', 'Cancel')" },
-  { label: 'Created per day (30 days)', chartType: 'line', sql: "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS created\nFROM work_items\nWHERE created_at >= date('now', '-30 days')\nGROUP BY day\nORDER BY day" }
-];
 
 // The code editor (CodeMirror) is loaded only when the widget editor opens.
 const SqlEditor = lazy(() => import('../../components/common/SqlEditor'));
 
 const DETAILS_KEY = 'taskflow.widgetDetailsCollapsed';
+const TABLES_KEY = 'taskflow.widgetTablesOpen';
 
 function readCollapsed() {
   try { return window.localStorage.getItem(DETAILS_KEY) === '1'; } catch { return false; }
@@ -70,6 +26,7 @@ function readCollapsed() {
  * - Widget details (name, display type, description, access) can be collapsed
  *   to give the SQL editor and the preview more room; the values are kept.
  * - Access: Private / Public / Share to, like dashboards (Share to lists the people).
+ * - Tables lists the tables and columns of the database; a click types a name into the query.
  * - The SQL editor (syntax colours, line numbers) and the preview open full screen together;
  *   Esc or "Exit full screen" goes back. Ctrl+Enter runs the query.
  */
@@ -87,6 +44,26 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [fullscreen, setFullscreen] = useState(false);
+  const [tablesOpen, setTablesOpen] = useState(() => { try { return window.localStorage.getItem(TABLES_KEY) === '1'; } catch { return false; } });
+  const [tables, setTables] = useState(null); // [{ name, rows, columns }] once loaded
+  const [tablesError, setTablesError] = useState('');
+  const [tablesLoad, setTablesLoad] = useState(0);
+  const editorRef = useRef(null);
+
+  // The tables and columns of the database: for the Tables list and for completion in the editor.
+  useEffect(() => {
+    let active = true;
+    api.admin.getWidgetSchema()
+      .then((rows) => { if (active) { setTables(rows); setTablesError(''); } })
+      .catch((loadError) => { if (active) setTablesError(loadError.message); });
+    return () => { active = false; };
+  }, [tablesLoad]);
+  const completionSchema = useMemo(() => (tables ? Object.fromEntries(tables.map((table) => [table.name, table.columns.map((column) => column.name)])) : null), [tables]);
+
+  function toggleTables(next = !tablesOpen) {
+    setTablesOpen(next);
+    try { window.localStorage.setItem(TABLES_KEY, next ? '1' : '0'); } catch { /* not stored */ }
+  }
 
   function toggleCollapsed() {
     const next = !collapsed;
@@ -149,16 +126,6 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
     } finally {
       setSaving(false);
     }
-  }
-
-  function applyExample(example) {
-    setSql(example.sql);
-    setChartType(example.chartType);
-    if (!name.trim()) setName(example.label);
-    if (example.description && !description.trim()) setDescription(example.description);
-    // Widgets filtered by @me only show each viewer their own data, so they can be shared.
-    if (/@me\b/.test(example.sql) && access.visibility === 'private') setAccess((current) => ({ ...current, visibility: 'public' }));
-    setPreview(null);
   }
 
   const accessOption = WIDGET_ACCESS.find((option) => option.value === access.visibility) || WIDGET_ACCESS[0];
@@ -252,8 +219,16 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
           <span className="ss-sql-title">
             {fullscreen && <strong className="ss-sql-widget-name">{name.trim() || tr('Untitled widget')}</strong>}
             <span>{tr('SQL query')}{' '}<b>*</b></span>
+            <button
+              type="button"
+              className={`ss-button ss-tables-button ${tablesOpen ? 'is-active' : ''}`}
+              onClick={() => toggleTables()}
+              aria-pressed={tablesOpen}
+              title={tablesOpen ? tr('Hide the list of tables') : tr('Show the tables of the system database')}
+            >
+              <Icon name="database" size={14} /> {tr('Tables')}{tables ? <span className="ss-tables-count">{tables.length}</span> : null}
+            </button>
           </span>
-          <span className="ss-examples">{tr('Examples:')}{EXAMPLES.map((example) => <button key={example.label} type="button" onClick={() => applyExample(example)}>{tr(example.label)}</button>)}</span>
           <span className="ss-sql-actions">
             {fullscreen && (
               <span className="ss-sql-type">
@@ -282,16 +257,29 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
 
         <div className="ss-sql-split">
           <div className="ss-sql-pane">
-            <Suspense fallback={<div className="tf-sql-editor ss-sql-editor" aria-busy="true" />}>
-              <SqlEditor
-                className="ss-sql-editor"
-                value={sql}
-                onChange={(next) => { setSql(next); setPreview(null); }}
-                onRun={runQuery}
-                ariaLabel={tr('SQL query')}
-                placeholder={tr('SELECT status, COUNT(*) AS total FROM work_items GROUP BY status')}
-              />
-            </Suspense>
+            <div className={`ss-sql-editor-row ${tablesOpen ? 'has-tables' : ''}`}>
+              {tablesOpen && (
+                <WidgetTablesPanel
+                  tables={tables}
+                  error={tablesError}
+                  onInsert={(text) => editorRef.current?.insert(text)}
+                  onClose={() => { toggleTables(false); editorRef.current?.focus(); }}
+                  onRetry={() => { setTablesError(''); setTables(null); setTablesLoad((value) => value + 1); }}
+                />
+              )}
+              <Suspense fallback={<div className="tf-sql-editor ss-sql-editor" aria-busy="true" />}>
+                <SqlEditor
+                  ref={editorRef}
+                  className="ss-sql-editor"
+                  value={sql}
+                  schema={completionSchema}
+                  onChange={(next) => { setSql(next); setPreview(null); }}
+                  onRun={runQuery}
+                  ariaLabel={tr('SQL query')}
+                  placeholder={tr('SELECT status, COUNT(*) AS total FROM work_items GROUP BY status')}
+                />
+              </Suspense>
+            </div>
             <small className="ss-hint">{tr('One read-only SELECT (or WITH … SELECT). The first column is the label; numeric columns become chart series. Up to 500 rows. Sign-in data (sessions, password hashes) cannot be queried. Use')}{' '}<code>@me</code>{' '}{tr('for the id of the person viewing the widget (e.g.')}{' '}<code>WHERE assignee_id = @me</code>).{' '}{tr('Ctrl+Enter runs the query.')}</small>
           </div>
           <div className="ss-preview">

@@ -73,3 +73,33 @@ export function runWidgetSql(sql, { viewerId = null } = {}) {
   }
   return { columns: allColumns.filter((_, index) => keep[index]), rows, truncated };
 }
+
+// Tables a widget query cannot read at all (sign-in data).
+const HIDDEN_TABLES = new Set(['auth_sessions', 'oauth_states']);
+
+/**
+ * The tables a widget query can read, A–Z, for the "Tables" list of the widget editor:
+ * [{ name, rows, columns: [{ name, type, primaryKey, notNull, references }] }].
+ * Secret columns (password / token hashes) are left out.
+ */
+export function describeTables() {
+  const db = connection();
+  const quote = (name) => `"${String(name).replace(/"/g, '""')}"`;
+  return db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY lower(name)").all()
+    .filter(({ name }) => !HIDDEN_TABLES.has(name))
+    .map(({ name }) => {
+      const foreign = new Map(db.prepare(`PRAGMA foreign_key_list(${quote(name)})`).all().map((key) => [key.from, `${key.table}.${key.to || 'id'}`]));
+      const columns = db.prepare(`PRAGMA table_info(${quote(name)})`).all()
+        .filter((column) => !SECRET_COLUMNS.has(String(column.name).toLowerCase()))
+        .map((column) => ({
+          name: column.name,
+          type: column.type || '',
+          primaryKey: column.pk > 0,
+          notNull: Boolean(column.notnull),
+          references: foreign.get(column.name) || null
+        }));
+      let rows;
+      try { rows = db.prepare(`SELECT COUNT(*) AS count FROM ${quote(name)}`).get().count; } catch { rows = null; }
+      return { name, rows, columns };
+    });
+}
