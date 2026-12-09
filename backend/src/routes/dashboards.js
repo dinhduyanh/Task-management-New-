@@ -5,7 +5,7 @@
 //   shared  -> the owner and the users it is shared to (dashboard_shares) can view and edit it
 // Others never see an inactive dashboard. "Edit" (everyone with access) changes the widget
 // layout only; the settings (name, code, description, access, status) and deletion belong to
-// the creator and system administrators. Users star dashboards (favourites) and each opening is remembered
+// the creator and system administrators. "Change layout" (column_layout) is part of Edit. Users star dashboards (favourites) and each opening is remembered
 // (the sidebar lists the 5 most recently opened).
 import { Router } from 'express';
 import { db, createId, nowIso, parseJson } from '../db.js';
@@ -18,6 +18,9 @@ const VISIBILITIES = new Set(['private', 'public', 'shared']);
 const MAX_SHARES = 200;
 const CODE_RE = /^[A-Za-z0-9_-]{2,20}$/;
 const MAX_WIDGETS = 24;
+// Column splits offered by "Change layout" and how many columns each has.
+export const COLUMN_LAYOUTS = { single: 1, two: 2, three: 3, 'sidebar-left': 2, 'sidebar-right': 2 };
+const columnCount = (row) => COLUMN_LAYOUTS[row?.column_layout] || 2;
 
 const isOwner = (user, row) => Boolean(row) && row.owner_id === user.id;
 
@@ -46,9 +49,18 @@ function sharedUsers(dashboardId) {
     .map((user) => ({ id: user.id, name: user.full_name || user.username, username: user.username, email: user.email, avatarUrl: user.avatar_url }));
 }
 
+/**
+ * The widgets in order, each with its column. Widgets saved before columns existed (no
+ * `column`) are spread over the columns in turn; a column past the last one moves to the last.
+ */
 function layoutOf(row) {
   const layout = parseJson(row.layout_json, []);
-  return Array.isArray(layout) ? layout : [];
+  if (!Array.isArray(layout)) return [];
+  const count = columnCount(row);
+  return layout.map((slot, index) => {
+    const stored = Number.isInteger(slot?.column) ? slot.column : index % count;
+    return { widgetId: slot.widgetId, column: Math.min(Math.max(stored, 0), count - 1) };
+  });
 }
 
 function toObject(row, user, { withLayout = false } = {}) {
@@ -63,6 +75,7 @@ function toObject(row, user, { withLayout = false } = {}) {
     description: row.description,
     status: row.status,
     visibility: row.visibility,
+    columnLayout: COLUMN_LAYOUTS[row.column_layout] ? row.column_layout : 'two',
     owner: owner ? { id: owner.id, name: owner.full_name || owner.username } : null,
     sharedWith: row.visibility === 'shared' ? sharedUsers(row.id) : [],
     widgetCount: layout.length,
@@ -82,7 +95,7 @@ function toObject(row, user, { withLayout = false } = {}) {
       const stored = widget ? null : db.prepare('SELECT name, chart_type FROM dashboard_widgets WHERE id = ?').get(slot.widgetId);
       return {
         widgetId: slot.widgetId,
-        size: slot.size,
+        column: slot.column,
         available: Boolean(widget),
         widget: widget
           ? { id: widget.id, name: widget.name, description: widget.description, chartType: widget.chartType }
@@ -143,6 +156,10 @@ function readDashboard(body, user, current = null) {
     const people = values.sharedWith ?? (current ? sharedUsers(current.id).map((person) => person.id) : []);
     if (!people.length) return { error: 'Choose at least one user to share the dashboard with.' };
   }
+  if (body.columnLayout !== undefined) {
+    if (!COLUMN_LAYOUTS[body.columnLayout]) return { error: 'Layout must be single, two, three, sidebar-left or sidebar-right.' };
+    values.column_layout = body.columnLayout;
+  }
   if (body.layout !== undefined) {
     if (!Array.isArray(body.layout)) return { error: 'Layout must be a list of widgets.' };
     if (body.layout.length > MAX_WIDGETS) return { error: `A dashboard can hold at most ${MAX_WIDGETS} widgets.` };
@@ -153,9 +170,10 @@ function readDashboard(body, user, current = null) {
       const widgetId = String(slot?.widgetId || '');
       // New widgets must be visible to the editor; widgets already on the dashboard may stay.
       if (!allowed.has(widgetId) && !kept.has(widgetId)) return { error: 'One of the widgets is not available to you.' };
-      const size = Number(slot?.size) || 1;
-      if (![1, 2, 3].includes(size)) return { error: 'Widget width must be 1, 2 or 3 columns.' };
-      layout.push({ widgetId, size });
+      const columns = COLUMN_LAYOUTS[values.column_layout || current?.column_layout] || 2;
+      const column = slot?.column === undefined ? layout.length % columns : Number(slot.column);
+      if (!Number.isInteger(column) || column < 0 || column >= columns) return { error: `Column must be between 1 and ${columns}.` };
+      layout.push({ widgetId, column });
     }
     values.layout_json = JSON.stringify(layout);
   }
@@ -190,10 +208,10 @@ router.post('/', (req, res) => {
   const id = createId('dash');
   const now = nowIso();
   db.transaction(() => {
-    db.prepare(`INSERT INTO dashboards (id, code, name, description, status, visibility, owner_id, layout_json, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    db.prepare(`INSERT INTO dashboards (id, code, name, description, status, visibility, owner_id, column_layout, layout_json, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(id, values.code, values.name, values.description || '', values.status || 'active', values.visibility || 'private',
-        req.user.id, values.layout_json || '[]', now, now);
+        req.user.id, values.column_layout || 'two', values.layout_json || '[]', now, now);
     saveShares(id, values.visibility || 'private', values.sharedWith || []);
   })();
   res.status(201).json(toObject(db.prepare('SELECT * FROM dashboards WHERE id = ?').get(id), req.user, { withLayout: true }));

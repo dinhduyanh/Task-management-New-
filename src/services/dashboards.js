@@ -36,3 +36,46 @@ export function sortWithFavoritesFirst(dashboards) {
     || left.name.localeCompare(right.name, undefined, { sensitivity: 'base' })
     || left.code.localeCompare(right.code));
 }
+
+/**
+ * "Change layout": how a dashboard is split into columns (as in Jira). `template` is the CSS
+ * grid-template-columns; `shape` draws the option's icon (relative column widths).
+ */
+export const COLUMN_LAYOUTS = [
+  { value: 'single', label: 'Single column', template: 'minmax(0, 1fr)', shape: [1] },
+  { value: 'two', label: 'Two columns', template: 'repeat(2, minmax(0, 1fr))', shape: [1, 1] },
+  { value: 'three', label: 'Three columns', template: 'repeat(3, minmax(0, 1fr))', shape: [1, 1, 1] },
+  { value: 'sidebar-left', label: 'Narrow left, wide right', template: 'minmax(0, 1fr) minmax(0, 2fr)', shape: [1, 2] },
+  { value: 'sidebar-right', label: 'Wide left, narrow right', template: 'minmax(0, 2fr) minmax(0, 1fr)', shape: [2, 1] }
+];
+
+export function columnLayoutOf(value) {
+  return COLUMN_LAYOUTS.find((option) => option.value === value) || COLUMN_LAYOUTS[1];
+}
+
+/** Stored layout (a list with `column`) → one list of slots per column, top to bottom. */
+export function toColumns(layout, columnLayout) {
+  const count = columnLayoutOf(columnLayout).shape.length;
+  const columns = Array.from({ length: count }, () => []);
+  (layout || []).forEach((slot) => {
+    const column = Math.min(Math.max(Number(slot.column) || 0, 0), count - 1);
+    columns[column].push(slot);
+  });
+  return columns;
+}
+
+/** Columns → the stored layout ({ widgetId, column } in order). */
+export function fromColumns(columns) {
+  return columns.flatMap((slots, column) => slots.map((slot) => ({ widgetId: slot.widgetId, column })));
+}
+
+/**
+ * Another column split: with fewer columns, the gadgets of the removed columns move to the
+ * bottom of the last remaining column (nothing is lost); with more, the new columns start empty.
+ */
+export function fitColumns(columns, columnLayout) {
+  const count = columnLayoutOf(columnLayout).shape.length;
+  const next = Array.from({ length: count }, (_, index) => [...(columns[index] || [])]);
+  columns.slice(count).forEach((slots) => next[count - 1].push(...slots));
+  return next;
+}

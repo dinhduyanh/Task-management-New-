@@ -28,7 +28,6 @@ import { applySidebarCollapsed, getInitialSidebarCollapsed } from './theme/sideb
 import AIAssistant from './components/ai/AIAssistant';
 import DashboardView from './pages/Dashboard/DashboardView';
 import DashboardsList from './pages/Dashboard/DashboardsList';
-import DashboardBuilder from './pages/Dashboard/DashboardBuilder';
 import FilterSearch from './pages/Filters/FilterSearch';
 import FiltersList from './pages/Filters/FiltersList';
 import Timesheet from './pages/Timesheet/Timesheet';
@@ -724,16 +723,15 @@ export default function App() {
     );
   } else if (currentRoute.page === 'dashboards' || (currentRoute.page === 'dashboard' && !currentRoute.data?.id)) {
     pageContent = <DashboardsList {...sharedNavigationProps} />;
-  } else if (currentRoute.page === 'dashboard') {
-    pageContent = <DashboardView key={currentRoute.data.id} {...sharedNavigationProps} dashboardId={currentRoute.data.id} onBack={goBack} />;
-  } else if (currentRoute.page === 'dashboardBuilder') {
+  } else if (currentRoute.page === 'dashboard' || (currentRoute.page === 'dashboardBuilder' && currentRoute.data?.id)) {
+    // "dashboardBuilder" (older links) opens the dashboard in Edit, like { edit: true }.
     pageContent = (
-      <DashboardBuilder
-        key={currentRoute.data?.id || 'new'}
+      <DashboardView
+        key={currentRoute.data.id}
         {...sharedNavigationProps}
-        dashboardId={currentRoute.data?.id || null}
-        onCancel={goBack}
-        onSaved={(saved) => setNavigationStack((stack) => [...stack.slice(0, -1), { page: 'dashboard', data: { id: saved.id } }])}
+        dashboardId={currentRoute.data.id}
+        initialEditing={currentRoute.page === 'dashboardBuilder' || Boolean(currentRoute.data.edit)}
+        onBack={goBack}
       />
     );
   } else if (currentRoute.page === 'documents') {

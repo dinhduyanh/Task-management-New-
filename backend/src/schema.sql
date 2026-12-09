@@ -239,7 +239,9 @@ CREATE TABLE IF NOT EXISTS dashboard_widgets (
 );
 
 -- Dashboards built by users from the SQL widgets (see routes/dashboards.js).
--- layout_json: [{ "widgetId": "...", "size": 1 | 2 | 3 }] in display order on a 3-column grid.
+-- column_layout: how the page is split into columns (see COLUMN_LAYOUTS in routes/dashboards.js):
+--   single | two | three | sidebar-left (narrow left, wide right) | sidebar-right (wide left, narrow right)
+-- layout_json: [{ "widgetId": "...", "column": 0.. }] top to bottom in each column.
 CREATE TABLE IF NOT EXISTS dashboards (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -248,6 +250,7 @@ CREATE TABLE IF NOT EXISTS dashboards (
   status TEXT NOT NULL DEFAULT 'active',      -- active | inactive
   visibility TEXT NOT NULL DEFAULT 'private', -- private (owner only) | public (everyone) | shared (owner + dashboard_shares)
   owner_id TEXT,
+  column_layout TEXT NOT NULL DEFAULT 'two',
   layout_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL

@@ -28,6 +28,13 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id);
 `);
 
+// Dashboards: "Change layout" (column split). Older dashboards get two columns; their widgets
+// are spread over the columns when read (routes/dashboards.js, layoutOf).
+const dashboardColumns = db.prepare('PRAGMA table_info(dashboards)').all().map((column) => column.name);
+if (dashboardColumns.length && !dashboardColumns.includes('column_layout')) {
+  db.exec("ALTER TABLE dashboards ADD COLUMN column_layout TEXT NOT NULL DEFAULT 'two'");
+}
+
 // ---- Migrations for databases created before system roles existed ----------------
 const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
 if (!userColumns.includes('role')) {

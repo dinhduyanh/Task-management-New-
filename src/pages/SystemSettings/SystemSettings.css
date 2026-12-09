@@ -1254,7 +1254,7 @@
 .ml-pages button.is-current {
   border-color: var(--tf-bg-0052cc);
   background: var(--tf-bg-0052cc);
-  color: #fff;
+  color: var(--tf-fg-ffffff);
   font-weight: 700;
 }
 

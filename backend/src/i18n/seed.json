@@ -864,6 +864,12 @@
   "en": "Add a description..."
  },
  {
+  "name": "ui.add_a_new_gadget",
+  "defaultValue": "add a new gadget",
+  "vi": "thêm gadget mới",
+  "en": "add a new gadget"
+ },
+ {
   "name": "ui.add_access_rule_to_p0",
   "defaultValue": "Add access rule to $0",
   "vi": "Thêm quy tắc truy cập cho $0",
@@ -898,6 +904,12 @@
   "defaultValue": "Add dates",
   "vi": "Thêm ngày",
   "en": "Add dates"
+ },
+ {
+  "name": "ui.add_gadget",
+  "defaultValue": "Add gadget",
+  "vi": "Thêm gadget",
+  "en": "Add gadget"
  },
  {
   "name": "ui.add_more",
@@ -972,6 +984,12 @@
   "en": "Added to"
  },
  {
+  "name": "ui.added_to_the_top_of_p0_you_can_also_drag_a_gadge",
+  "defaultValue": "Added to the top of $0. You can also drag a gadget into any column.",
+  "vi": "Gadget được thêm vào đầu $0. Bạn cũng có thể kéo gadget vào bất kỳ cột nào.",
+  "en": "Added to the top of $0. You can also drag a gadget into any column."
+ },
+ {
   "name": "ui.adding",
   "defaultValue": "Adding…",
   "vi": "Đang thêm…",
@@ -1018,6 +1036,12 @@
   "defaultValue": "All",
   "vi": "Tất cả",
   "en": "All"
+ },
+ {
+  "name": "ui.all_changes_saved",
+  "defaultValue": "All changes saved",
+  "vi": "Đã lưu mọi thay đổi",
+  "en": "All changes saved"
  },
  {
   "name": "ui.all_dashboards",
@@ -1524,6 +1548,12 @@
   "en": "Change Image"
  },
  {
+  "name": "ui.change_layout",
+  "defaultValue": "Change layout",
+  "vi": "Đổi bố cục",
+  "en": "Change layout"
+ },
+ {
   "name": "ui.change_password",
   "defaultValue": "CHANGE PASSWORD",
   "vi": "ĐỔI MẬT KHẨU",
@@ -1564,6 +1594,12 @@
   "defaultValue": "Change status, current status $0",
   "vi": "Đổi trạng thái, hiện tại là $0",
   "en": "Change status, current status $0"
+ },
+ {
+  "name": "ui.changes_could_not_be_saved",
+  "defaultValue": "Changes could not be saved.",
+  "vi": "Không lưu được thay đổi.",
+  "en": "Changes could not be saved."
  },
  {
   "name": "ui.changes_to_p0_saved",
@@ -1936,6 +1972,12 @@
   "defaultValue": "Column $0",
   "vi": "Cột $0",
   "en": "Column $0"
+ },
+ {
+  "name": "ui.column_p0_2",
+  "defaultValue": "column $0",
+  "vi": "cột $0",
+  "en": "column $0"
  },
  {
   "name": "ui.columns",
@@ -2818,6 +2860,12 @@
   "defaultValue": "Download $0",
   "vi": "Tải xuống $0",
   "en": "Download $0"
+ },
+ {
+  "name": "ui.drag_a_gadget_to_this_column_or",
+  "defaultValue": "Drag a gadget to this column or",
+  "vi": "Kéo gadget vào cột này hoặc",
+  "en": "Drag a gadget to this column or"
  },
  {
   "name": "ui.drag_to_move",
@@ -4398,6 +4446,12 @@
   "en": "Month"
  },
  {
+  "name": "ui.more_actions",
+  "defaultValue": "More actions",
+  "vi": "Thêm thao tác",
+  "en": "More actions"
+ },
+ {
   "name": "ui.more_actions_for_p0",
   "defaultValue": "More actions for $0",
   "vi": "Thêm thao tác cho $0",
@@ -4450,6 +4504,12 @@
   "defaultValue": "Move",
   "vi": "Di chuyển",
   "en": "Move"
+ },
+ {
+  "name": "ui.move_down",
+  "defaultValue": "Move down",
+  "vi": "Chuyển xuống",
+  "en": "Move down"
  },
  {
   "name": "ui.move_earlier",
@@ -4516,6 +4576,24 @@
   "defaultValue": "Move to project",
   "vi": "Chuyển sang dự án",
   "en": "Move to project"
+ },
+ {
+  "name": "ui.move_to_the_left_column",
+  "defaultValue": "Move to the left column",
+  "vi": "Chuyển sang cột bên trái",
+  "en": "Move to the left column"
+ },
+ {
+  "name": "ui.move_to_the_right_column",
+  "defaultValue": "Move to the right column",
+  "vi": "Chuyển sang cột bên phải",
+  "en": "Move to the right column"
+ },
+ {
+  "name": "ui.move_up",
+  "defaultValue": "Move up",
+  "vi": "Chuyển lên",
+  "en": "Move up"
  },
  {
   "name": "ui.move_work_items",
@@ -4588,6 +4666,12 @@
   "defaultValue": "Name your space",
   "vi": "Đặt tên cho space",
   "en": "Name your space"
+ },
+ {
+  "name": "ui.narrow_left_wide_right",
+  "defaultValue": "Narrow left, wide right",
+  "vi": "Trái hẹp, phải rộng",
+  "en": "Narrow left, wide right"
  },
  {
   "name": "ui.needs_the_move_task_permission_in_the_project",
@@ -7206,6 +7290,12 @@
   "en": "Search filters"
  },
  {
+  "name": "ui.search_gadgets",
+  "defaultValue": "Search gadgets",
+  "vi": "Tìm gadget",
+  "en": "Search gadgets"
+ },
+ {
   "name": "ui.search_issue_key",
   "defaultValue": "Search issue key",
   "vi": "Tìm mã công việc",
@@ -7842,6 +7932,12 @@
   "en": "Signing you in with Google…"
  },
  {
+  "name": "ui.single_column",
+  "defaultValue": "Single column",
+  "vi": "Một cột",
+  "en": "Single column"
+ },
+ {
   "name": "ui.something_went_wrong_please_try_again",
   "defaultValue": "Something went wrong. Please try again.",
   "vi": "Đã xảy ra lỗi. Vui lòng thử lại.",
@@ -8406,6 +8502,12 @@
   "en": "The board settings could not be saved. Please try again."
  },
  {
+  "name": "ui.the_column",
+  "defaultValue": "the column",
+  "vi": "cột",
+  "en": "the column"
+ },
+ {
   "name": "ui.the_dashboard_could_not_be_loaded",
   "defaultValue": "The dashboard could not be loaded",
   "vi": "Không thể tải dashboard",
@@ -8694,6 +8796,12 @@
   "en": "This year"
  },
  {
+  "name": "ui.three_columns",
+  "defaultValue": "Three columns",
+  "vi": "Ba cột",
+  "en": "Three columns"
+ },
+ {
   "name": "ui.thu",
   "defaultValue": "Thu",
   "vi": "T5",
@@ -8974,6 +9082,12 @@
   "defaultValue": "Tuesday",
   "vi": "Thứ Ba",
   "en": "Tuesday"
+ },
+ {
+  "name": "ui.two_columns",
+  "defaultValue": "Two columns",
+  "vi": "Hai cột",
+  "en": "Two columns"
  },
  {
   "name": "ui.unable_to_add_people",
@@ -9582,6 +9696,12 @@
   "en": "Whole project"
  },
  {
+  "name": "ui.wide_left_narrow_right",
+  "defaultValue": "Wide left, narrow right",
+  "vi": "Trái rộng, phải hẹp",
+  "en": "Wide left, narrow right"
+ },
+ {
   "name": "ui.widget",
   "defaultValue": "Widget",
   "vi": "Widget",
@@ -9826,6 +9946,12 @@
   "defaultValue": "You are a project admin.",
   "vi": "Bạn là quản trị dự án.",
   "en": "You are a project admin."
+ },
+ {
+  "name": "ui.you_are_currently_editing_your_dashboard_changes",
+  "defaultValue": "You are currently editing your dashboard. Changes will be saved automatically.",
+  "vi": "Bạn đang chỉnh sửa dashboard. Mọi thay đổi sẽ được lưu tự động.",
+  "en": "You are currently editing your dashboard. Changes will be saved automatically."
  },
  {
   "name": "ui.you_are_not_a_member_of_p0_so_this_work_item_is",
