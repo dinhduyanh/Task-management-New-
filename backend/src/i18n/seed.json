@@ -3108,6 +3108,12 @@
   "en": "Edit: view and change the gadgets and layout. View: view only."
  },
  {
+  "name": "ui.edit_view_and_change_the_widgets_and_layout_view",
+  "defaultValue": "Edit: view and change the widgets and layout. View: view only.",
+  "vi": "Edit: xem và chỉnh sửa widget, bố cục. View: chỉ được xem.",
+  "en": "Edit: view and change the widgets and layout. View: view only."
+ },
+ {
   "name": "ui.edit_widget_p0",
   "defaultValue": "Edit widget: $0",
   "vi": "Sửa widget: $0",
@@ -5032,6 +5038,12 @@
   "defaultValue": "No one to add",
   "vi": "Không có ai để thêm",
   "en": "No one to add"
+ },
+ {
+  "name": "ui.no_one_yet_search_above_to_add_people_then_choos",
+  "defaultValue": "No one yet. Search above to add people, then choose Edit or View for each of them.",
+  "vi": "Chưa có ai. Tìm ở trên để thêm người, sau đó chọn Edit hoặc View cho từng người.",
+  "en": "No one yet. Search above to add people, then choose Edit or View for each of them."
  },
  {
   "name": "ui.no_options_available",
@@ -9558,6 +9570,12 @@
   "en": "View All Work Items"
  },
  {
+  "name": "ui.view_and_change_the_widgets_and_layout",
+  "defaultValue": "View and change the widgets and layout",
+  "vi": "Xem và chỉnh sửa widget, bố cục",
+  "en": "View and change the widgets and layout"
+ },
+ {
   "name": "ui.view_and_manage_work_items_in_a_list",
   "defaultValue": "View and manage work items in a list.",
   "vi": "Xem và quản lý công việc dạng danh sách.",
@@ -9574,6 +9592,12 @@
   "defaultValue": "View only",
   "vi": "Chỉ xem",
   "en": "View only"
+ },
+ {
+  "name": "ui.view_only_no_changes",
+  "defaultValue": "View only, no changes",
+  "vi": "Chỉ xem, không được chỉnh sửa",
+  "en": "View only, no changes"
  },
  {
   "name": "ui.view_p0",

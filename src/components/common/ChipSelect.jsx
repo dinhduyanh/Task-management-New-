@@ -65,6 +65,8 @@ export default function ChipSelect({
     setQuery('');
     setActive(0);
     inputRef.current?.focus();
+    // Without chips the caller shows the new item below the field: close the list so it is not hidden.
+    if (!showChips) setOpen(false);
   }
 
   // Removing a chip does not reopen the list (it would cover the fields below).

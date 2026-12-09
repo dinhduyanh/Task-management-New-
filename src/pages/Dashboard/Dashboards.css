@@ -644,17 +644,6 @@
   padding-left: 4px;
 }
 
-.dbx-ofield-share {
-  padding: 12px 10px 8px;
-}
-
-.dbx-ofield-share .cs-field,
-.dbx-ofield-share .cs-field.is-open,
-.dbx-ofield-share .cs-field:focus-within {
-  border-color: transparent;
-  box-shadow: none;
-}
-
 .dbx-drawer .dbx-error {
   margin: 0;
 }
@@ -1039,18 +1028,95 @@
   .dbx-gadget-panel { width: 100%; top: auto; height: 60vh; border-top: 1px solid var(--tf-bd-dfe1e6); }
 }
 
-/* ---- Share to: people with Edit / View ------------------------------------------- */
-.dbx-share {
+.dbx-pill.is-view-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  background: var(--tf-bg-fff7d6);
+  color: var(--tf-fg-7f5f01);
+}
+
+/* ---- Share to: one box with the user search and the people with access ------------- */
+.dbx-sharebox {
+  position: relative;
   display: grid;
+  border: 1px solid var(--tf-bd-dfe1e6);
+  border-radius: 8px;
+  background: var(--tf-bg-ffffff);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.dbx-sharebox:focus-within {
+  border-color: var(--tf-bd-4c9aff);
+  box-shadow: 0 0 0 2px var(--tf-bd-deebff);
+}
+
+.dbx-sharebox-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 14px 12px 10px;
+}
+
+.dbx-sharebox-search-icon {
+  position: absolute;
+  left: 24px;
+  z-index: 1;
+  color: var(--tf-fg-6b778c);
+  pointer-events: none;
+}
+
+.dbx-sharebox-search > .cs-field {
+  flex: 1;
+  min-height: 40px;
+  padding-left: 34px;
+  border-color: var(--tf-bd-dfe1e6);
+  border-radius: 6px;
+  background: var(--tf-bg-f7f8f9);
+}
+
+.dbx-sharebox-search > .cs-field:hover {
+  background: var(--tf-bg-f1f2f4);
+}
+
+.dbx-sharebox-search > .cs-field.is-open,
+.dbx-sharebox-search > .cs-field:focus-within {
+  border-color: var(--tf-bd-4c9aff);
+  background: var(--tf-bg-ffffff);
+  box-shadow: none;
+}
+
+.dbx-sharebox-head {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  padding: 8px 14px 6px;
+  border-top: 1px solid var(--tf-bd-ebecf0);
+  color: var(--tf-fg-6b778c);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dbx-sharebox-count {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--tf-bg-ebecf0);
+  color: var(--tf-fg-42526e);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
 }
 
 .dbx-share-list {
   display: grid;
+  max-height: 264px;
   margin: 0;
-  padding: 0;
-  border: 1px solid var(--tf-bd-dfe1e6);
-  border-radius: 6px;
+  padding: 0 6px 6px;
+  overflow-y: auto;
   list-style: none;
 }
 
@@ -1058,11 +1124,23 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 8px;
+  border-radius: 6px;
+  transition: background-color 0.15s;
 }
 
-.dbx-share-row + .dbx-share-row {
-  border-top: 1px solid var(--tf-bd-ebecf0);
+.dbx-share-row:hover {
+  background: var(--tf-bg-f7f8f9);
+}
+
+.dbx-share-row.is-new {
+  animation: dbx-share-in 1.6s ease-out;
+}
+
+@keyframes dbx-share-in {
+  0% { background: var(--tf-bg-deebff); opacity: 0; transform: translateY(-6px); }
+  15% { background: var(--tf-bg-deebff); opacity: 1; transform: none; }
+  100% { background: transparent; }
 }
 
 .dbx-share-who {
@@ -1075,6 +1153,7 @@
   overflow: hidden;
   color: var(--tf-fg-172b4d);
   font-size: 13px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1082,62 +1161,193 @@
 .dbx-share-who small {
   overflow: hidden;
   color: var(--tf-fg-6b778c);
-  font-size: 11px;
+  font-size: 11.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.dbx-share-perm {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
+.dbx-share-remove {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tf-fg-6b778c);
+  cursor: pointer;
 }
 
-.dbx-share-perm select {
+.dbx-share-remove:hover:not(:disabled) {
+  background: var(--tf-bg-ffebe6);
+  color: var(--tf-fg-de350b);
+}
+
+.dbx-share-remove:focus-visible {
+  outline: 2px solid var(--tf-bd-4c9aff);
+  outline-offset: 1px;
+}
+
+.dbx-share-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--tf-bd-c1c7d0);
+  border-radius: 6px;
+  color: var(--tf-fg-6b778c);
+  font-size: 12.5px;
+}
+
+.dbx-share-empty svg {
+  flex: 0 0 auto;
+  color: var(--tf-fg-97a0af);
+}
+
+/* Edit / View: the button and its menu (in a portal, above the drawer) */
+.dbx-perm-button {
+  display: inline-flex;
   height: 30px;
-  padding: 0 26px 0 10px;
-  border: 1px solid var(--tf-bd-c1c7d0);
-  border-radius: 4px;
-  appearance: none;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--tf-bd-dfe1e6);
+  border-radius: 999px;
   background: var(--tf-bg-ffffff);
   color: var(--tf-fg-172b4d);
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
 }
 
-.dbx-share-perm select:focus {
+.dbx-perm-button:hover:not(:disabled) {
+  border-color: var(--tf-bd-c1c7d0);
+  background: var(--tf-bg-f7f8f9);
+}
+
+.dbx-perm-button.is-open,
+.dbx-perm-button:focus-visible {
   border-color: var(--tf-bd-4c9aff);
+  box-shadow: 0 0 0 2px var(--tf-bd-deebff);
   outline: 0;
 }
 
-.dbx-share-perm svg {
-  position: absolute;
-  right: 8px;
-  color: var(--tf-fg-6b778c);
-  pointer-events: none;
+.dbx-perm-button.is-edit > svg:first-child {
+  color: var(--tf-fg-0c66e4);
 }
 
-.dbx-share-empty {
-  margin: 0;
-  padding: 10px;
-  border: 1px dashed var(--tf-bd-c1c7d0);
-  border-radius: 6px;
+.dbx-perm-button.is-view > svg:first-child {
   color: var(--tf-fg-6b778c);
-  font-size: 12px;
-  text-align: center;
 }
 
-.dbx-pill.is-view-only {
-  display: inline-flex;
+.dbx-perm-chevron {
+  color: var(--tf-fg-6b778c);
+  transition: transform 0.15s;
+}
+
+.dbx-perm-button.is-open .dbx-perm-chevron {
+  transform: rotate(180deg);
+}
+
+.dbx-perm-menu {
+  position: fixed;
+  z-index: 3100;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--tf-bd-dfe1e6);
+  border-radius: 10px;
+  background: var(--tf-bg-ffffff);
+  box-shadow: 0 12px 32px rgba(9, 30, 66, 0.18), 0 2px 6px rgba(9, 30, 66, 0.08);
+  animation: dbx-perm-in 0.12s ease-out;
+}
+
+.dbx-perm-menu.is-up {
+  animation-name: dbx-perm-in-up;
+}
+
+@keyframes dbx-perm-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes dbx-perm-in-up {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.dbx-perm-option {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: 6px;
-  background: var(--tf-bg-fff7d6);
-  color: var(--tf-fg-7f5f01);
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tf-fg-172b4d);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
 }
 
-.dbx-share .dbx-ofield-hint {
-  margin-top: 0;
+.dbx-perm-option:hover,
+.dbx-perm-option:focus-visible {
+  background: var(--tf-bg-f1f2f4);
+  outline: 0;
+}
+
+.dbx-perm-option.is-selected {
+  background: var(--tf-bg-e9f2ff);
+}
+
+.dbx-perm-option-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--tf-bg-f1f2f4);
+  color: var(--tf-fg-44546f);
+}
+
+.dbx-perm-option.is-selected .dbx-perm-option-icon {
+  background: var(--tf-bg-cce0ff);
+  color: var(--tf-fg-0c66e4);
+}
+
+.dbx-perm-option-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.dbx-perm-option-text strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dbx-perm-option-text small {
+  color: var(--tf-fg-6b778c);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.dbx-perm-check {
+  display: grid;
+  width: 18px;
+  place-items: center;
+  color: var(--tf-fg-0c66e4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dbx-share-row.is-new,
+  .dbx-perm-menu { animation: none; }
 }

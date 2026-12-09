@@ -14,8 +14,8 @@ export const DASHBOARD_ACCESS = [
 
 /** "Share to": what each person the dashboard is shared with may do. */
 export const SHARE_PERMISSIONS = [
-  { value: 'edit', label: 'Edit' },
-  { value: 'view', label: 'View' }
+  { value: 'edit', label: 'Edit', icon: 'edit', description: 'View and change the widgets and layout' },
+  { value: 'view', label: 'View', icon: 'eye', description: 'View only, no changes' }
 ];
 
 /** "Alice (Edit), Bob (View)" — the people a dashboard is shared with and their permission. */
