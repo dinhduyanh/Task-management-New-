@@ -3,54 +3,83 @@ import Icon from '../common/Icon';
 import PersonAvatar from '../common/PersonAvatar';
 import { api } from '../../services/api';
 import { useAppShell } from '../../context/appShellContext';
-import { relativeTimeVi } from '../../services/relativeTime';
+import { relativeTime } from '../../services/relativeTime';
 import './NotificationBell.css';
-import { tr } from '../../i18n';
+import { dateLocale, tr } from '../../i18n';
 
 const POLL_MS = 30000;
 const PAGE_SIZE = 20;
 
 const TYPE_ICON = { assigned: 'user', comment: 'mail', reply: 'mail', task_updated: 'edit' };
-const TYPE_LABEL = { assigned: 'Được gán', comment: 'Bình luận', reply: 'Trả lời', task_updated: 'Cập nhật' };
+const TYPE_LABEL = { assigned: 'Assigned', comment: 'Comment', reply: 'Reply', task_updated: 'Updated' };
 
 /** Badge text: 1-9, then "9+". */
 function badgeText(count) {
   return count > 9 ? '9+' : String(count);
 }
 
+// Sentences of a notification, built from its type and changes in the current language
+// ($0 = actor, $1 = work item, $2 / $3 = old / new value).
+const SENTENCES = {
+  assigned: '$0 assigned you to the work item $1',
+  comment: '$0 commented on the work item $1',
+  reply: '$0 replied to your comment on the work item $1',
+  priority: '$0 changed the priority of the work item $1 ($2 → $3)',
+  status: '$0 changed the status of the work item $1 ($2 → $3)',
+  dueDate: '$0 changed the due date of the work item $1',
+  startDate: '$0 changed the start date of the work item $1',
+  attachmentAdded: '$0 added an attachment to the work item $1',
+  attachmentRemoved: '$0 removed an attachment from the work item $1',
+  updated: '$0 updated the work item $1'
+};
+const CHANGE_LABELS = { status: 'Status', priority: 'Priority', dueDate: 'Due date', startDate: 'Start date', attachmentAdded: 'Attachment added', attachmentRemoved: 'Attachment removed' };
+const TRANSLATED_VALUES = new Set(['status', 'priority']);
+
+function changeValue(change, key) {
+  const value = change[key];
+  if (!value) return tr('Empty');
+  return TRANSLATED_VALUES.has(change.field) ? tr(value) : value;
+}
+
+/** "Status: To Do → Done" in the current language. */
+function changeLine(change) {
+  const label = tr(CHANGE_LABELS[change.field] || change.field);
+  if (change.field === 'attachmentAdded' || change.field === 'attachmentRemoved') return `${label}: ${change.to || change.from}`;
+  return `${label}: ${changeValue(change, 'from')} → ${changeValue(change, 'to')}`;
+}
+
+function sentenceOf(item) {
+  if (SENTENCES[item.type] && item.type !== 'task_updated') return { key: SENTENCES[item.type], extra: [] };
+  const changes = Array.isArray(item.changes) ? item.changes : [];
+  const [change] = changes;
+  if (changes.length === 1 && (change.field === 'priority' || change.field === 'status')) return { key: SENTENCES[change.field], extra: [changeValue(change, 'from'), changeValue(change, 'to')] };
+  if (changes.length === 1 && SENTENCES[change.field]) return { key: SENTENCES[change.field], extra: [] };
+  return { key: SENTENCES.updated, extra: [] };
+}
+
 /** Message with the actor name and the task ("KEY: title") in bold. */
 function MessageText({ item }) {
-  const { message } = item;
-  const actorName = item.actor?.fullName || item.actor?.name || '';
+  const actorName = item.actor?.fullName || item.actor?.name || tr('Someone');
   const task = item.workItem ? `${item.workItem.key}: ${item.workItem.title}` : '';
-  let rest = message;
-  const parts = [];
-  if (actorName && rest.startsWith(actorName)) {
-    parts.push(<strong key="actor">{actorName}</strong>);
-    rest = rest.slice(actorName.length);
-  }
-  const at = task ? rest.indexOf(task) : -1;
-  if (at >= 0) {
-    parts.push(rest.slice(0, at), <strong key="task" className="nb-task">{task}</strong>, rest.slice(at + task.length));
-  } else parts.push(rest);
-  return <p className="nb-message">{parts}</p>;
+  const { key, extra } = sentenceOf(item);
+  return <p className="nb-message">{tr(key, <strong key="actor">{actorName}</strong>, <strong key="task" className="nb-task">{task}</strong>, ...extra)}</p>;
 }
 
 function NotificationItem({ item, now, onOpen }) {
   const detail = item.type === 'task_updated'
-    ? (item.lines.length > 1 || !['priority', 'status'].includes(item.changes[0]?.field) ? item.lines : [])
+    ? (item.changes.length > 1 || !['priority', 'status'].includes(item.changes[0]?.field) ? (item.changes.length ? item.changes.map(changeLine) : item.lines) : [])
     : item.preview ? [`“${item.preview}”`] : [];
   return (
     <li>
       <button type="button" className={`nb-item ${item.isRead ? '' : 'is-unread'}`} onClick={() => onOpen(item)}>
         <span className="nb-avatar-wrap">
           <PersonAvatar person={item.actor} className="nb-avatar" />
-          <span className={`nb-type is-${item.type}`} title={TYPE_LABEL[item.type]}><Icon name={TYPE_ICON[item.type] || 'bell'} size={9} /></span>
+          <span className={`nb-type is-${item.type}`} title={tr(TYPE_LABEL[item.type] || 'Thông báo')}><Icon name={TYPE_ICON[item.type] || 'bell'} size={9} /></span>
         </span>
         <span className="nb-body">
           <MessageText item={item} />
           {detail.length > 0 && <span className="nb-detail">{detail.slice(0, 3).map((line) => <span key={line}>{line}</span>)}</span>}
-          <time className="nb-time" dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString('vi-VN')}>{relativeTimeVi(item.createdAt, now)}</time>
+          <time className="nb-time" dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString(dateLocale())}>{relativeTime(item.createdAt, now)}</time>
         </span>
         {!item.isRead && <span className="nb-dot" aria-label={tr('Chưa đọc')} />}
       </button>
@@ -190,7 +219,7 @@ export default function NotificationBell() {
               <Icon name="check" size={13} />{' '}{tr('Đánh dấu tất cả đã đọc')}</button>
           </header>
           <div className="nb-tabs" role="tablist" aria-label={tr('Lọc thông báo')}>
-            {[['all', 'Tất cả'], ['unread', 'Chưa đọc']].map(([value, label]) => (
+            {[['all', 'All'], ['unread', 'Chưa đọc']].map(([value, label]) => (
               <button key={value} type="button" role="tab" aria-selected={filter === value} className={filter === value ? 'is-active' : ''} onClick={() => changeFilter(value)}>
                 {tr(label)}{value === 'unread' && unread > 0 && <span className="nb-tab-count">{badgeText(unread)}</span>}
               </button>

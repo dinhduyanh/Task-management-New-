@@ -648,10 +648,28 @@
   "en": "1 day"
  },
  {
+  "name": "ui.1_hour_ago",
+  "defaultValue": "1 hour ago",
+  "vi": "1 giờ trước",
+  "en": "1 hour ago"
+ },
+ {
+  "name": "ui.1_minute_ago",
+  "defaultValue": "1 minute ago",
+  "vi": "1 phút trước",
+  "en": "1 minute ago"
+ },
+ {
   "name": "ui.1_week",
   "defaultValue": "1 week",
   "vi": "1 tuần",
   "en": "1 week"
+ },
+ {
+  "name": "ui.1_week_ago",
+  "defaultValue": "1 week ago",
+  "vi": "1 tuần trước",
+  "en": "1 week ago"
  },
  {
   "name": "ui.2_10_uppercase_letters_or_digits_starting_with_a",
@@ -1272,6 +1290,12 @@
   "en": "Assign work item"
  },
  {
+  "name": "ui.assigned",
+  "defaultValue": "Assigned",
+  "vi": "Được gán",
+  "en": "Assigned"
+ },
+ {
   "name": "ui.assigned_to_me",
   "defaultValue": "Assigned to me",
   "vi": "Giao cho tôi",
@@ -1342,6 +1366,18 @@
   "defaultValue": "Attachment",
   "vi": "Tệp đính kèm",
   "en": "Attachment"
+ },
+ {
+  "name": "ui.attachment_added",
+  "defaultValue": "Attachment added",
+  "vi": "Đã thêm tệp đính kèm",
+  "en": "Attachment added"
+ },
+ {
+  "name": "ui.attachment_removed",
+  "defaultValue": "Attachment removed",
+  "vi": "Đã xóa tệp đính kèm",
+  "en": "Attachment removed"
  },
  {
   "name": "ui.attachments",
@@ -3258,6 +3294,12 @@
   "en": "(empty)"
  },
  {
+  "name": "ui.empty_2",
+  "defaultValue": "Empty",
+  "vi": "Trống",
+  "en": "Empty"
+ },
+ {
   "name": "ui.end_date",
   "defaultValue": "End Date",
   "vi": "Ngày kết thúc",
@@ -4216,6 +4258,12 @@
   "defaultValue": "June",
   "vi": "Tháng 6",
   "en": "June"
+ },
+ {
+  "name": "ui.just_now",
+  "defaultValue": "Just now",
+  "vi": "Vừa xong",
+  "en": "Just now"
  },
  {
   "name": "ui.key",
@@ -5952,6 +6000,12 @@
   "en": "$0 added."
  },
  {
+  "name": "ui.p0_added_an_attachment_to_the_work_item_p1",
+  "defaultValue": "$0 added an attachment to the work item $1",
+  "vi": "$0 đã thêm tệp đính kèm vào công việc $1",
+  "en": "$0 added an attachment to the work item $1"
+ },
+ {
   "name": "ui.p0_added_to_p1",
   "defaultValue": "$0 added to $1.",
   "vi": "Đã thêm $0 vào $1.",
@@ -5962,6 +6016,12 @@
   "defaultValue": "$0 always has every permission.",
   "vi": "$0 luôn có mọi quyền.",
   "en": "$0 always has every permission."
+ },
+ {
+  "name": "ui.p0_assigned_you_to_the_work_item_p1",
+  "defaultValue": "$0 assigned you to the work item $1",
+  "vi": "$0 đã gán bạn vào công việc $1",
+  "en": "$0 assigned you to the work item $1"
  },
  {
   "name": "ui.p0_backlog",
@@ -5986,6 +6046,36 @@
   "defaultValue": "$0 cannot have child work items",
   "vi": "$0 không thể có công việc con",
   "en": "$0 cannot have child work items"
+ },
+ {
+  "name": "ui.p0_changed_the_due_date_of_the_work_item_p1",
+  "defaultValue": "$0 changed the due date of the work item $1",
+  "vi": "$0 đã đổi ngày hết hạn của công việc $1",
+  "en": "$0 changed the due date of the work item $1"
+ },
+ {
+  "name": "ui.p0_changed_the_priority_of_the_work_item_p1_p2_p",
+  "defaultValue": "$0 changed the priority of the work item $1 ($2 → $3)",
+  "vi": "$0 đã đổi độ ưu tiên của công việc $1 ($2 → $3)",
+  "en": "$0 changed the priority of the work item $1 ($2 → $3)"
+ },
+ {
+  "name": "ui.p0_changed_the_start_date_of_the_work_item_p1",
+  "defaultValue": "$0 changed the start date of the work item $1",
+  "vi": "$0 đã đổi ngày bắt đầu của công việc $1",
+  "en": "$0 changed the start date of the work item $1"
+ },
+ {
+  "name": "ui.p0_changed_the_status_of_the_work_item_p1_p2_p3",
+  "defaultValue": "$0 changed the status of the work item $1 ($2 → $3)",
+  "vi": "$0 đã chuyển trạng thái công việc $1 ($2 → $3)",
+  "en": "$0 changed the status of the work item $1 ($2 → $3)"
+ },
+ {
+  "name": "ui.p0_commented_on_the_work_item_p1",
+  "defaultValue": "$0 commented on the work item $1",
+  "vi": "$0 đã bình luận trong công việc $1",
+  "en": "$0 commented on the work item $1"
  },
  {
   "name": "ui.p0_completedp1",
@@ -6066,6 +6156,12 @@
   "en": "$0 days"
  },
  {
+  "name": "ui.p0_days_ago",
+  "defaultValue": "$0 days ago",
+  "vi": "$0 ngày trước",
+  "en": "$0 days ago"
+ },
+ {
   "name": "ui.p0_deleted",
   "defaultValue": "\"$0\" deleted.",
   "vi": "Đã xóa \"$0\".",
@@ -6094,6 +6190,12 @@
   "defaultValue": "$0 from $1 to $2. Open details.",
   "vi": "$0 từ $1 đến $2. Mở chi tiết.",
   "en": "$0 from $1 to $2. Open details."
+ },
+ {
+  "name": "ui.p0_hours_ago",
+  "defaultValue": "$0 hours ago",
+  "vi": "$0 giờ trước",
+  "en": "$0 hours ago"
  },
  {
   "name": "ui.p0_in_p1_can_use_it",
@@ -6148,6 +6250,12 @@
   "defaultValue": "$0 member$1",
   "vi": "$0 thành viên",
   "en": "$0 member$1"
+ },
+ {
+  "name": "ui.p0_minutes_ago",
+  "defaultValue": "$0 minutes ago",
+  "vi": "$0 phút trước",
+  "en": "$0 minutes ago"
  },
  {
   "name": "ui.p0_moved_to_p1",
@@ -6264,10 +6372,22 @@
   "en": "$0 pts"
  },
  {
+  "name": "ui.p0_removed_an_attachment_from_the_work_item_p1",
+  "defaultValue": "$0 removed an attachment from the work item $1",
+  "vi": "$0 đã xóa tệp đính kèm khỏi công việc $1",
+  "en": "$0 removed an attachment from the work item $1"
+ },
+ {
   "name": "ui.p0_removed_from_spaces",
   "defaultValue": "$0 removed from Spaces.",
   "vi": "Đã bỏ $0 khỏi Spaces.",
   "en": "$0 removed from Spaces."
+ },
+ {
+  "name": "ui.p0_replied_to_your_comment_on_the_work_item_p1",
+  "defaultValue": "$0 replied to your comment on the work item $1",
+  "vi": "$0 đã trả lời bình luận của bạn trong công việc $1",
+  "en": "$0 replied to your comment on the work item $1"
  },
  {
   "name": "ui.p0_rolep1_selected_every_person_you_add_gets_all",
@@ -6402,6 +6522,12 @@
   "en": "$0 updated."
  },
  {
+  "name": "ui.p0_updated_the_work_item_p1",
+  "defaultValue": "$0 updated the work item $1",
+  "vi": "$0 đã cập nhật công việc $1",
+  "en": "$0 updated the work item $1"
+ },
+ {
   "name": "ui.p0_urgent",
   "defaultValue": " · $0 gấp",
   "vi": " · $0 gấp",
@@ -6424,6 +6550,12 @@
   "defaultValue": "$0 was created, but $1 file$2 could not be uploaded: $3. You can add them from the work item details.",
   "vi": "Đã tạo $0, nhưng không tải lên được $1 tệp: $3. Bạn có thể thêm chúng trong chi tiết công việc.",
   "en": "$0 was created, but $1 file$2 could not be uploaded: $3. You can add them from the work item details."
+ },
+ {
+  "name": "ui.p0_weeks_ago",
+  "defaultValue": "$0 weeks ago",
+  "vi": "$0 tuần trước",
+  "en": "$0 weeks ago"
  },
  {
   "name": "ui.p0_will_be_permanently_deleted",
@@ -8218,6 +8350,12 @@
   "defaultValue": "Single column",
   "vi": "Một cột",
   "en": "Single column"
+ },
+ {
+  "name": "ui.someone",
+  "defaultValue": "Someone",
+  "vi": "Ai đó",
+  "en": "Someone"
  },
  {
   "name": "ui.something_went_wrong_please_try_again",
@@ -10282,6 +10420,12 @@
   "defaultValue": "Đề xuất task",
   "vi": "Đề xuất task",
   "en": "Task suggestion"
+ },
+ {
+  "name": "ui.yesterday",
+  "defaultValue": "Yesterday",
+  "vi": "Hôm qua",
+  "en": "Yesterday"
  },
  {
   "name": "ui.you",

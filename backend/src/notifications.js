@@ -13,20 +13,60 @@ import { canAccessSpace } from './access.js';
 
 export const NOTIFICATION_TYPES = ['assigned', 'comment', 'reply', 'task_updated'];
 
-const FIELD_LABELS = {
-  status: 'Trạng thái',
-  priority: 'Độ ưu tiên',
-  dueDate: 'Ngày hết hạn',
-  startDate: 'Ngày bắt đầu',
-  attachmentAdded: 'Đã thêm tệp đính kèm',
-  attachmentRemoved: 'Đã xóa tệp đính kèm'
+// Texts of notifications and emails, in the recipient's language (users.language;
+// an account that never chose one gets the app default, English).
+const TEXT = {
+  en: {
+    labels: { status: 'Status', priority: 'Priority', dueDate: 'Due date', startDate: 'Start date', attachmentAdded: 'Attachment added', attachmentRemoved: 'Attachment removed' },
+    empty: 'Empty',
+    someone: 'Someone',
+    assigned: (a, t) => `${a} assigned you to the work item ${t}`,
+    comment: (a, t) => `${a} commented on the work item ${t}`,
+    reply: (a, t) => `${a} replied to your comment on the work item ${t}`,
+    priority: (a, t, f, to) => `${a} changed the priority of the work item ${t} (${f} → ${to})`,
+    status: (a, t, f, to) => `${a} changed the status of the work item ${t} (${f} → ${to})`,
+    dueDate: (a, t) => `${a} changed the due date of the work item ${t}`,
+    startDate: (a, t) => `${a} changed the start date of the work item ${t}`,
+    attachmentAdded: (a, t) => `${a} added an attachment to the work item ${t}`,
+    attachmentRemoved: (a, t) => `${a} removed an attachment from the work item ${t}`,
+    updated: (a, t) => `${a} updated the work item ${t}`,
+    subjects: { assigned: 'You were assigned to a work item', comment: 'New comment', reply: 'Someone replied to your comment', task_updated: 'Work item updated' },
+    subject: 'Notification',
+    view: 'View work item',
+    footer: 'You received this email because of activity on a work item related to you in TASKFLOW.'
+  },
+  vi: {
+    labels: { status: 'Trạng thái', priority: 'Độ ưu tiên', dueDate: 'Ngày hết hạn', startDate: 'Ngày bắt đầu', attachmentAdded: 'Đã thêm tệp đính kèm', attachmentRemoved: 'Đã xóa tệp đính kèm' },
+    empty: 'Trống',
+    someone: 'Ai đó',
+    assigned: (a, t) => `${a} đã gán bạn vào công việc ${t}`,
+    comment: (a, t) => `${a} đã bình luận trong công việc ${t}`,
+    reply: (a, t) => `${a} đã trả lời bình luận của bạn trong công việc ${t}`,
+    priority: (a, t, f, to) => `${a} đã đổi độ ưu tiên của công việc ${t} (${f} → ${to})`,
+    status: (a, t, f, to) => `${a} đã chuyển trạng thái công việc ${t} (${f} → ${to})`,
+    dueDate: (a, t) => `${a} đã đổi ngày hết hạn của công việc ${t}`,
+    startDate: (a, t) => `${a} đã đổi ngày bắt đầu của công việc ${t}`,
+    attachmentAdded: (a, t) => `${a} đã thêm tệp đính kèm vào công việc ${t}`,
+    attachmentRemoved: (a, t) => `${a} đã xóa tệp đính kèm khỏi công việc ${t}`,
+    updated: (a, t) => `${a} đã cập nhật công việc ${t}`,
+    subjects: { assigned: 'Bạn được gán vào công việc', comment: 'Bình luận mới', reply: 'Có người trả lời bình luận của bạn', task_updated: 'Công việc được cập nhật' },
+    subject: 'Thông báo',
+    view: 'Xem công việc',
+    footer: 'Bạn nhận được email này vì có hoạt động trên công việc liên quan tới bạn trong TASKFLOW.'
+  }
 };
+
+export function notificationLanguage(value) {
+  return value === 'vi' ? 'vi' : 'en';
+}
+
+const textFor = (language) => TEXT[notificationLanguage(language)];
 
 /* ----------------------------------------------------------- recipients */
 
 function userRow(id) {
   if (!id) return null;
-  return db.prepare('SELECT id, username, email, full_name, avatar_url, role, is_active FROM users WHERE id = ?').get(String(id)) || null;
+  return db.prepare('SELECT id, username, email, full_name, avatar_url, role, is_active, language FROM users WHERE id = ?').get(String(id)) || null;
 }
 
 /** Resolves an assignee value ({ id, email } object or an id) to a user id, if it is a user. */
@@ -62,28 +102,26 @@ function taskLabel(item) {
   return `${item.issue_key}: ${item.title}`;
 }
 
-function describeChange(change) {
-  const label = FIELD_LABELS[change.field] || change.field;
+/** One line per change ("Status: To Do → Done"), in the given language. */
+export function describeChange(change, language = 'en') {
+  const text = textFor(language);
+  const label = text.labels[change.field] || change.field;
   if (change.field === 'attachmentAdded' || change.field === 'attachmentRemoved') return `${label}: ${change.to || change.from}`;
-  return `${label}: ${change.from || 'Trống'} → ${change.to || 'Trống'}`;
+  return `${label}: ${change.from || text.empty} → ${change.to || text.empty}`;
 }
 
-function buildMessage(type, actorName, item, data) {
+export function buildMessage(type, actorName, item, data = {}, language = 'en') {
+  const text = textFor(language);
   const task = taskLabel(item);
-  if (type === 'assigned') return `${actorName} đã gán bạn vào công việc ${task}`;
-  if (type === 'comment') return `${actorName} đã bình luận trong công việc ${task}`;
-  if (type === 'reply') return `${actorName} đã trả lời bình luận của bạn trong công việc ${task}`;
+  const actor = actorName || text.someone;
+  if (type === 'assigned' || type === 'comment' || type === 'reply') return text[type](actor, task);
   const changes = Array.isArray(data.changes) ? data.changes : [];
   if (changes.length === 1) {
     const [change] = changes;
-    if (change.field === 'priority') return `${actorName} đã đổi độ ưu tiên của công việc ${task} (${change.from || 'Trống'} → ${change.to || 'Trống'})`;
-    if (change.field === 'status') return `${actorName} đã chuyển trạng thái công việc ${task} (${change.from} → ${change.to})`;
-    if (change.field === 'dueDate') return `${actorName} đã đổi ngày hết hạn của công việc ${task}`;
-    if (change.field === 'startDate') return `${actorName} đã đổi ngày bắt đầu của công việc ${task}`;
-    if (change.field === 'attachmentAdded') return `${actorName} đã thêm tệp đính kèm vào công việc ${task}`;
-    if (change.field === 'attachmentRemoved') return `${actorName} đã xóa tệp đính kèm khỏi công việc ${task}`;
+    if (change.field === 'priority' || change.field === 'status') return text[change.field](actor, task, change.from || text.empty, change.to || text.empty);
+    if (text[change.field] && typeof text[change.field] === 'function') return text[change.field](actor, task);
   }
-  return `${actorName} đã cập nhật công việc ${task}`;
+  return text.updated(actor, task);
 }
 
 /* ------------------------------------------------------- email addresses */
@@ -116,10 +154,9 @@ export function isDeliverableEmail(value) {
 export function notify({ type, actor, item, recipients, data = {} }) {
   if (!item || !NOTIFICATION_TYPES.includes(type)) return 0;
   const actorId = actor?.id ? String(actor.id) : null;
-  const actorName = actor?.fullName || actor?.username || 'Ai đó';
+  const actorName = actor?.fullName || actor?.username || '';
   const ids = [...new Set((recipients || []).filter(Boolean).map(String))].filter((id) => id !== actorId);
   if (!ids.length) return 0;
-  const message = buildMessage(type, actorName, item, data);
   const now = nowIso();
   const insert = db.prepare(`INSERT INTO notifications
     (id, recipient_id, actor_id, actor_name, type, work_item_id, space_id, issue_key, task_title, message, data_json, is_read, created_at, email_status)
@@ -129,7 +166,9 @@ export function notify({ type, actor, item, recipients, data = {} }) {
     const recipient = userRow(id);
     if (!recipient || !recipient.is_active) continue;
     if (!canAccessSpace({ id: recipient.id, role: recipient.role }, item.space_id)) continue;
-    insert.run(createId('ntf'), recipient.id, actorId, actorName, type, item.id, item.space_id, item.issue_key, item.title, message,
+    // Stored in the recipient's language (the app itself rebuilds it from type and changes).
+    const message = buildMessage(type, actorName, item, data, recipient.language);
+    insert.run(createId('ntf'), recipient.id, actorId, actorName || null, type, item.id, item.space_id, item.issue_key, item.title, message,
       JSON.stringify(data), now, isDeliverableEmail(recipient.email) ? 'pending' : 'skipped');
     created += 1;
   }
@@ -218,7 +257,7 @@ export function notifyComment({ actor, item, comment, parentAuthorId }) {
 /** Task Updated → assignee and followers (skip: people who already got another notice). */
 export function notifyTaskUpdated({ actor, item, changes, skip = [] }) {
   if (!changes.length) return 0;
-  const lines = changes.map(describeChange);
+  const lines = changes.map((change) => describeChange(change));
   const recipients = [assigneeUserId(item.assignee_id), ...watcherIds(item.id)].filter((id) => id && !skip.includes(id));
   return notify({ type: 'task_updated', actor, item, recipients, data: { changes, lines } });
 }
@@ -256,29 +295,27 @@ function appUrl() {
   return String(process.env.APP_URL || first || 'http://localhost:5173').trim().replace(/\/+$/, '');
 }
 
-const SUBJECTS = {
-  assigned: 'Bạn được gán vào công việc',
-  comment: 'Bình luận mới',
-  reply: 'Có người trả lời bình luận của bạn',
-  task_updated: 'Công việc được cập nhật'
-};
-
 /** Subject, text and HTML of the email for one notification row. */
 export function renderEmail(row) {
   const data = parseJson(row.data_json, {});
+  const language = notificationLanguage(row.recipient_language);
+  const words = textFor(language);
   const link = `${appUrl()}/?task=${encodeURIComponent(row.work_item_id || '')}`;
-  const subject = `[TASKFLOW] ${SUBJECTS[row.type] || 'Thông báo'} ${row.issue_key || ''}`.trim();
-  const details = [...(Array.isArray(data.lines) ? data.lines : []), ...(data.preview ? [`“${data.preview}”`] : [])];
-  const text = [row.message, ...details.map((line) => `- ${line}`), '', `Xem công việc: ${link}`].join('\n');
-  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f4f6fb;font-family:Arial,Helvetica,sans-serif;color:#1f2937">
+  const subject = `[TASKFLOW] ${words.subjects[row.type] || words.subject} ${row.issue_key || ''}`.trim();
+  const message = buildMessage(row.type, row.actor_name, { issue_key: row.issue_key, title: row.task_title }, data, language);
+  const changes = Array.isArray(data.changes) ? data.changes : [];
+  const lines = changes.length ? changes.map((change) => describeChange(change, language)) : (Array.isArray(data.lines) ? data.lines : []);
+  const details = [...lines, ...(data.preview ? [`“${data.preview}”`] : [])];
+  const text = [message, ...details.map((line) => `- ${line}`), '', `${words.view}: ${link}`].join('\n');
+  const html = `<!doctype html><html lang="${language}"><body style="margin:0;padding:24px;background:#f4f6fb;font-family:Arial,Helvetica,sans-serif;color:#1f2937">
   <table role="presentation" width="100%" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:10px">
     <tr><td style="padding:18px 24px;border-bottom:1px solid #e5e7eb;font-weight:800;font-size:18px;letter-spacing:.5px">TASK<span style="color:#2563eb">FLOW</span></td></tr>
     <tr><td style="padding:22px 24px">
-      <p style="margin:0 0 14px;font-size:15px;line-height:1.5">${escapeHtml(row.message)}</p>
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.5">${escapeHtml(message)}</p>
       ${details.length ? `<ul style="margin:0 0 18px;padding-left:18px;font-size:14px;line-height:1.6;color:#4b5563">${details.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
-      <a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600;font-size:14px">Xem công việc</a>
+      <a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600;font-size:14px">${escapeHtml(words.view)}</a>
     </td></tr>
-    <tr><td style="padding:14px 24px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280">Bạn nhận được email này vì có hoạt động trên công việc liên quan tới bạn trong TASKFLOW.</td></tr>
+    <tr><td style="padding:14px 24px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280">${escapeHtml(words.footer)}</td></tr>
   </table></body></html>`;
   return { subject, text, html };
 }
@@ -339,7 +376,7 @@ export const mailQueue = {
         this.again = false;
         const mode = mailMode();
         if (mode !== this.mode) { this.mode = mode; this.transport = createTransport(mode); }
-        const rows = db.prepare(`SELECT n.*, u.email AS recipient_email, u.full_name AS recipient_name FROM notifications n
+        const rows = db.prepare(`SELECT n.*, u.email AS recipient_email, u.full_name AS recipient_name, u.language AS recipient_language FROM notifications n
           JOIN users u ON u.id = n.recipient_id
           WHERE n.email_status = 'pending' AND (n.email_next_at IS NULL OR n.email_next_at <= ?)
           ORDER BY n.created_at LIMIT ?`).all(nowIso(), BATCH_SIZE);
