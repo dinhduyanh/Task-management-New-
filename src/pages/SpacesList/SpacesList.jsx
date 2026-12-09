@@ -11,7 +11,7 @@ import {
   ISSUE_TYPES, STATUSES, PRIORITIES, ORDER_PRESETS,
   issueKey, issueSummary, issueType, issueTypeOf, assigneeName, dateValue,
   formatDateTime, toDateInputValue, formatDateOnly, getInitials, iconForType,
-  matchesIssueFilters, sortIssues
+  matchesIssueFilters, sortIssues, buildIssueTree, newestKeyFirst
 } from './issueHelpers';
 import { ExtraFilterControls, MoreFilters, MultiFilter, OrderFilter } from './IssueFilters';
 import ProjectHeader from './ProjectHeader';
@@ -1215,6 +1215,25 @@ export function MoveModal({ spaces, currentSpace, count = 1, onClose, onMove }) 
   </div>;
 }
 
+const LIST_VIEW_KEY = 'taskflow.listView';
+
+/** Chevron of an expandable row: right when closed, down when open. */
+function TreeChevron({ open }) {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{open ? <path d="m7 10 5 5 5-5" /> : <path d="m10 7 5 5-5 5" />}</svg>;
+}
+
+/** Rows of the parent / child view: each top-level item, then its open children (any depth). */
+function flattenTree(items, childrenOf, expanded, depth = 0, out = [], seen = new Set()) {
+  for (const issue of items) {
+    const id = String(issue.id);
+    if (seen.has(id)) continue; // never loop on a broken parent chain
+    seen.add(id);
+    out.push({ issue, depth });
+    if (expanded.has(id)) flattenTree(childrenOf.get(id) || [], childrenOf, expanded, depth + 1, out, seen);
+  }
+  return out;
+}
+
 export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavigate = () => {}, onCreateSpace = () => {}, onOpenSpaceSettings = () => {}, onDeleteSpace = () => {}, onCreateTask = () => {}, onUpdateTask = () => {}, onDeleteTasks = () => {}, onMoveTasks = () => {}, onRefresh = () => {}, onGlobalCreate = () => {}, onOpenTask = () => {}, initialTaskId = null, initialTaskOpenRequestId = null, fullPageTaskDetail = false }) {
   const [searchText, setSearchText] = useState('');
   const [searchApplied, setSearchApplied] = useState('');
@@ -1226,6 +1245,9 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
   const [priorityFilter, setPriorityFilter] = useState([]);
   const [dateRanges, setDateRanges] = useState({});
   const [sort, setSort] = useState({ field: '', direction: 'asc' });
+  // 'flat': every work item, newest key first. 'tree': top-level items, children open under their parent.
+  const [viewMode, setViewMode] = useState(() => { try { return localStorage.getItem(LIST_VIEW_KEY) === 'tree' ? 'tree' : 'flat'; } catch { return 'flat'; } });
+  const [expanded, setExpanded] = useState(() => new Set());
   const [selected, setSelected] = useState([]);
   const [page, setPage] = useState(1);
   const [bulkStatus, setBulkStatus] = useState('');
@@ -1284,13 +1306,40 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
       dateRanges
     }));
     const [field, direction] = sort.field ? [sort.field, sort.direction] : (ORDER_PRESETS[orderBy] || []);
-    return sortIssues(rows, field, direction);
+    // Default order: the most recently created work item key on top.
+    return field ? sortIssues(rows, field, direction) : rows.sort(newestKeyFirst);
   }, [inSpace, searchApplied, selectedTypes, selectedAssignees, selectedStatuses, priorityFilter, moreFields, dateRanges, orderBy, sort]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const tree = useMemo(() => buildIssueTree(filtered), [filtered]);
+  const treeMode = viewMode === 'tree';
+  // In the parent / child view, pages hold top-level items; their open children follow them.
+  const topLevel = treeMode ? tree.roots : filtered;
+  const pageCount = Math.max(1, Math.ceil(topLevel.length / pageSize));
   const currentPage = Math.min(page, pageCount);
-  const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const visibleIds = pageRows.map((issue) => issue.id);
+  const pageTop = topLevel.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const pageRows = treeMode ? flattenTree(pageTop, tree.childrenOf, expanded) : pageTop.map((issue) => ({ issue, depth: 0 }));
+  const visibleIds = pageRows.map((row) => row.issue.id);
+  const expandable = treeMode ? filtered.filter((issue) => tree.childrenOf.has(String(issue.id))) : [];
+  const allExpanded = expandable.length > 0 && expandable.every((issue) => expanded.has(String(issue.id)));
+
+  function changeViewMode(mode) {
+    setViewMode(mode);
+    setPage(1);
+    try { localStorage.setItem(LIST_VIEW_KEY, mode); } catch { /* storage unavailable: keep it for this visit */ }
+  }
+
+  function toggleExpanded(issue) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      const id = String(issue.id);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleExpandAll() {
+    setExpanded(allExpanded ? new Set() : new Set(expandable.map((issue) => String(issue.id))));
+  }
   const allPageSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
   const selectedInSpace = selected.filter((id) => inSpace.some((issue) => issue.id === id));
   const bulkStatusOptions = STATUSES.filter((targetStatus) => selectedInSpace.length > 0 && selectedInSpace.every((issue) => validateIssueTransition(issue, targetStatus, inSpace).allowed));
@@ -1380,6 +1429,10 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
           onRemoveField={(field) => updateExtraFields(moreFields.filter((item) => item !== field))}
         />
         <MoreFilters selected={moreFields} onChange={updateExtraFields} />
+        <div className="slv-view-switch" role="group" aria-label={tr('List view')}>
+          <button type="button" className={!treeMode ? 'active' : ''} aria-pressed={!treeMode} onClick={() => changeViewMode('flat')} title={tr('All work items, newest first')} aria-label={tr('All work items, newest first')}><Icon name="list" size={15} /></button>
+          <button type="button" className={treeMode ? 'active' : ''} aria-pressed={treeMode} onClick={() => changeViewMode('tree')} title={tr('Parents with their child work items')} aria-label={tr('Parents with their child work items')}><Icon name="subTask" size={15} /></button>
+        </div>
       </section>
 
       {selectedInSpace.length > 0 && <section className="slv-bulk-bar"><strong>{tr('$0 selected', selectedInSpace.length)}</strong><label><input type="checkbox" checked={selectedInSpace.length === filtered.length && filtered.length > 0} onChange={(event) => setSelected(event.target.checked ? filtered.map((issue) => issue.id) : [])} />{' '}{tr('Select all')}</label>{selectedInSpace.every((issue) => can('task.move', issue)) && <button type="button" onClick={() => setMoveOpen(true)}><Icon name="spaces" size={14} />{' '}{tr('Move issue')}</button>}<label className="slv-bulk-status">{tr('Change status')}{' '}<Select size="sm" value={bulkStatus} onChange={(event) => applyBulkStatus(event.target.value)} disabled={!bulkStatusOptions.length || !selectedInSpace.every((issue) => can('task.move', issue))}><option value="">{bulkStatusOptions.length ? tr('Select status') : tr('No common transition')}</option>{bulkStatusOptions.map((status) => <option key={status} value={status}>{status}</option>)}</Select></label>{selectedInSpace.every((issue) => can('task.delete', issue)) && <button type="button" className="delete-action" onClick={() => setDeleteOpen(true)}><Icon name="trash" size={14} />{' '}{tr('Delete')}</button>}</section>}
@@ -1396,7 +1449,7 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
           <col className="slv-col-end" />
         </colgroup><thead><tr>
           <th className="slv-check-col"><input type="checkbox" checked={allPageSelected} onChange={togglePage} disabled={!pageRows.length} aria-label={tr('Select all visible rows')} /></th>
-          <th className="slv-work-col"><SortHeading label={tr('Work')} field="summary" sort={sort} onSort={changeSort} /></th>
+          <th className="slv-work-col"><div className="slv-work-head">{treeMode && <button type="button" className={`slv-expand-all ${allExpanded ? 'is-open' : ''}`} onClick={toggleExpandAll} disabled={!expandable.length} title={allExpanded ? tr('Collapse all') : tr('Expand all')} aria-label={allExpanded ? tr('Collapse all') : tr('Expand all')}><TreeChevron open={allExpanded} /></button>}<SortHeading label={tr('Work')} field="summary" sort={sort} onSort={changeSort} /></div></th>
           <th className="is-center"><SortHeading label={tr('Assignee')} field="assignee" sort={sort} onSort={changeSort} /></th>
           <th className="is-center"><SortHeading label={tr('Priority')} field="priority" sort={sort} onSort={changeSort} /></th>
           <th className="is-center"><SortHeading label={tr('Status')} field="status" sort={sort} onSort={changeSort} /></th>
@@ -1404,11 +1457,15 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
           <th className="is-center"><SortHeading label={tr('Start Date')} field="startDate" sort={sort} onSort={changeSort} /></th>
           <th className="is-center"><SortHeading label={tr('End Date')} field="dueDate" sort={sort} onSort={changeSort} /></th>
         </tr></thead><tbody>
-          {pageRows.length ? pageRows.map((issue) => {
-            const type = issueType(issue); const assignee = assigneeName(issue);
-            return <tr key={issue.id} className={selected.includes(issue.id) ? 'row-selected' : ''}>
+          {pageRows.length ? pageRows.map(({ issue, depth }) => {
+            const type = issueType(issue);
+            const children = treeMode ? tree.childrenOf.get(String(issue.id)) || [] : [];
+            const open = expanded.has(String(issue.id));
+            return <tr key={issue.id} className={`${selected.includes(issue.id) ? 'row-selected' : ''} ${depth ? 'slv-child-row' : ''}`} data-depth={depth}>
               <td className="slv-check-col"><input type="checkbox" checked={selected.includes(issue.id)} onChange={() => setSelected((current) => current.includes(issue.id) ? current.filter((id) => id !== issue.id) : [...current, issue.id])} aria-label={tr('Select $0', issueKey(issue))} /></td>
-              <td><div className="slv-work-cell"><span className={`slv-type-icon type-${type.toLowerCase().replace(/[^a-z]+/g, '-')}`}><Icon name={iconForType(type)} size={15} /></span><button type="button" onClick={() => setDetailIssueId(issue.id)} className="slv-key" title={tr('Open $0 details', issueKey(issue))}>{issueKey(issue)}</button><span className="slv-summary" title={issueSummary(issue)}>{issueSummary(issue)}</span></div></td>
+              <td><div className="slv-work-cell" style={treeMode ? { paddingLeft: depth * 22 } : undefined}>{treeMode && (children.length
+                ? <button type="button" className={`slv-row-toggle ${open ? 'is-open' : ''}`} onClick={() => toggleExpanded(issue)} aria-expanded={open} aria-label={open ? tr('Hide child work items of $0', issueKey(issue)) : tr('Show $0 child work items of $1', children.length, issueKey(issue))} title={open ? tr('Hide child work items') : tr('Show $0 child work items', children.length)}><TreeChevron open={open} /></button>
+                : <span className={`slv-row-toggle-spacer ${depth ? 'is-branch' : ''}`} aria-hidden="true" />)}<span className={`slv-type-icon type-${type.toLowerCase().replace(/[^a-z]+/g, '-')}`}><Icon name={iconForType(type)} size={15} /></span><button type="button" onClick={() => setDetailIssueId(issue.id)} className="slv-key" title={tr('Open $0 details', issueKey(issue))}>{issueKey(issue)}</button><span className="slv-summary" title={issueSummary(issue)}>{issueSummary(issue)}</span>{treeMode && children.length > 0 && <span className="slv-child-count" title={tr('$0 child work items', children.length)}>{children.length}</span>}</div></td>
               <td className="is-center"><AssigneeCell value={issue.assignee} members={space.members} disabled={!can('task.assign', issue)} onAssign={(member) => onUpdateTask(issue.id, { assignee: member })} /></td>
               <td className="is-center"><PriorityCell value={issue.priority} disabled={!can('task.update', issue)} onChange={(value) => onUpdateTask(issue.id, { priority: value })} /></td>
               <td className="is-center"><StatusCell issue={issue} allIssues={inSpace} disabled={!can('task.move', issue)} onChange={(value) => changeStatus(issue, value)} /></td>
@@ -1418,7 +1475,7 @@ export default function SpacesList({ space = {}, tasks = [], spaces = [], onNavi
             </tr>;
           }) : <TableEmptyState colSpan={8} className="slv-empty" icon="file" title={inSpace.length ? tr('No work items match your filters') : tr('No work items yet')} description={inSpace.length ? tr('Try changing your search or filters.') : tr('Work items created in this Space will appear here.')} action={!inSpace.length && mayCreate && <button type="button" className="slv-empty-create" onClick={() => { setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); setCreateOpen(true); }}><Icon name="plus" size={14} />{' '}{tr('Create')}</button>} />}
         </tbody></table></div>
-        <footer className="slv-footer">{mayCreate ? <button type="button" className="slv-create-button" onClick={() => { setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); setCreateOpen(true); }}><Icon name="plus" size={15} />{' '}{tr('Create')}</button> : <span />}<div className="slv-pagination"><button type="button" disabled={currentPage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} aria-label={tr('Previous page')}>‹</button><strong>{tr('$0 of $1', pageRows.length, filtered.length)}</strong><button type="button" className="slv-refresh" onClick={() => { setSelected([]); onRefresh(); }} title={tr('Refresh')} aria-label={tr('Refresh')}><Icon name="refresh" size={14} /></button><button type="button" disabled={currentPage >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))} aria-label={tr('Next page')}>›</button></div><span className="slv-total-count">{tr('$0 work items', filtered.length)}</span></footer>
+        <footer className="slv-footer">{mayCreate ? <button type="button" className="slv-create-button" onClick={() => { setCreateDefaults({ issueType: '', parentId: '', allowedIssueTypes: null }); setCreateOpen(true); }}><Icon name="plus" size={15} />{' '}{tr('Create')}</button> : <span />}<div className="slv-pagination"><button type="button" disabled={currentPage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} aria-label={tr('Previous page')}>‹</button><strong>{treeMode ? tr('$0 of $1', pageTop.length, topLevel.length) : tr('$0 of $1', pageRows.length, filtered.length)}</strong><button type="button" className="slv-refresh" onClick={() => { setSelected([]); onRefresh(); }} title={tr('Refresh')} aria-label={tr('Refresh')}><Icon name="refresh" size={14} /></button><button type="button" disabled={currentPage >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))} aria-label={tr('Next page')}>›</button></div><span className="slv-total-count">{tr('$0 work items', filtered.length)}</span></footer>
       </section>
     </main>
     {detailIssueId !== null && inSpace.some((issue) => String(issue.id) === String(detailIssueId)) && (

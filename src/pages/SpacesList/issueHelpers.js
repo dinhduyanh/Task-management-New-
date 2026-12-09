@@ -152,6 +152,19 @@ export const ORDER_PRESETS = {
   'Latest due date': ['dueDate', 'desc'], 'Earliest due date': ['dueDate', 'asc']
 };
 
+/** Number at the end of a work item key ("ANHDD-12" -> 12), 0 when there is none. */
+export function keyNumber(issue) {
+  const match = /(\d+)\s*$/.exec(String(issueKey(issue) || ''));
+  return match ? Number(match[1]) : 0;
+}
+
+/** Default order of the List: the most recently created work item key first. */
+export function newestKeyFirst(a, b) {
+  const byKey = keyNumber(b) - keyNumber(a);
+  if (byKey) return byKey;
+  return (toDate(dateValue(b, 'createdAt'))?.getTime() ?? 0) - (toDate(dateValue(a, 'createdAt'))?.getTime() ?? 0);
+}
+
 /** Sorts in place by a field ('priority', a date field, or a text column) and returns the array. */
 export function sortIssues(rows, field, direction = 'asc') {
   if (!field) return rows;
@@ -169,4 +182,33 @@ export function sortIssues(rows, field, direction = 'asc') {
     const value = (item) => field === 'assignee' ? assigneeName(item) : field === 'status' ? getIssueStatus(item) : field === 'type' ? issueType(item) : field === 'key' ? issueKey(item) : issueSummary(item);
     return String(value(a) || '').localeCompare(String(value(b) || '')) * (direction === 'asc' ? 1 : -1);
   });
+}
+
+/** Id or key of the parent of a work item, or '' for a top-level item. */
+export function parentRefOf(issue) {
+  const ref = issue?.parentId ?? issue?.parent?.id ?? issue?.parentKey ?? issue?.parent?.key ?? (typeof issue?.parent === 'string' ? issue.parent : null);
+  return ref === null || ref === undefined ? '' : String(ref);
+}
+
+/**
+ * Parent / child view of a list of work items (already filtered and sorted).
+ * roots: items whose parent is not in the list; childrenOf: id -> children in list order.
+ */
+export function buildIssueTree(rows) {
+  const byRef = new Map();
+  for (const issue of rows) {
+    byRef.set(String(issue.id), issue);
+    if (issueKey(issue)) byRef.set(String(issueKey(issue)), issue);
+  }
+  const childrenOf = new Map();
+  const roots = [];
+  for (const issue of rows) {
+    const parent = byRef.get(parentRefOf(issue));
+    if (parent && String(parent.id) !== String(issue.id)) {
+      const list = childrenOf.get(String(parent.id)) || [];
+      list.push(issue);
+      childrenOf.set(String(parent.id), list);
+    } else roots.push(issue);
+  }
+  return { roots, childrenOf };
 }
