@@ -187,9 +187,6 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
             aria-controls="ss-widget-details-body"
             title={collapsed ? tr('Expand widget details') : tr('Collapse widget details')}
           >
-            <svg className="ss-widget-details-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              {collapsed ? <path d="m10 7 5 5-5 5" /> : <path d="m7 10 5 5 5-5" />}
-            </svg>
             <strong>{tr('Widget details')}</strong>
           </button>
           {collapsed && (
@@ -200,7 +197,17 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
               <span className={`ss-widget-chip ${isActive ? 'is-on' : ''}`}>{isActive ? tr('Shown on Dashboard') : tr('Hidden')}</span>
             </div>
           )}
-          <button type="button" className="ss-link ss-widget-details-action" onClick={toggleCollapsed}>{collapsed ? tr('Expand') : tr('Collapse')}</button>
+          <button
+            type="button"
+            className="ss-icon-button ss-widget-details-action"
+            onClick={toggleCollapsed}
+            aria-expanded={!collapsed}
+            aria-controls="ss-widget-details-body"
+            aria-label={collapsed ? tr('Expand widget details') : tr('Collapse widget details')}
+            title={collapsed ? tr('Expand') : tr('Collapse')}
+          >
+            <Icon name="chevron" size={18} className="ss-widget-details-chevron" />
+          </button>
         </div>
         <div id="ss-widget-details-body" className="ss-form-grid ss-widget-details-body" hidden={collapsed}>
           <label className="ss-field">
@@ -260,7 +267,7 @@ export default function WidgetFormModal({ widget = null, onClose, onSaved }) {
               </span>
             )}
             <button type="button" className="ss-button" onClick={runQuery} disabled={running || !sql.trim()} title={tr('Run query (Ctrl+Enter)')}>
-              <Icon name="refresh" size={14} /> {running ? tr('Running…') : tr('Run query')}
+              <Icon name="play" size={14} className="ss-run-icon" /> {running ? tr('Running…') : tr('Run query')}
             </button>
             {fullscreen && <button type="submit" className="ss-button is-primary" disabled={saving}>{saveLabel}</button>}
             <button

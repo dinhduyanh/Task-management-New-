@@ -1246,7 +1246,7 @@
   min-height: 40px;
   align-items: center;
   gap: 10px;
-  padding: 4px 12px 4px 6px;
+  padding: 4px 6px;
 }
 
 .ss-widget-details:not(.is-collapsed) .ss-widget-details-head {
@@ -1273,11 +1273,26 @@
 
 .ss-widget-details-chevron {
   flex: 0 0 auto;
+  transition: transform 0.15s ease;
+}
+
+/* Expanded: the arrow points up (click to collapse); collapsed: down (click to expand). */
+.ss-widget-details:not(.is-collapsed) .ss-widget-details-chevron {
+  transform: rotate(180deg);
+}
+
+.ss-run-icon {
+  color: var(--tf-fg-36b37e);
+}
+
+.ss-button:disabled .ss-run-icon {
+  color: inherit;
 }
 
 .ss-widget-details-action {
+  width: 30px;
+  height: 30px;
   margin-left: auto;
-  font-size: 12px;
 }
 
 .ss-widget-details-body {
