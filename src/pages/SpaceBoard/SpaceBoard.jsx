@@ -87,7 +87,7 @@ export default function SpaceBoard({
       <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="spaces-list-main sb-main">
-        <ProjectHeader space={space} title={tr('$0 board', space.code || spaceName)} activeTab="Board" onNavigate={onNavigate} />
+        <ProjectHeader space={space} activeTab="Board" onNavigate={onNavigate} />
 
         <IssueToolbar filters={filters} statusOptions={statusOptions} searchLabel={tr('Search work items on the board')}>
           {can('project.setting') && (

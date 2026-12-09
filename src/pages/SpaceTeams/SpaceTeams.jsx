@@ -192,7 +192,7 @@ export default function SpaceTeams({
       <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="spaces-list-main tt-main">
-        <ProjectHeader space={space} title={tr('$0 teams', space.code || space.name || 'Space')} activeTab="Teams" onNavigate={onNavigate} />
+        <ProjectHeader space={space} activeTab="Teams" onNavigate={onNavigate} />
 
         <section className="slv-toolbar tt-toolbar" aria-label={tr('Team filters')}>
           <div className="slv-search">

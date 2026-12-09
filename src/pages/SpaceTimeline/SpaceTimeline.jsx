@@ -126,7 +126,6 @@ export default function SpaceTimeline({
   const scrollRef = useRef(null);
   const leftWidth = useLeftWidth();
 
-  const spaceName = space.name || space.code || 'Untitled Space';
   const inSpace = useMemo(
     () => (Array.isArray(tasks) ? tasks : []).filter((task) => isInSpace(task, space)),
     [tasks, space]
@@ -233,7 +232,7 @@ export default function SpaceTimeline({
       <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="spaces-list-main tl-main">
-        <ProjectHeader space={space} title={tr('$0 timeline', space.code || spaceName)} activeTab="Timeline" onNavigate={onNavigate} />
+        <ProjectHeader space={space} activeTab="Timeline" onNavigate={onNavigate} />
         <IssueToolbar filters={filters} searchLabel={tr('Search work items on the timeline')} />
 
         {legendTypes.length > 0 && (

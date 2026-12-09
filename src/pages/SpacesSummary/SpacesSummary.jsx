@@ -278,9 +278,6 @@ export default function SpacesSummary({
             <strong>{spaceName}</strong>
           </div>
           <div className="space-title-row"><h1>{spaceName}</h1><SpaceStarButton space={space} /></div>
-          {space.code && space.code !== spaceName && (
-            <span className="spaces-summary-code">{space.code}</span>
-          )}
         </div>
 
         <SpaceTabs space={{ ...space, name: spaceName }} activeTab="Summary" onNavigate={onNavigate} />

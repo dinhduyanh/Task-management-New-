@@ -127,7 +127,6 @@ export default function SpaceActiveSprints({
   const { can } = useProjectPermissions(space);
   const maySprintUpdate = can('sprint.update');
 
-  const spaceName = space.name || space.code || 'Untitled Space';
   const columns = useMemo(() => getBoardColumns(space), [space]);
   const inSpace = useMemo(() => (Array.isArray(tasks) ? tasks : []).filter((task) => isInSpace(task, space)), [tasks, space]);
   const activeSprint = useMemo(() => (sprints || []).find((sprint) => sprint.status === 'active') || null, [sprints]);
@@ -270,7 +269,7 @@ export default function SpaceActiveSprints({
       <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="spaces-list-main sb-main as-main">
-        <ProjectHeader space={space} title={tr('$0 board', space.code || spaceName)} activeTab="Active Sprints" onNavigate={onNavigate} />
+        <ProjectHeader space={space} activeTab="Active Sprints" onNavigate={onNavigate} />
         {content}
       </main>
 

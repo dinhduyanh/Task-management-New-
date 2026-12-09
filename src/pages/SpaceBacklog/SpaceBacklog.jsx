@@ -549,7 +549,7 @@ export default function SpaceBacklog({
       <Sidebar activeSection="Spaces" activeSpaceId={space.id} spaces={spaces} onCreateSpace={onCreateSpace} onNavigate={onNavigate} onOpenSpaceSettings={onOpenSpaceSettings} onDeleteSpace={onDeleteSpace} />
 
       <main className="spaces-list-main bl-main">
-        <ProjectHeader space={space} title={tr('$0 backlog', space.code || space.name || 'Space')} activeTab="Backlog" onNavigate={onNavigate} />
+        <ProjectHeader space={space} activeTab="Backlog" onNavigate={onNavigate} />
 
         <IssueToolbar filters={filters} collapsible searchPlaceholder={tr('Search backlog')} searchLabel={tr('Search backlog')}>
           <div className="bl-tools">

@@ -18,8 +18,9 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-bottom: 15px;
+  gap: 0 12px;
+  /* Same place as the title on the other project tabs (List, Board, Timeline…). */
+  margin: -4px 0 15px -9px;
 }
 
 .spaces-summary-breadcrumb {
@@ -27,14 +28,14 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-bottom: 1px;
+  margin-bottom: 7px;
   color: var(--tf-fg-6b778c);
   font-size: 12px;
 }
 
 .spaces-summary-breadcrumb strong {
-  color: var(--tf-fg-42526e);
-  font-weight: 500;
+  color: var(--tf-fg-344563);
+  font-weight: 600;
 }
 
 .summary-breadcrumb-separator { color: var(--tf-fg-a5adba); }
@@ -42,20 +43,11 @@
 .spaces-summary-heading h1 {
   margin: 0;
   color: var(--tf-fg-172b4d);
-  font-size: 25px;
+  font-size: 21px;
   line-height: 1.25;
   font-weight: 700;
-  letter-spacing: -0.35px;
 }
 
-.spaces-summary-code {
-  padding: 3px 7px;
-  border-radius: 4px;
-  background: var(--tf-bg-e9f2ff);
-  color: var(--tf-fg-0052cc);
-  font-size: 11px;
-  font-weight: 600;
-}
 
 .space-summary-tabs {
   display: flex;
@@ -381,7 +373,6 @@
 
 @media (max-width: 760px) {
   .spaces-summary-main { padding: 18px 12px 25px; }
-  .spaces-summary-heading h1 { font-size: 22px; }
 }
 
 @media (max-width: 560px) {
