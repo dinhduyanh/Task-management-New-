@@ -1,6 +1,8 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppShell } from '../../context/appShellContext';
+import { useSpaceStar } from '../common/useSpaceStar';
+import Toast from '../common/Toast';
 import { SidebarSlotContext } from '../../context/sidebarSlot';
 import { SIDEBAR_DASHBOARD_LIMIT, recentDashboards } from '../../services/dashboards';
 import { api } from '../../services/api';
@@ -75,6 +77,8 @@ export function SidebarPanel({
     if (activeSection === 'Filters') setFiltersExpanded(true);
   }
   const { dashboards, upsertDashboard, removeDashboard, sidebarCollapsed, toggleSidebar } = useAppShell();
+  const spaceStar = useSpaceStar();
+  const [starToast, setStarToast] = useState(null);
   const [creatingDashboard, setCreatingDashboard] = useState(false);
   // "⋮" on a dashboard (creator / admin): Dashboard setting and Delete dashboard, like Spaces.
   const [dashboardSettings, setDashboardSettings] = useState(null);
@@ -129,7 +133,14 @@ export function SidebarPanel({
   }
 
   function openSpaceMenu(event, space) {
-    openRowMenu(event, space.id, (canInSpace(space, 'project.setting') ? 1 : 0) + (space.permissions?.manage ? 1 : 0));
+    openRowMenu(event, space.id, 1 + (canInSpace(space, 'project.setting') ? 1 : 0) + (space.permissions?.manage ? 1 : 0));
+  }
+
+  // Starring a project is personal, so every member gets it in the options menu.
+  async function toggleSpaceStar(space) {
+    setOpenMenuId(null);
+    const result = await spaceStar.toggle(space);
+    setStarToast({ type: result.ok ? 'success' : 'error', message: result.message });
   }
 
   async function saveDashboardSettings(values) {
@@ -360,7 +371,7 @@ export function SidebarPanel({
                   {space.pinned && <span className="sidebar-space-star" aria-label={tr('Starred')} title={tr('Starred')}><Icon name="starFilled" size={13} /></span>}
                 </button>
 
-                {(canInSpace(space, 'project.setting') || space.permissions?.manage) && <button
+                <button
                   type="button"
                   className={`space-more-button ${openMenuId === space.id ? 'is-open' : ''}`}
                   onClick={(event) => openSpaceMenu(event, space)}
@@ -370,12 +381,14 @@ export function SidebarPanel({
                   title={tr('More options')}
                 >
                   <Icon name="moreVertical" size={16} />
-                </button>}
-                {/* Keeps names and stars aligned on rows without the options button. */}
-                {!(canInSpace(space, 'project.setting') || space.permissions?.manage) && <span className="space-more-spacer" aria-hidden="true" />}
+                </button>
 
                 {openMenuId === space.id && menuPosition && createPortal(
                   <div className="space-context-menu" role="menu" ref={menuRef} style={{ top: menuPosition.top, left: menuPosition.left }}>
+                    <button type="button" role="menuitem" className="space-context-star" onClick={() => toggleSpaceStar(space)}>
+                      <Icon name={space.pinned ? 'starFilled' : 'star'} size={15} />
+                      <span>{space.pinned ? tr('Remove from starred') : tr('Add to starred')}</span>
+                    </button>
                     {/* Project settings need the "Project Setting" permission. */}
                     {canInSpace(space, 'project.setting') && (
                       <button
@@ -547,6 +560,7 @@ export function SidebarPanel({
         <DashboardFormModal onClose={() => setCreatingDashboard(false)} onSubmit={createDashboard} />,
         document.body
       )}
+      <Toast toast={starToast} onClose={() => setStarToast(null)} />
     </aside>
   );
 }

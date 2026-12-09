@@ -388,6 +388,7 @@ html.tf-sidebar-collapsed .sidebar-nav { overflow: visible; }
 
 .space-context-menu button:hover { background: var(--tf-bg-f3f6fb); }
 .space-context-menu .space-context-delete { color: var(--tf-fg-c9373f); }
+.space-context-menu .space-context-star svg { color: var(--tf-fg-ff991f); }
 .space-context-menu .space-context-delete:hover { background: var(--tf-bg-fff1f1); }
 
 .space-delete-overlay {

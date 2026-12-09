@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import SpaceStarButton from '../../components/common/SpaceStarButton';
 import Header from '../../components/layout/Header';
 import Sidebar from '../../components/layout/Sidebar';
 import Icon from '../../components/common/Icon';
@@ -276,7 +277,7 @@ export default function SpacesSummary({
             <span className="summary-breadcrumb-separator">/</span>
             <strong>{spaceName}</strong>
           </div>
-          <h1>{spaceName}</h1>
+          <div className="space-title-row"><h1>{spaceName}</h1><SpaceStarButton space={space} /></div>
           {space.code && space.code !== spaceName && (
             <span className="spaces-summary-code">{space.code}</span>
           )}

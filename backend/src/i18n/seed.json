@@ -972,6 +972,12 @@
   "en": "Add to favorites (pinned to the top)"
  },
  {
+  "name": "ui.add_to_starred",
+  "defaultValue": "Add to starred",
+  "vi": "Thêm vào mục gắn sao",
+  "en": "Add to starred"
+ },
+ {
   "name": "ui.add_to_the_dashboard",
   "defaultValue": "Add to the dashboard",
   "vi": "Thêm vào dashboard",

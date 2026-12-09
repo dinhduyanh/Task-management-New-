@@ -583,7 +583,9 @@ export default function App() {
     toggleSidebar: (force) => setSidebarCollapsed((current) => (typeof force === 'boolean' ? force : !current)),
     createTask: handleCreateTask,
     openTask: handleOpenTaskFromGlobalSearch,
-    openTaskById
+    openTaskById,
+    spaces,
+    pinSpace: handlePinSpace
   };
 
   if (!isLoggedIn) return <Login onLogin={handleLogin} notice={loginNotice} />;

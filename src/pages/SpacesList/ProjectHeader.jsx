@@ -1,4 +1,5 @@
 import Icon from '../../components/common/Icon';
+import SpaceStarButton from '../../components/common/SpaceStarButton';
 import { navigateProjectTab, visibleProjectTabs } from './projectNavigation';
 import { tr } from '../../i18n';
 
@@ -9,7 +10,7 @@ export default function ProjectHeader({ space = {}, title, activeTab, onNavigate
     <>
       <div className="slv-project-heading">
         <div className="slv-breadcrumb"><span>{tr('Projects')}</span><span>/</span><strong>{spaceName}</strong></div>
-        <h1>{title || spaceName}</h1>
+        <div className="space-title-row"><h1>{title || spaceName}</h1><SpaceStarButton space={space} /></div>
       </div>
       <nav className="slv-tabs" aria-label={tr('Project navigation')}>
         {visibleProjectTabs(space).map(({ key: label, icon }) => (
