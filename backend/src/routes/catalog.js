@@ -13,11 +13,16 @@ router.get('/project-roles', (_req, res) => {
     .map((row) => ({ id: row.id, name: row.name, description: row.description, isSystem: Boolean(row.is_system) })));
 });
 
-/** Active widgets the user may see. Regular users never receive the SQL text. */
+/**
+ * Active widgets the user may see: administrators see all of them; other users see Public
+ * widgets and widgets shared with them (Share to). Regular users never receive the SQL text.
+ */
 export function visibleWidgets(user) {
   const rows = isAdmin(user)
     ? db.prepare('SELECT * FROM dashboard_widgets WHERE is_active = 1 ORDER BY position, created_at').all()
-    : db.prepare("SELECT * FROM dashboard_widgets WHERE is_active = 1 AND visibility = 'everyone' ORDER BY position, created_at").all();
+    : db.prepare(`SELECT * FROM dashboard_widgets w WHERE w.is_active = 1 AND (w.visibility = 'public'
+        OR (w.visibility = 'shared' AND EXISTS (SELECT 1 FROM dashboard_widget_shares s WHERE s.widget_id = w.id AND s.user_id = ?)))
+      ORDER BY w.position, w.created_at`).all(user.id);
   return rows.map((row) => widgetRowToObject(row, { includeSql: isAdmin(user) }));
 }
 

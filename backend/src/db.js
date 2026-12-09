@@ -41,6 +41,10 @@ if (shareColumns.length && !shareColumns.includes('permission')) {
   db.exec("ALTER TABLE dashboard_shares ADD COLUMN permission TEXT NOT NULL DEFAULT 'edit'");
 }
 
+// Widget access used to be 'admins' | 'everyone'; it is now Private / Public / Share to.
+db.exec("UPDATE dashboard_widgets SET visibility = 'private' WHERE visibility = 'admins'");
+db.exec("UPDATE dashboard_widgets SET visibility = 'public' WHERE visibility = 'everyone'");
+
 // ---- Migrations for databases created before system roles existed ----------------
 const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
 if (!userColumns.includes('role')) {

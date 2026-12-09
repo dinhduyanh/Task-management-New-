@@ -12,6 +12,23 @@ export const DASHBOARD_ACCESS = [
   { value: 'shared', label: 'Share to', hint: 'You and the people you choose. Each of them can edit it or only view it.', icon: 'user' }
 ];
 
+/**
+ * Access options for an SQL widget (System settings → Widgets). Administrators always see every
+ * widget; only they can change its SQL. Shared people can see the widget and add it to dashboards.
+ */
+export const WIDGET_ACCESS = [
+  { value: 'private', label: 'Private', hint: 'Only administrators can see it and add it to dashboards.', icon: 'lock' },
+  { value: 'public', label: 'Public', hint: 'Everyone in the system can see it and add it to their dashboards.', icon: 'users' },
+  { value: 'shared', label: 'Share to', hint: 'Administrators and the people you choose can see it and add it to their dashboards.', icon: 'user' }
+];
+
+/** Widget access saved before Private / Public / Share to. */
+export function widgetVisibility(value) {
+  if (value === 'admins') return 'private';
+  if (value === 'everyone') return 'public';
+  return WIDGET_ACCESS.some((option) => option.value === value) ? value : 'private';
+}
+
 /** "Share to": what each person the dashboard is shared with may do. */
 export const SHARE_PERMISSIONS = [
   { value: 'edit', label: 'Edit', icon: 'edit', description: 'View and change the widgets and layout' },

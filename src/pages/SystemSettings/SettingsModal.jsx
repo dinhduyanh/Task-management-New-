@@ -3,13 +3,17 @@ import Icon from '../../components/common/Icon';
 import './SystemSettings.css';
 import { tr } from '../../i18n';
 
-/** Form dialog used by the System Settings panels. Escape and the backdrop close it. */
-export default function SettingsModal({ title, children, footer, onClose, onSubmit, wide = false }) {
+/**
+ * Form dialog used by the System Settings panels. Escape and the backdrop close it
+ * (`escapeCloses={false}` while the content handles Escape itself, e.g. leaving full screen).
+ */
+export default function SettingsModal({ title, children, footer, onClose, onSubmit, wide = false, escapeCloses = true }) {
   useEffect(() => {
+    if (!escapeCloses) return undefined;
     const onKey = (event) => { if (event.key === 'Escape' && !event.defaultPrevented) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, escapeCloses]);
 
   return (
     <div className="ss-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>

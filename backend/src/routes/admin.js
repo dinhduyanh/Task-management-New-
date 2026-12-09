@@ -10,7 +10,10 @@ const router = Router();
 const USERNAME_RE = /^[A-Za-z0-9._-]{3,40}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ROLES = new Set(['admin', 'user']);
-const VISIBILITY = new Set(['admins', 'everyone']);
+const VISIBILITY = new Set(['private', 'public', 'shared']);
+// Values used before Private / Public / Share to.
+const LEGACY_VISIBILITY = { admins: 'private', everyone: 'public' };
+const MAX_WIDGET_SHARES = 200;
 
 // ---- Users ------------------------------------------------------------------------
 
@@ -224,6 +227,15 @@ router.delete('/project-roles/:id', (req, res) => {
 
 // ---- Dashboard SQL widgets ----------------------------------------------------------
 
+/** The people a widget is shared with ("Share to"), A–Z. */
+export function widgetShares(widgetId) {
+  return db.prepare(`SELECT u.id, u.full_name, u.username, u.email, u.avatar_url
+      FROM dashboard_widget_shares s JOIN users u ON u.id = s.user_id
+      WHERE s.widget_id = ? ORDER BY lower(COALESCE(NULLIF(u.full_name, ''), u.username))`).all(widgetId)
+    .map((user) => ({ id: user.id, name: user.full_name || user.username, email: user.email || '', avatarUrl: user.avatar_url || '', permission: 'view' }));
+}
+
+/** includeSql: the admin view (SQL text and the Share to list). */
 export function widgetRowToObject(row, { includeSql = true } = {}) {
   return {
     id: row.id,
@@ -233,7 +245,7 @@ export function widgetRowToObject(row, { includeSql = true } = {}) {
     visibility: row.visibility,
     isActive: Boolean(row.is_active),
     position: row.position,
-    ...(includeSql ? { sql: row.sql_query } : {}),
+    ...(includeSql ? { sql: row.sql_query, sharedWith: row.visibility === 'shared' ? widgetShares(row.id) : [] } : {}),
     createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -255,9 +267,24 @@ function readWidget(body, current = null) {
     values.chart_type = chartType;
   }
   if (!current || body.visibility !== undefined) {
-    const visibility = String(body.visibility || 'admins');
-    if (!VISIBILITY.has(visibility)) return { error: 'Visibility must be admins or everyone.' };
+    const raw = String(body.visibility || 'private');
+    const visibility = LEGACY_VISIBILITY[raw] || raw;
+    if (!VISIBILITY.has(visibility)) return { error: 'Access must be private, public or shared.' };
     values.visibility = visibility;
+  }
+  if (body.sharedWith !== undefined) {
+    // [{ id }] or bare user ids.
+    if (!Array.isArray(body.sharedWith)) return { error: 'Share to must be a list of users.' };
+    const ids = [...new Set(body.sharedWith.map((entry) => String((entry && typeof entry === 'object' ? entry.id ?? entry.userId : entry) || '')).filter(Boolean))];
+    if (ids.length > MAX_WIDGET_SHARES) return { error: `A widget can be shared with at most ${MAX_WIDGET_SHARES} users.` };
+    const known = new Set(ids.length ? db.prepare(`SELECT id FROM users WHERE is_active = 1 AND id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((user) => user.id) : []);
+    if (ids.some((id) => !known.has(id))) return { error: 'One of the users to share with was not found.' };
+    values.sharedWith = ids;
+  }
+  const visibility = values.visibility ?? current?.visibility ?? 'private';
+  if (visibility === 'shared') {
+    const people = values.sharedWith ?? (current ? widgetShares(current.id) : []);
+    if (!people.length) return { error: 'Choose at least one user to share the widget with.' };
   }
   if (body.isActive !== undefined) values.is_active = body.isActive ? 1 : 0;
   if (!current || body.sql !== undefined) {
@@ -265,6 +292,19 @@ function readWidget(body, current = null) {
     values.sql_query = String(body.sql).trim().replace(/;+\s*$/, '');
   }
   return { values };
+}
+
+/** Stores the Share to list (cleared when the widget is no longer shared). */
+function saveWidgetShares(widgetId, visibility, ids) {
+  if (visibility !== 'shared') {
+    db.prepare('DELETE FROM dashboard_widget_shares WHERE widget_id = ?').run(widgetId);
+    return;
+  }
+  if (!ids) return;
+  const now = nowIso();
+  db.prepare('DELETE FROM dashboard_widget_shares WHERE widget_id = ?').run(widgetId);
+  const insert = db.prepare('INSERT INTO dashboard_widget_shares (widget_id, user_id, created_at) VALUES (?, ?, ?)');
+  ids.forEach((id) => insert.run(widgetId, id, now));
 }
 
 router.get('/widgets', (_req, res) => {
@@ -277,9 +317,13 @@ router.post('/widgets', (req, res) => {
   const id = createId('widget');
   const now = nowIso();
   const position = (db.prepare('SELECT MAX(position) AS max FROM dashboard_widgets').get().max ?? -1) + 1;
-  db.prepare(`INSERT INTO dashboard_widgets (id, name, description, chart_type, sql_query, visibility, is_active, position, created_by, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(id, values.name, values.description || '', values.chart_type, values.sql_query, values.visibility, values.is_active ?? 1, position, req.user.fullName || req.user.username, now, now);
+  const { sharedWith, ...columns } = values;
+  db.transaction(() => {
+    db.prepare(`INSERT INTO dashboard_widgets (id, name, description, chart_type, sql_query, visibility, is_active, position, created_by, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, columns.name, columns.description || '', columns.chart_type, columns.sql_query, columns.visibility, columns.is_active ?? 1, position, req.user.fullName || req.user.username, now, now);
+    saveWidgetShares(id, columns.visibility, sharedWith);
+  })();
   res.status(201).json(widgetRowToObject(db.prepare('SELECT * FROM dashboard_widgets WHERE id = ?').get(id)));
 });
 
@@ -288,11 +332,15 @@ router.patch('/widgets/:id', (req, res) => {
   if (!current) return res.status(404).json({ error: 'Widget not found.' });
   const { values, error } = readWidget(req.body || {}, current);
   if (error) return res.status(400).json({ error });
-  const entries = Object.entries(values);
-  if (entries.length) {
-    db.prepare(`UPDATE dashboard_widgets SET ${entries.map(([column]) => `${column} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
-      .run(...entries.map(([, value]) => value), nowIso(), current.id);
-  }
+  const { sharedWith, ...columns } = values;
+  const entries = Object.entries(columns);
+  db.transaction(() => {
+    if (entries.length || sharedWith) {
+      db.prepare(`UPDATE dashboard_widgets SET ${[...entries.map(([column]) => `${column} = ?`), 'updated_at = ?'].join(', ')} WHERE id = ?`)
+        .run(...entries.map(([, value]) => value), nowIso(), current.id);
+    }
+    if (columns.visibility !== undefined || sharedWith) saveWidgetShares(current.id, columns.visibility ?? current.visibility, sharedWith);
+  })();
   res.json(widgetRowToObject(db.prepare('SELECT * FROM dashboard_widgets WHERE id = ?').get(current.id)));
 });
 

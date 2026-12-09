@@ -223,20 +223,33 @@ CREATE TABLE IF NOT EXISTS project_permissions (
 );
 
 -- Dashboard widgets backed by a read-only SQL query (managed by system admins).
--- visibility: 'admins' (only admins see it) or 'everyone'.
+-- visibility (as for dashboards): 'private' (administrators only), 'public' (everyone) or
+-- 'shared' (administrators + the users in dashboard_widget_shares).
 CREATE TABLE IF NOT EXISTS dashboard_widgets (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   chart_type TEXT NOT NULL DEFAULT 'table',
   sql_query TEXT NOT NULL,
-  visibility TEXT NOT NULL DEFAULT 'admins',
+  visibility TEXT NOT NULL DEFAULT 'private',
   is_active INTEGER NOT NULL DEFAULT 1,
   position INTEGER NOT NULL DEFAULT 0,
   created_by TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+-- "Share to": the users a widget whose visibility is 'shared' is shared with. They can see the
+-- widget and add it to their dashboards (only administrators can change its SQL).
+CREATE TABLE IF NOT EXISTS dashboard_widget_shares (
+  widget_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (widget_id, user_id),
+  FOREIGN KEY (widget_id) REFERENCES dashboard_widgets(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_dashboard_widget_shares_user ON dashboard_widget_shares(user_id);
 
 -- Dashboards built by users from the SQL widgets (see routes/dashboards.js).
 -- column_layout: how the page is split into columns (see COLUMN_LAYOUTS in routes/dashboards.js):

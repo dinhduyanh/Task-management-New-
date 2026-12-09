@@ -16,10 +16,17 @@ import { tr } from '../../i18n';
  * at the top of the list, briefly highlighted, with an Edit / View menu (new people start with
  * View) and a remove button. An empty list says what to do, inside the same box.
  * value: { visibility: 'private' | 'public' | 'shared', sharedWith: [{ id, permission, name, email, avatarUrl }] }
+ * Also used for SQL widgets (System settings → Widgets): pass their `accessOptions`, and
+ * `permissions={false}` when people get no Edit / View choice.
  */
 const ACCESS_OPTIONS = DASHBOARD_ACCESS.map((option) => ({ ...option, description: option.hint }));
 
-export default function DashboardAccessField({ value, onChange, disabled = false, idPrefix = 'dbx-access', ownerId = null }) {
+export default function DashboardAccessField({
+  value, onChange, disabled = false, idPrefix = 'dbx-access', ownerId = null,
+  accessOptions = DASHBOARD_ACCESS, permissions = true,
+  emptyHint = 'No one yet. Search above to add people, then choose Edit or View for each of them.',
+  shareHint = 'Edit: view and change the widgets and layout. View: view only.'
+}) {
   const { user } = useAppShell();
   const [users, setUsers] = useState(null);
   const [usersError, setUsersError] = useState('');
@@ -57,7 +64,8 @@ export default function DashboardAccessField({ value, onChange, disabled = false
     }
   }
 
-  const current = DASHBOARD_ACCESS.find((option) => option.value === value.visibility);
+  const current = accessOptions.find((option) => option.value === value.visibility);
+  const selectOptions = accessOptions === DASHBOARD_ACCESS ? ACCESS_OPTIONS : accessOptions.map((option) => ({ ...option, description: option.hint }));
   return (
     <>
       <OutlinedSelect
@@ -65,7 +73,7 @@ export default function DashboardAccessField({ value, onChange, disabled = false
         label={tr('Permission')}
         required
         value={value.visibility}
-        options={ACCESS_OPTIONS}
+        options={selectOptions}
         onChange={(visibility) => set({ visibility })}
         disabled={disabled}
       />
@@ -101,12 +109,14 @@ export default function DashboardAccessField({ value, onChange, disabled = false
                       <strong>{person.name}</strong>
                       {person.email && <small>{person.email}</small>}
                     </span>
-                    <SharePermissionMenu
-                      value={person.permission}
-                      personName={person.name}
-                      disabled={disabled}
-                      onChange={(permission) => set({ sharedWith: people.map((item) => (item.id === person.id ? { ...item, permission } : item)) })}
-                    />
+                    {permissions && (
+                      <SharePermissionMenu
+                        value={person.permission}
+                        personName={person.name}
+                        disabled={disabled}
+                        onChange={(permission) => set({ sharedWith: people.map((item) => (item.id === person.id ? { ...item, permission } : item)) })}
+                      />
+                    )}
                     <button
                       type="button"
                       className="dbx-share-remove"
@@ -123,11 +133,11 @@ export default function DashboardAccessField({ value, onChange, disabled = false
             ) : (
               <div className="dbx-share-empty">
                 <Icon name="users" size={20} />
-                <span>{tr('No one yet. Search above to add people, then choose Edit or View for each of them.')}</span>
+                <span>{tr(emptyHint)}</span>
               </div>
             )}
           </div>
-          <small className="dbx-hint dbx-ofield-hint">{tr('Edit: view and change the widgets and layout. View: view only.')}</small>
+          {shareHint && <small className="dbx-hint dbx-ofield-hint">{tr(shareHint)}</small>}
         </>
       )}
     </>
