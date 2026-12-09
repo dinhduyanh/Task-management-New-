@@ -6,6 +6,7 @@ import { useAppShell } from '../../context/appShellContext';
 import { api } from '../../services/api';
 import { DASHBOARD_ACCESS } from '../../services/dashboards';
 import SharePermissionMenu from './SharePermissionMenu';
+import OutlinedSelect from './OutlinedSelect';
 import { tr } from '../../i18n';
 
 /**
@@ -16,6 +17,8 @@ import { tr } from '../../i18n';
  * View) and a remove button. An empty list says what to do, inside the same box.
  * value: { visibility: 'private' | 'public' | 'shared', sharedWith: [{ id, permission, name, email, avatarUrl }] }
  */
+const ACCESS_OPTIONS = DASHBOARD_ACCESS.map((option) => ({ ...option, description: option.hint }));
+
 export default function DashboardAccessField({ value, onChange, disabled = false, idPrefix = 'dbx-access', ownerId = null }) {
   const { user } = useAppShell();
   const [users, setUsers] = useState(null);
@@ -57,13 +60,15 @@ export default function DashboardAccessField({ value, onChange, disabled = false
   const current = DASHBOARD_ACCESS.find((option) => option.value === value.visibility);
   return (
     <>
-      <label className="dbx-ofield dbx-ofield-select" htmlFor={`${idPrefix}-visibility`}>
-        <span className="dbx-ofield-label">{tr('Permission')}{' '}<b>*</b></span>
-        <select id={`${idPrefix}-visibility`} value={value.visibility} onChange={(event) => set({ visibility: event.target.value })} disabled={disabled}>
-          {DASHBOARD_ACCESS.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
-        </select>
-        <Icon name="chevron" size={15} className="dbx-ofield-chevron" />
-      </label>
+      <OutlinedSelect
+        id={`${idPrefix}-visibility`}
+        label={tr('Permission')}
+        required
+        value={value.visibility}
+        options={ACCESS_OPTIONS}
+        onChange={(visibility) => set({ visibility })}
+        disabled={disabled}
+      />
       {current && <small className="dbx-hint dbx-ofield-hint">{tr(current.hint)}</small>}
       {value.visibility === 'shared' && (
         <>

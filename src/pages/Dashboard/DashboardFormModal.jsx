@@ -1,8 +1,15 @@
 import { useEffect, useId, useState } from 'react';
 import Icon from '../../components/common/Icon';
 import DashboardAccessField from './DashboardAccessField';
+import OutlinedSelect from './OutlinedSelect';
 import { tr } from '../../i18n';
 import './Dashboards.css';
+
+/** Status of a dashboard (settings only). */
+const STATUS_OPTIONS = [
+  { value: 'active', label: 'Active', dot: 'green', description: 'Visible to everyone who has access' },
+  { value: 'inactive', label: 'Inactive', dot: 'grey', description: 'Hidden from everyone except its creator' }
+];
 
 /**
  * "Create dashboard" drawer (right side): Name, Description and Permission only. The new
@@ -74,14 +81,13 @@ export default function DashboardFormModal({ dashboard = null, onClose, onSubmit
             ownerId={dashboard?.owner?.id}
           />
           {editing && (
-            <label className="dbx-ofield dbx-ofield-select">
-              <span className="dbx-ofield-label">{tr('Status')}</span>
-              <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label={tr('Status')}>
-                <option value="active">{tr('Active')}</option>
-                <option value="inactive">{tr('Inactive')}</option>
-              </select>
-              <Icon name="chevron" size={15} className="dbx-ofield-chevron" />
-            </label>
+            <OutlinedSelect
+              id="dbx-drawer-status"
+              label={tr('Status')}
+              value={status}
+              options={STATUS_OPTIONS}
+              onChange={setStatus}
+            />
           )}
           {editing && <small className="dbx-hint dbx-ofield-hint">{tr('Inactive dashboards are hidden from everyone except their creator.')}</small>}
           {error && <p className="dbx-error" role="alert">{error}</p>}

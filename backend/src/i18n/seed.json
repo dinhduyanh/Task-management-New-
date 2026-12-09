@@ -3774,6 +3774,12 @@
   "en": "Hidden"
  },
  {
+  "name": "ui.hidden_from_everyone_except_its_creator",
+  "defaultValue": "Hidden from everyone except its creator",
+  "vi": "Ẩn với mọi người, trừ người tạo",
+  "en": "Hidden from everyone except its creator"
+ },
+ {
   "name": "ui.hide_empty_fields",
   "defaultValue": "Hide empty fields",
   "vi": "Ẩn trường trống",
@@ -9646,6 +9652,12 @@
   "defaultValue": "Visible to",
   "vi": "Hiển thị với",
   "en": "Visible to"
+ },
+ {
+  "name": "ui.visible_to_everyone_who_has_access",
+  "defaultValue": "Visible to everyone who has access",
+  "vi": "Hiển thị với mọi người có quyền truy cập",
+  "en": "Visible to everyone who has access"
  },
  {
   "name": "ui.way_back",

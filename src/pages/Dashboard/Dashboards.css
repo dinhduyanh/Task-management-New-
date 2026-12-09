@@ -639,6 +639,95 @@
   transform: translateY(-50%);
 }
 
+/* Outlined select (Permission, Status): a button showing the current option + a floating list. */
+.dbx-oselect {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dbx-oselect:hover:not(.is-disabled) {
+  border-color: var(--tf-bd-b3bac5);
+}
+
+.dbx-oselect.is-open,
+.dbx-oselect:focus-within {
+  border-color: var(--tf-bd-4c9aff);
+  box-shadow: 0 0 0 2px var(--tf-bd-deebff);
+}
+
+.dbx-oselect-button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 50px;
+  padding: 12px 40px 10px 14px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: transparent;
+  color: var(--tf-fg-172b4d);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+
+.dbx-oselect-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.dbx-oselect-mark {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--tf-bg-e9f2ff);
+  color: var(--tf-fg-0c66e4);
+}
+
+.dbx-oselect-value {
+  overflow: hidden;
+  flex: 1;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dbx-oselect .dbx-ofield-chevron {
+  transition: transform 0.15s ease;
+}
+
+.dbx-oselect.is-open .dbx-ofield-chevron {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.dbx-oselect-dot {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tf-bg-8590a2);
+  box-shadow: 0 0 0 3px var(--tf-bd-f1f2f4);
+}
+
+.dbx-oselect-dot.is-green {
+  background: var(--tf-bg-22a06b);
+  box-shadow: 0 0 0 3px var(--tf-bd-dcfff1);
+}
+
+.dbx-oselect-mark:has(.dbx-oselect-dot),
+.dbx-perm-option-icon:has(.dbx-oselect-dot) {
+  background: transparent;
+}
+
+.dbx-select-menu .dbx-perm-option {
+  padding: 9px 10px;
+}
+
 .dbx-ofield-hint {
   margin-top: -12px;
   padding-left: 4px;

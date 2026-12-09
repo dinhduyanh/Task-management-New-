@@ -1,82 +1,25 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from '../../components/common/Icon';
 import { SHARE_PERMISSIONS } from '../../services/dashboards';
 import { tr } from '../../i18n';
+import usePopupMenu from './usePopupMenu';
 
 const MENU_WIDTH = 236;
-const GAP = 6;
 
 /**
  * Edit / View picker for one person in "Share to": a small button that opens a menu with an
- * icon, a short description and a check on the current choice. The menu is rendered in a
- * portal with fixed positioning, so the drawer never clips it; it opens upwards when there is
- * no room below and stays inside the window. Keyboard: Enter / Space / ↓ open, ↑ ↓ move,
- * Enter picks, Escape closes (without closing the drawer), Tab leaves.
+ * icon, a short description and a check on the current choice (see usePopupMenu for the
+ * positioning and the keyboard).
  */
 export default function SharePermissionMenu({ value, onChange, personName, disabled = false }) {
-  const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState(null);
-  const [active, setActive] = useState(0);
-  const buttonRef = useRef(null);
-  const menuRef = useRef(null);
-  const itemRefs = useRef([]);
-  const current = SHARE_PERMISSIONS.find((option) => option.value === value) || SHARE_PERMISSIONS[0];
+  const selectedIndex = SHARE_PERMISSIONS.findIndex((option) => option.value === value);
+  const { open, position, active, setActive, buttonRef, menuRef, itemRefs, close, toggle, onButtonKey, onMenuKey, menuStyle } = usePopupMenu({ count: SHARE_PERMISSIONS.length, selectedIndex, width: MENU_WIDTH, align: 'end' });
+  const current = SHARE_PERMISSIONS[selectedIndex] || SHARE_PERMISSIONS[0];
   const menuId = `dbx-perm-${String(personName).replace(/\W+/g, '-')}`;
-
-  function place() {
-    const rect = buttonRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const height = menuRef.current?.offsetHeight || 132;
-    const below = window.innerHeight - rect.bottom;
-    const up = below < height + GAP + 8 && rect.top > below;
-    const left = Math.min(Math.max(8, rect.right - MENU_WIDTH), window.innerWidth - MENU_WIDTH - 8);
-    setPosition({ left, top: up ? rect.top - height - GAP : rect.bottom + GAP, up });
-  }
-
-  useLayoutEffect(() => { if (open) place(); }, [open]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onPointer = (event) => {
-      if (!menuRef.current?.contains(event.target) && !buttonRef.current?.contains(event.target)) setOpen(false);
-    };
-    const onScroll = (event) => { if (!menuRef.current?.contains(event.target)) place(); };
-    document.addEventListener('mousedown', onPointer);
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', onScroll, true);
-    return () => {
-      document.removeEventListener('mousedown', onPointer);
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', onScroll, true);
-    };
-  }, [open]);
-
-  useEffect(() => { if (open && position) itemRefs.current[active]?.focus(); }, [open, position, active]);
-
-  function show() {
-    if (disabled) return;
-    setActive(Math.max(0, SHARE_PERMISSIONS.findIndex((option) => option.value === value)));
-    setOpen(true);
-  }
-
-  function close(focusButton = true) {
-    setOpen(false);
-    if (focusButton) buttonRef.current?.focus();
-  }
 
   function choose(option) {
     if (option.value !== value) onChange(option.value);
     close();
-  }
-
-  function onMenuKey(event) {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
-    else if (event.key === 'ArrowDown') { event.preventDefault(); setActive((index) => (index + 1) % SHARE_PERMISSIONS.length); }
-    else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((index) => (index - 1 + SHARE_PERMISSIONS.length) % SHARE_PERMISSIONS.length); }
-    else if (event.key === 'Home') { event.preventDefault(); setActive(0); }
-    else if (event.key === 'End') { event.preventDefault(); setActive(SHARE_PERMISSIONS.length - 1); }
-    else if (event.key === 'Tab') close(false);
   }
 
   return (
@@ -85,8 +28,8 @@ export default function SharePermissionMenu({ value, onChange, personName, disab
         ref={buttonRef}
         type="button"
         className={`dbx-perm-button is-${current.value} ${open ? 'is-open' : ''}`}
-        onClick={() => (open ? close() : show())}
-        onKeyDown={(event) => { if (event.key === 'ArrowDown' && !open) { event.preventDefault(); show(); } }}
+        onClick={() => { if (!disabled) toggle(); }}
+        onKeyDown={onButtonKey}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -105,7 +48,7 @@ export default function SharePermissionMenu({ value, onChange, personName, disab
           className={`dbx-perm-menu ${position?.up ? 'is-up' : ''}`}
           role="menu"
           aria-label={tr('Permission of $0', personName)}
-          style={position ? { left: position.left, top: position.top, width: MENU_WIDTH } : { visibility: 'hidden', width: MENU_WIDTH }}
+          style={menuStyle}
           onKeyDown={onMenuKey}
         >
           {SHARE_PERMISSIONS.map((option, index) => {
