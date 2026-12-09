@@ -18,7 +18,7 @@ function sessionUser(req) {
   if (!token) return null;
   const tokenHash = createHash('sha256').update(token).digest('hex');
   const session = db.prepare(`
-    SELECT s.user_id, u.username, u.email, u.full_name, u.avatar_url, u.is_active, u.role
+    SELECT s.user_id, u.username, u.email, u.full_name, u.avatar_url, u.is_active, u.role, u.language
     FROM auth_sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ? AND s.expires_at > ?
   `).get(tokenHash, new Date().toISOString());
@@ -29,7 +29,8 @@ function sessionUser(req) {
     email: session.email,
     fullName: session.full_name,
     avatarUrl: session.avatar_url,
-    role: session.role === 'admin' ? 'admin' : 'user'
+    role: session.role === 'admin' ? 'admin' : 'user',
+    language: session.language === 'en' || session.language === 'vi' ? session.language : null
   };
 }
 

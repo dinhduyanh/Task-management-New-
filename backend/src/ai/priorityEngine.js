@@ -104,10 +104,19 @@ function startMoment(value) {
 // Share of the work already done, by status (used for the remaining effort).
 const PROGRESS = { Backlog: 0, 'To Do': 0, Blocked: 0, 'In Progress': 0.5, 'In Review': 0.8 };
 
-function formatDuration(ms) {
+/** Assistant languages: 'vi' (default) and 'en'. */
+export function normalizeLang(value) {
+  return value === 'en' ? 'en' : 'vi';
+}
+
+function formatDuration(ms, lang = 'vi') {
   const hours = Math.abs(ms) / HOUR;
-  if (hours < 48) return `${Math.max(1, Math.round(hours))} giờ`;
-  return `${Math.round(hours / 24)} ngày`;
+  if (hours < 48) {
+    const count = Math.max(1, Math.round(hours));
+    return lang === 'en' ? `${count} hour${count === 1 ? '' : 's'}` : `${count} giờ`;
+  }
+  const days = Math.round(hours / 24);
+  return lang === 'en' ? `${days} days` : `${days} ngày`;
 }
 
 const TYPE_BASE = { Bug: 3, Epic: 3, Feature: 3, Story: 3, Task: 3, 'Sub-task': 3, Improvement: 2 };
@@ -115,14 +124,17 @@ const TYPE_BASE = { Bug: 3, Epic: 3, Feature: 3, Story: 3, Task: 3, 'Sub-task': 
 /**
  * Evaluates one work item.
  * task: { title, description, labels, issueType, status, priority, startDate, dueDate }
- * context: { now (ms), blocks: [{ key, title }] open items this one blocks, blockedBy: [...] }
+ * context: { now (ms), blocks: [{ key, title }] open items this one blocks, blockedBy: [...],
+ *            lang: 'vi' | 'en' (language of the reasons) }
  * Returns { priority, level, current, change, reasons: [{ pillar, text }], time: {...}, skipped }
  */
-export function evaluateTask(task, { now = Date.now(), blocks = [], blockedBy = [] } = {}) {
+export function evaluateTask(task, { now = Date.now(), blocks = [], blockedBy = [], lang = 'vi' } = {}) {
+  const L = (vi, en) => (lang === 'en' ? en : vi);
+  const dur = (ms) => formatDuration(ms, lang);
   const current = normalizePriority(task.priority) || 'Medium';
   const status = task.status || 'To Do';
   if (DONE_STATUSES.has(status)) {
-    return { priority: current, level: LEVEL[current], current, change: false, skipped: 'done', time: { due: task.dueDate || null, start: task.startDate || null, remainingMs: null, effortMs: null, state: 'done' }, reasons: [{ pillar: 'time', text: `Đã ở trạng thái ${status}: không cần đánh giá lại.` }] };
+    return { priority: current, level: LEVEL[current], current, change: false, skipped: 'done', time: { due: task.dueDate || null, start: task.startDate || null, remainingMs: null, effortMs: null, state: 'done' }, reasons: [{ pillar: 'time', text: L(`Đã ở trạng thái ${status}: không cần đánh giá lại.`, `Already ${status}: no need to re-evaluate.`) }] };
   }
   const text = [task.title, task.description, ...(Array.isArray(task.labels) ? task.labels : [])].filter(Boolean).join(' \n ').toLowerCase();
   const folded = foldAccents(text);
@@ -132,7 +144,7 @@ export function evaluateTask(task, { now = Date.now(), blocks = [], blockedBy = 
 
   // ---- Pillar 2: nature (type and context) sets the starting level
   let level = TYPE_BASE[type] ?? 3;
-  reasons.push({ pillar: 'nature', text: `Loại ${type}: mức khởi điểm ${priorityName(level)}.` });
+  reasons.push({ pillar: 'nature', text: L(`Loại ${type}: mức khởi điểm ${priorityName(level)}.`, `Type ${type}: starting level ${priorityName(level)}.`) });
 
   // ---- Pillar 1: impact
   const critical = signals('critical');
@@ -144,45 +156,45 @@ export function evaluateTask(task, { now = Date.now(), blocks = [], blockedBy = 
   if (critical.length) {
     level = 5;
     severe = true;
-    reasons.push({ pillar: 'impact', text: `Dấu hiệu sự cố nghiêm trọng (${critical.slice(0, 3).join(', ')}): Highest.` });
+    reasons.push({ pillar: 'impact', text: L(`Dấu hiệu sự cố nghiêm trọng (${critical.slice(0, 3).join(', ')}): Highest.`, `Signs of a critical incident (${critical.slice(0, 3).join(', ')}): Highest.`) });
   } else if (major.length) {
     level = Math.max(level, 4);
     severe = true;
-    reasons.push({ pillar: 'impact', text: `Ảnh hưởng lớn tới tính năng/luồng quan trọng (${major.slice(0, 3).join(', ')}): ít nhất High.` });
+    reasons.push({ pillar: 'impact', text: L(`Ảnh hưởng lớn tới tính năng/luồng quan trọng (${major.slice(0, 3).join(', ')}): ít nhất High.`, `Major impact on a key feature or flow (${major.slice(0, 3).join(', ')}): at least High.`) });
   } else if (idea.length && type !== 'Bug') {
     level = 1;
-    reasons.push({ pillar: 'impact', text: `Mang tính ý tưởng/đề xuất (${idea[0]}), có thể hoãn: Lowest.` });
+    reasons.push({ pillar: 'impact', text: L(`Mang tính ý tưởng/đề xuất (${idea[0]}), có thể hoãn: Lowest.`, `An idea or proposal (${idea[0]}) that can wait: Lowest.`) });
   } else if (minor.length || (enhancement.length && type !== 'Bug')) {
     level = Math.min(level, 2);
-    reasons.push({ pillar: 'impact', text: `Ảnh hưởng nhỏ (${[...minor, ...enhancement].slice(0, 2).join(', ')}): Low.` });
+    reasons.push({ pillar: 'impact', text: L(`Ảnh hưởng nhỏ (${[...minor, ...enhancement].slice(0, 2).join(', ')}): Low.`, `Minor impact (${[...minor, ...enhancement].slice(0, 2).join(', ')}): Low.`) });
   }
 
   const openBlocks = blocks.length;
   if (openBlocks >= 3) {
     level = 5;
     severe = true;
-    reasons.push({ pillar: 'impact', text: `Đang chặn ${openBlocks} công việc chưa xong (${blocks.slice(0, 3).map((item) => item.key).join(', ')}): blocker, Highest.` });
+    reasons.push({ pillar: 'impact', text: L(`Đang chặn ${openBlocks} công việc chưa xong (${blocks.slice(0, 3).map((item) => item.key).join(', ')}): blocker, Highest.`, `Blocking ${openBlocks} open work items (${blocks.slice(0, 3).map((item) => item.key).join(', ')}): blocker, Highest.`) });
   } else if (openBlocks > 0) {
     level = Math.max(level, 4);
     severe = true;
-    reasons.push({ pillar: 'impact', text: `Đang chặn ${blocks.map((item) => item.key).join(', ')} (dependency): ít nhất High.` });
+    reasons.push({ pillar: 'impact', text: L(`Đang chặn ${blocks.map((item) => item.key).join(', ')} (dependency): ít nhất High.`, `Blocking ${blocks.map((item) => item.key).join(', ')} (dependency): at least High.`) });
   }
   if (blockedBy.length) {
-    reasons.push({ pillar: 'impact', text: `Đang bị chặn bởi ${blockedBy.map((item) => item.key).join(', ')}: xử lý các việc đó trước.` });
+    reasons.push({ pillar: 'impact', text: L(`Đang bị chặn bởi ${blockedBy.map((item) => item.key).join(', ')}: xử lý các việc đó trước.`, `Blocked by ${blockedBy.map((item) => item.key).join(', ')}: handle those first.`) });
   }
 
   // Context of pillar 2: environment and customer
   if (type === 'Bug' && signals('production').length && level < 5) {
     level += 1;
-    reasons.push({ pillar: 'nature', text: 'Lỗi trên môi trường Production/người dùng thật: nâng 1 bậc.' });
+    reasons.push({ pillar: 'nature', text: L('Lỗi trên môi trường Production/người dùng thật: nâng 1 bậc.', 'Bug on Production / real users: raised one level.') });
   } else if (signals('nonProduction').length && !critical.length && level > 1) {
     level -= 1;
-    reasons.push({ pillar: 'nature', text: 'Chỉ ảnh hưởng môi trường Test/Dev: hạ 1 bậc.' });
+    reasons.push({ pillar: 'nature', text: L('Chỉ ảnh hưởng môi trường Test/Dev: hạ 1 bậc.', 'Only affects Test/Dev: lowered one level.') });
   }
   if (signals('customer').length && level < 4) {
     level = 4;
     severe = true;
-    reasons.push({ pillar: 'nature', text: 'Liên quan khách hàng VIP/SLA/hợp đồng: ít nhất High.' });
+    reasons.push({ pillar: 'nature', text: L('Liên quan khách hàng VIP/SLA/hợp đồng: ít nhất High.', 'Involves a VIP customer, SLA or contract: at least High.') });
   }
 
   // ---- Pillar 3: dynamic time pressure
@@ -190,7 +202,7 @@ export function evaluateTask(task, { now = Date.now(), blocks = [], blockedBy = 
   const start = startMoment(task.startDate);
   const time = { due: task.dueDate || null, start: task.startDate || null, remainingMs: null, effortMs: null, state: 'no-due' };
   if (!due) {
-    reasons.push({ pillar: 'time', text: 'Không có Due Date: chỉ đánh giá theo mức ảnh hưởng và tính chất công việc.' });
+    reasons.push({ pillar: 'time', text: L('Không có Due Date: chỉ đánh giá theo mức ảnh hưởng và tính chất công việc.', 'No Due Date: judged on impact and nature only.') });
   } else {
     const remaining = due - now;
     time.remainingMs = remaining;
@@ -200,32 +212,32 @@ export function evaluateTask(task, { now = Date.now(), blocks = [], blockedBy = 
     if (remaining < 0) {
       time.state = 'overdue';
       const raised = Math.min(5, Math.max(4, level + 2));
-      reasons.push({ pillar: 'time', text: `Đã quá hạn ${formatDuration(remaining)} (Due ${task.dueDate}): nâng lên ${priorityName(raised)}.` });
+      reasons.push({ pillar: 'time', text: L(`Đã quá hạn ${dur(remaining)} (Due ${task.dueDate}): nâng lên ${priorityName(raised)}.`, `Overdue by ${dur(remaining)} (Due ${task.dueDate}): raised to ${priorityName(raised)}.`) });
       level = raised;
     } else if (remaining < DAY) {
       time.state = 'due-24h';
       const raised = Math.min(5, Math.max(4, level + 1));
-      reasons.push({ pillar: 'time', text: `Chỉ còn ${formatDuration(remaining)} tới hạn: nâng lên ${priorityName(raised)}.` });
+      reasons.push({ pillar: 'time', text: L(`Chỉ còn ${dur(remaining)} tới hạn: nâng lên ${priorityName(raised)}.`, `Only ${dur(remaining)} left before the due date: raised to ${priorityName(raised)}.`) });
       level = raised;
     } else if (remainingWork && remaining <= 1.5 * remainingWork) {
       time.state = 'at-risk';
       if (level < 4) {
-        reasons.push({ pillar: 'time', text: `Còn ${formatDuration(remaining)} nhưng khối lượng còn lại ước tính ${formatDuration(remainingWork)} (≤ 1.5× effort): nâng lên High để cảnh báo trễ hạn.` });
+        reasons.push({ pillar: 'time', text: L(`Còn ${dur(remaining)} nhưng khối lượng còn lại ước tính ${dur(remainingWork)} (≤ 1.5× effort): nâng lên High để cảnh báo trễ hạn.`, `${dur(remaining)} left but about ${dur(remainingWork)} of work remains (≤ 1.5× effort): raised to High to flag the risk of delay.`) });
         level = 4;
       } else {
-        reasons.push({ pillar: 'time', text: `Còn ${formatDuration(remaining)}, sát với effort ước tính ${formatDuration(remainingWork)}: có nguy cơ trễ hạn.` });
+        reasons.push({ pillar: 'time', text: L(`Còn ${dur(remaining)}, sát với effort ước tính ${dur(remainingWork)}: có nguy cơ trễ hạn.`, `${dur(remaining)} left, close to the estimated effort of ${dur(remainingWork)}: at risk of delay.`) });
       }
     } else if (remaining > 7 * DAY && !severe) {
       time.state = 'comfortable';
       if (level > 3) {
         level = 3;
-        reasons.push({ pillar: 'time', text: `Due Date còn xa (${formatDuration(remaining)}) và không có sự cố nghiêm trọng: giữ Medium.` });
+        reasons.push({ pillar: 'time', text: L(`Due Date còn xa (${dur(remaining)}) và không có sự cố nghiêm trọng: giữ Medium.`, `Due Date is far away (${dur(remaining)}) and nothing is critical: keep Medium.`) });
       } else {
-        reasons.push({ pillar: 'time', text: `Due Date còn xa (${formatDuration(remaining)}): không có áp lực thời gian.` });
+        reasons.push({ pillar: 'time', text: L(`Due Date còn xa (${dur(remaining)}): không có áp lực thời gian.`, `Due Date is far away (${dur(remaining)}): no time pressure.`) });
       }
     } else {
       time.state = 'ok';
-      reasons.push({ pillar: 'time', text: `Còn ${formatDuration(remaining)} tới hạn${effort ? `, effort ước tính ${formatDuration(effort)}` : ''}: thời gian còn đủ.` });
+      reasons.push({ pillar: 'time', text: L(`Còn ${dur(remaining)} tới hạn${effort ? `, effort ước tính ${dur(effort)}` : ''}: thời gian còn đủ.`, `${dur(remaining)} left${effort ? `, estimated effort ${dur(effort)}` : ''}: enough time.`) });
     }
   }
 

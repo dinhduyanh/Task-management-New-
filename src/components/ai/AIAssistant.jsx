@@ -6,7 +6,7 @@ import { useAppShell } from '../../context/appShellContext';
 import { api } from '../../services/api';
 import { canInSpace } from '../../services/projectPermissions';
 import './AIAssistant.css';
-import { tr } from '../../i18n';
+import { getLanguage, tr } from '../../i18n';
 
 const PRIORITIES = ['Highest', 'High', 'Medium', 'Low', 'Lowest'];
 const ISSUE_TYPES = ['Task', 'Bug', 'Story', 'Feature', 'Improvement', 'Epic'];
@@ -23,6 +23,9 @@ const INTENT_LABELS = {
   mine: 'Việc của tôi',
   help: 'Bạn làm được gì?'
 };
+/** Quick-action label in the current language (shown as the user's message). */
+const intentLabel = (intent) => (INTENT_LABELS[intent] ? tr(INTENT_LABELS[intent]) : '');
+// Example questions, translated with tr(): the assistant understands both languages.
 const EXAMPLES = ['Việc nào có nguy cơ trễ hạn?', 'Ai đang quá tải?', 'Việc của tôi nên làm gì trước?', 'Bạn làm được gì?'];
 const STORE_LIMIT = 40;
 const HISTORY_LIMIT = 8;
@@ -222,7 +225,7 @@ function PlanCard({ plan, keyIndex, onOpenKey }) {
 }
 
 function RiskCard({ risks, keyIndex, onOpenKey }) {
-  const labels = { high: 'Cao', medium: 'Trung bình', low: 'Thấp' };
+  const labels = { high: tr('Cao'), medium: tr('Trung bình'), low: tr('Thấp') };
   return (
     <div className="ai-card" aria-label={tr('Risks')}>
       <div className="ai-card-head">
@@ -384,7 +387,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
   // Stop a running request when the drawer closes.
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const scopeLabel = scope === 'selected' && selectedInProject.length ? `${selectedInProject.length} công việc đã chọn` : 'Toàn bộ Project';
+  const scopeLabel = scope === 'selected' && selectedInProject.length ? tr('$0 công việc đã chọn', selectedInProject.length) : tr('Toàn bộ Project');
 
   function push(message) {
     setMessages((current) => [...current, { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, at: new Date().toISOString(), ...message }]);
@@ -413,13 +416,13 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
       push({ role: 'assistant', text: tr('Hãy chọn ít nhất một công việc, hoặc chuyển sang **Toàn bộ Project**.') });
       return;
     }
-    push({ role: 'user', text: label, scopeLabel: request.kind === 'suggest' ? 'Đề xuất task' : scopeLabel });
+    push({ role: 'user', text: label, scopeLabel: request.kind === 'suggest' ? tr('Đề xuất task') : scopeLabel });
     setBusy(true);
     const controller = new AbortController();
     abortRef.current = controller;
     try {
       if (request.kind === 'suggest') {
-        const result = await api.aiSuggestTask({ projectId: space.id, description: request.payload.description, history: historyFor() }, { signal: controller.signal });
+        const result = await api.aiSuggestTask({ projectId: space.id, description: request.payload.description, history: historyFor(), language: getLanguage() }, { signal: controller.signal });
         push({ role: 'assistant', text: result.reply, result: { suggestion: result, provider: result.provider, followUps: [{ intent: 'suggest', label: tr('Đề xuất task khác') }, { intent: 'review', label: tr('Đánh giá Priority') }] }, request });
       } else {
         const result = await api.aiChat({
@@ -427,7 +430,8 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
           selectedTaskIds: scope === 'selected' ? selectedInProject.map((task) => task.id) : [],
           message: request.payload.message || '',
           intent: request.payload.intent || null,
-          history: historyFor()
+          history: historyFor(),
+          language: getLanguage()
         }, { signal: controller.signal });
         if (result.provider) setProvider(result.provider);
         (result.applied?.updated || []).forEach((item) => replaceWorkItem(item));
@@ -435,7 +439,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
       }
     } catch (error) {
       if (error.name === 'AbortError') push({ role: 'assistant', text: tr('Đã dừng.'), stopped: true, request });
-      else push({ role: 'assistant', text: `Không thể xử lý yêu cầu: ${error.message}`, error: true, request });
+      else push({ role: 'assistant', text: tr('Không thể xử lý yêu cầu: $0', error.message), error: true, request });
     } finally {
       abortRef.current = null;
       setBusy(false);
@@ -443,7 +447,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
     }
   }
 
-  const ask = ({ message = '', intent = null }) => run({ kind: 'chat', payload: { message, intent } }, message || INTENT_LABELS[intent] || '');
+  const ask = ({ message = '', intent = null }) => run({ kind: 'chat', payload: { message, intent } }, message || intentLabel(intent));
   const suggest = (description) => run({ kind: 'suggest', payload: { description } }, description);
 
   function send(event) {
@@ -491,7 +495,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
         ].join('\n')
       });
     } catch (error) {
-      push({ role: 'assistant', text: `Không cập nhật được Priority: ${error.message}`, error: true });
+      push({ role: 'assistant', text: tr('Không cập nhật được Priority: $0', error.message), error: true });
     }
   }
 
@@ -511,7 +515,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
       setMessages((current) => current.map((message) => (message.id === messageId
         ? { ...message, result: { ...message.result, suggestion: { ...message.result.suggestion, createdKey: created.key } } }
         : message)));
-      push({ role: 'assistant', text: `Đã tạo ${created.key} ${created.title} trong ${space.name}.` });
+      push({ role: 'assistant', text: tr('Đã tạo $0 $1 trong $2.', created.key, created.title, space.name) });
     }
     return created;
   }
@@ -592,7 +596,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
                   <p>{tr('Tôi đọc công việc của')}{' '}<b>{space?.name}</b>{' '}{tr('($0) để đánh giá Priority theo 3 trụ cột (ảnh hưởng, tính chất, thời gian), lập kế hoạch, cảnh báo rủi ro, xem phân bổ công việc và đề xuất task mới.', scopeLabel.toLowerCase())}</p>
                   <p>{tr('Bạn có thể hỏi bằng tiếng Việt có dấu hoặc không dấu, hoặc nhắc mã công việc (ví dụ')}{' '}<code>{projectTasks[0]?.key || 'ABC-1'}</code>{tr('). Thử:')}</p>
                   <div className="ai-examples">
-                    {EXAMPLES.map((example) => <button key={example} type="button" onClick={() => ask({ message: example })} disabled={busy}>{example}</button>)}
+                    {EXAMPLES.map((example) => <button key={example} type="button" onClick={() => ask({ message: tr(example) })} disabled={busy}>{tr(example)}</button>)}
                   </div>
                 </div>
               )}
@@ -622,7 +626,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
                         <div className="ai-actions">
                           <small className="ai-meta">{timeLabel(message.at)}</small>
                           <button type="button" onClick={() => copy(message)} aria-label={tr('Sao chép câu trả lời')} title={tr('Sao chép')}><Icon name={copied === message.id ? 'check' : 'copy'} size={12} /></button>
-                          {message.request && <button type="button" onClick={() => run(message.request, message.request.kind === 'suggest' ? message.request.payload.description : (message.request.payload.message || INTENT_LABELS[message.request.payload.intent] || ''))} disabled={busy} aria-label={tr('Thử lại')} title={tr('Thử lại')}><Icon name="refresh" size={12} /></button>}
+                          {message.request && <button type="button" onClick={() => run(message.request, message.request.kind === 'suggest' ? message.request.payload.description : (message.request.payload.message || intentLabel(message.request.payload.intent)))} disabled={busy} aria-label={tr('Thử lại')} title={tr('Thử lại')}><Icon name="refresh" size={12} /></button>}
                         </div>
                         {message === lastAssistant && !busy && result.followUps?.length > 0 && (
                           <div className="ai-followups" aria-label={tr('Gợi ý tiếp theo')}>
@@ -656,7 +660,7 @@ export default function AIAssistant({ initialSpaceId = null, initialTaskIds = []
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
                   onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) send(event); }}
-                  placeholder={mode === 'suggest' ? tr('VD: Lỗi không đăng nhập được bằng Google trên production, cần xong trước ngày mai') : 'Hỏi về project, ví dụ: ai đang quá tải? / phân tích ' + (projectTasks[0]?.key || 'ABC-1')}
+                  placeholder={mode === 'suggest' ? tr('VD: Lỗi không đăng nhập được bằng Google trên production, cần xong trước ngày mai') : tr('Hỏi về project, ví dụ: ai đang quá tải? / phân tích $0', projectTasks[0]?.key || 'ABC-1')}
                   aria-label={mode === 'suggest' ? tr('Mô tả công việc') : tr('Tin nhắn cho trợ lý AI')}
                   disabled={!space}
                 />

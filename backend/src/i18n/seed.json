@@ -1500,6 +1500,12 @@
   "en": "By continuing you agree to use TASKFLOW responsibly. Google sign-in only shares your name, email and profile photo."
  },
  {
+  "name": "ui.c_nh_b_o_r_i_ro",
+  "defaultValue": "Cảnh báo rủi ro",
+  "vi": "Cảnh báo rủi ro",
+  "en": "Risk alerts"
+ },
+ {
   "name": "ui.can_contain",
   "defaultValue": "Can contain",
   "vi": "Có thể chứa",
@@ -1528,6 +1534,12 @@
   "defaultValue": "Cannot connect to TASKFLOW Backend.",
   "vi": "Không thể kết nối tới máy chủ TASKFLOW.",
   "en": "Cannot connect to TASKFLOW Backend."
+ },
+ {
+  "name": "ui.cao",
+  "defaultValue": "Cao",
+  "vi": "Cao",
+  "en": "High"
  },
  {
   "name": "ui.categorize_by",
@@ -3762,6 +3774,12 @@
   "en": "Group work items by"
  },
  {
+  "name": "ui.h_i_v_project_v_d_ai_ang_qu_t_i_ph_n_t_ch_p0",
+  "defaultValue": "Hỏi về project, ví dụ: ai đang quá tải? / phân tích $0",
+  "vi": "Hỏi về project, ví dụ: ai đang quá tải? / phân tích $0",
+  "en": "Ask about the project, e.g. who is overloaded? / analyze $0"
+ },
+ {
   "name": "ui.hellop0",
   "defaultValue": "Xin chào$0!",
   "vi": "Xin chào$0!",
@@ -4078,6 +4096,18 @@
   "defaultValue": "Key",
   "vi": "Mã",
   "en": "Key"
+ },
+ {
+  "name": "ui.kh_ng_c_p_nh_t_c_priority_p0",
+  "defaultValue": "Không cập nhật được Priority: $0",
+  "vi": "Không cập nhật được Priority: $0",
+  "en": "Could not update Priority: $0"
+ },
+ {
+  "name": "ui.kh_ng_th_x_l_y_u_c_u_p0",
+  "defaultValue": "Không thể xử lý yêu cầu: $0",
+  "vi": "Không thể xử lý yêu cầu: $0",
+  "en": "Could not process the request: $0"
  },
  {
   "name": "ui.labels",
@@ -5772,6 +5802,12 @@
   "en": "$0 board"
  },
  {
+  "name": "ui.p0_c_ng_vi_c_ch_n",
+  "defaultValue": "$0 công việc đã chọn",
+  "vi": "$0 công việc đã chọn",
+  "en": "$0 selected work items"
+ },
+ {
   "name": "ui.p0_cannot_have_child_work_items",
   "defaultValue": "$0 cannot have child work items",
   "vi": "$0 không thể có công việc con",
@@ -6496,6 +6532,12 @@
   "defaultValue": "Personal workspace",
   "vi": "Không gian làm việc cá nhân",
   "en": "Personal workspace"
+ },
+ {
+  "name": "ui.ph_n_b_c_ng_vi_c_theo_ng_i",
+  "defaultValue": "Phân bổ công việc theo người",
+  "vi": "Phân bổ công việc theo người",
+  "en": "Workload by person"
  },
  {
   "name": "ui.plan_and_start_a_sprint_to_see_work_here",
@@ -8388,6 +8430,12 @@
   "en": "System settings sections"
  },
  {
+  "name": "ui.t_o_p0_p1_trong_p2",
+  "defaultValue": "Đã tạo $0 $1 trong $2.",
+  "vi": "Đã tạo $0 $1 trong $2.",
+  "en": "Created $0 $1 in $2."
+ },
+ {
   "name": "ui.task",
   "defaultValue": "TASK",
   "vi": "TASK",
@@ -8542,6 +8590,12 @@
   "defaultValue": "Th",
   "vi": "T5",
   "en": "Th"
+ },
+ {
+  "name": "ui.th_p",
+  "defaultValue": "Thấp",
+  "vi": "Thấp",
+  "en": "Low"
  },
  {
   "name": "ui.the_board_needs_at_least_one_column",
@@ -9078,6 +9132,12 @@
   "en": "transitions"
  },
  {
+  "name": "ui.trung_b_nh",
+  "defaultValue": "Trung bình",
+  "vi": "Trung bình",
+  "en": "Medium"
+ },
+ {
   "name": "ui.try",
   "defaultValue": "). Thử:",
   "vi": "). Thử:",
@@ -9532,6 +9592,12 @@
   "defaultValue": "Verifies work items and reports bugs.",
   "vi": "Kiểm tra công việc và báo lỗi.",
   "en": "Verifies work items and reports bugs."
+ },
+ {
+  "name": "ui.vi_c_c_a_t_i",
+  "defaultValue": "Việc của tôi",
+  "vi": "Việc của tôi",
+  "en": "My work"
  },
  {
   "name": "ui.vietnamese",
@@ -9994,6 +10060,12 @@
   "defaultValue": "Write a reply...",
   "vi": "Viết câu trả lời...",
   "en": "Write a reply..."
+ },
+ {
+  "name": "ui.xu_t_task",
+  "defaultValue": "Đề xuất task",
+  "vi": "Đề xuất task",
+  "en": "Task suggestion"
  },
  {
   "name": "ui.you",
