@@ -489,6 +489,7 @@ export default function TaskDetailDrawer({
   const [pendingAssignee, setPendingAssignee] = useState(null);
   const [pendingStatus, setPendingStatus] = useState('In Progress');
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [cloneDraft, setCloneDraft] = useState(null);
   const [workflowOpen, setWorkflowOpen] = useState(false);
   const [linkComposerOpen, setLinkComposerOpen] = useState(false);
   const [linkType, setLinkType] = useState('Relates to');
@@ -799,15 +800,23 @@ export default function TaskDetailDrawer({
     setLinkComposerOpen(false);
   }
 
-  function handleClone() {
+  function openClone() {
+    setCloneDraft({ title: `CLONE - ${title}`, busy: false, error: '' });
+  }
+
+  async function handleClone(event) {
+    event?.preventDefault();
+    const newTitle = (cloneDraft?.title || '').trim();
+    if (!newTitle) { setCloneDraft((draft) => ({ ...draft, error: tr('Title is required.') })); return; }
+    setCloneDraft((draft) => ({ ...draft, busy: true, error: '' }));
     const clone = {
       ...issue,
       id: undefined,
       key: undefined,
       code: undefined,
       taskCode: undefined,
-      title: `Copy of ${title}`,
-      summary: `Copy of ${title}`,
+      title: newTitle,
+      summary: newTitle,
       status: getInitialStatus(issue),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -818,7 +827,9 @@ export default function TaskDetailDrawer({
       links: [],
       cloneOf: issue.id
     };
-    onCloneTask(clone);
+    const created = await Promise.resolve(onCloneTask(clone)).catch(() => null);
+    if (created === false || created === null) setCloneDraft((draft) => (draft ? { ...draft, busy: false, error: tr('The work item could not be cloned. Please try again.') } : draft));
+    else setCloneDraft(null);
   }
 
   /** Uploads files to this work item; returns metadata of the stored files. */
@@ -998,7 +1009,7 @@ export default function TaskDetailDrawer({
                 {watching !== null && <button type="button" className={`td-action-button td-watch-button ${watching ? 'is-active' : ''}`} title={watching ? tr('Following: you get notified about changes. Click to stop following') : tr('Follow to get notified about changes')} aria-label={watching ? tr('Stop following') : tr('Follow')} aria-pressed={watching} onClick={toggleWatching}><Icon name={watching ? 'eye' : 'eyeOff'} size={15} /></button>}
                 <button type="button" className="td-action-button" title={tr('Copy link')} onClick={() => copyText(`${window.location.origin}${window.location.pathname}?task=${encodeURIComponent(issue.id)}`, 'Link copied')}><Icon name="link" size={15} /></button>
                 {onMoveTask && <button type="button" className="td-action-button" title={allow.move ? tr('Move to another project') : tr(NO_PERMISSION)} aria-label={tr('Move to another project')} disabled={!allow.move} onClick={() => onMoveTask(issue)}><Icon name="spaces" size={15} /></button>}
-                <button type="button" className="td-action-button" title={allow.clone ? tr('Clone work item') : tr(NO_PERMISSION)} disabled={!allow.clone} onClick={handleClone}><Icon name="copy" size={15} /></button>
+                <button type="button" className="td-action-button" title={allow.clone ? tr('Clone work item') : tr(NO_PERMISSION)} disabled={!allow.clone} onClick={openClone}><Icon name="copy" size={15} /></button>
                 <button type="button" className="td-action-button danger" title={allow.remove ? tr('Delete work item') : tr(NO_PERMISSION)} disabled={!allow.remove} onClick={() => setDeleteConfirmOpen(true)}><Icon name="trash" size={15} /></button>
                 {copied && <span className="td-copy-feedback">{copied}</span>}
               </div>
@@ -1214,6 +1225,33 @@ export default function TaskDetailDrawer({
           />
         )}
         {workflowOpen && <WorkflowModal spaceId={issue.spaceId ?? space.id} issueType={type} status={issue.status} issueKey={key} onClose={() => setWorkflowOpen(false)} />}
+        {cloneDraft && <div className="td-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !cloneDraft.busy) setCloneDraft(null); }} onKeyDown={(event) => { if (event.key === 'Escape' && !cloneDraft.busy) { event.stopPropagation(); setCloneDraft(null); } }}>
+          <form className="td-start-modal td-clone-modal" role="dialog" aria-modal="true" aria-labelledby="td-clone-title" onSubmit={handleClone} noValidate>
+            <div className="td-modal-title"><h2 id="td-clone-title">{tr('Clone work item')}</h2><button type="button" aria-label={tr('Close')} onClick={() => setCloneDraft(null)} disabled={cloneDraft.busy}><Icon name="close" size={15} /></button></div>
+            <div className="td-modal-content">
+              <label className="td-clone-label" htmlFor="td-clone-input"><span className="td-clone-label-icon" aria-hidden="true">T</span>{tr('New title')}{' '}<b>*</b></label>
+              <input
+                id="td-clone-input"
+                className={`td-clone-input ${cloneDraft.error ? 'has-error' : ''}`}
+                value={cloneDraft.title}
+                maxLength={255}
+                autoFocus
+                onFocus={(event) => event.target.select()}
+                onChange={(event) => setCloneDraft((draft) => ({ ...draft, title: event.target.value, error: '' }))}
+                aria-invalid={Boolean(cloneDraft.error)}
+                aria-describedby="td-clone-notes"
+                disabled={cloneDraft.busy}
+              />
+              {cloneDraft.error && <p className="td-clone-error" role="alert">{cloneDraft.error}</p>}
+              <ul className="td-clone-notes" id="td-clone-notes">
+                <li className="is-copied"><Icon name="check" size={14} /><span>{tr('Copied: description, work type, priority, assignee, parent, dates, estimate, sprint, team, release and the other fields.')}</span></li>
+                <li className="is-skipped"><Icon name="close" size={14} /><span>{tr('Not copied: comments, history, work logs, attachments and linked work items.')}</span></li>
+                <li className="is-status"><Icon name="refresh" size={14} /><span>{tr('The new work item starts at the first status of its workflow, and you are its creator.')}</span></li>
+              </ul>
+            </div>
+            <div className="td-modal-footer"><button type="button" className="td-secondary-button" onClick={() => setCloneDraft(null)} disabled={cloneDraft.busy}>{tr('Cancel')}</button><button type="submit" className="td-primary-button" disabled={cloneDraft.busy || !cloneDraft.title.trim()}>{cloneDraft.busy ? tr('Cloning…') : tr('Clone')}</button></div>
+          </form>
+        </div>}
         {deleteConfirmOpen && <div className="td-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDeleteConfirmOpen(false); }}>
           <div className="td-start-modal" role="dialog" aria-modal="true">
             <div className="td-modal-title"><h2>{tr('Delete work item?')}</h2><button type="button" onClick={() => setDeleteConfirmOpen(false)}><Icon name="close" size={15} /></button></div>

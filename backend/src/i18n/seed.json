@@ -1836,10 +1836,22 @@
   "en": "Clipboard unavailable"
  },
  {
+  "name": "ui.clone",
+  "defaultValue": "Clone",
+  "vi": "Nhân bản",
+  "en": "Clone"
+ },
+ {
   "name": "ui.clone_work_item",
   "defaultValue": "Clone work item",
   "vi": "Nhân bản công việc",
   "en": "Clone work item"
+ },
+ {
+  "name": "ui.cloning",
+  "defaultValue": "Cloning…",
+  "vi": "Đang nhân bản…",
+  "en": "Cloning…"
  },
  {
   "name": "ui.close",
@@ -2098,6 +2110,12 @@
   "defaultValue": "Continue with Google",
   "vi": "Tiếp tục với Google",
   "en": "Continue with Google"
+ },
+ {
+  "name": "ui.copied_description_work_type_priority_assignee_p",
+  "defaultValue": "Copied: description, work type, priority, assignee, parent, dates, estimate, sprint, team, release and the other fields.",
+  "vi": "Được sao chép: mô tả, loại công việc, độ ưu tiên, người thực hiện, công việc cha, ngày, ước lượng, sprint, team, release và các trường khác.",
+  "en": "Copied: description, work type, priority, assignee, parent, dates, estimate, sprint, team, release and the other fields."
  },
  {
   "name": "ui.copy",
@@ -4812,6 +4830,12 @@
   "en": "New SQL widget"
  },
  {
+  "name": "ui.new_title",
+  "defaultValue": "New title",
+  "vi": "Tiêu đề mới",
+  "en": "New title"
+ },
+ {
   "name": "ui.new_widget",
   "defaultValue": "New widget",
   "vi": "Widget mới",
@@ -5404,6 +5428,12 @@
   "defaultValue": "Not available now: this work item is in $0.",
   "vi": "Hiện chưa khả dụng: công việc này đang ở $0.",
   "en": "Not available now: this work item is in $0."
+ },
+ {
+  "name": "ui.not_copied_comments_history_work_logs_attachment",
+  "defaultValue": "Not copied: comments, history, work logs, attachments and linked work items.",
+  "vi": "Không sao chép: bình luận, lịch sử, work log, tệp đính kèm và công việc liên kết.",
+  "en": "Not copied: comments, history, work logs, attachments and linked work items."
  },
  {
   "name": "ui.not_in_team",
@@ -8658,6 +8688,12 @@
   "en": "The interface will show the source text wherever this string is used. This cannot be undone."
  },
  {
+  "name": "ui.the_new_work_item_starts_at_the_first_status_of",
+  "defaultValue": "The new work item starts at the first status of its workflow, and you are its creator.",
+  "vi": "Công việc mới bắt đầu ở trạng thái đầu tiên của workflow và bạn là người tạo.",
+  "en": "The new work item starts at the first status of its workflow, and you are its creator."
+ },
+ {
   "name": "ui.the_password_does_not_meet_the_requirements",
   "defaultValue": "The password does not meet the requirements.",
   "vi": "Mật khẩu chưa đáp ứng yêu cầu.",
@@ -8734,6 +8770,12 @@
   "defaultValue": "The work item already has this status.",
   "vi": "Công việc đã ở trạng thái này.",
   "en": "The work item already has this status."
+ },
+ {
+  "name": "ui.the_work_item_could_not_be_cloned_please_try_aga",
+  "defaultValue": "The work item could not be cloned. Please try again.",
+  "vi": "Không thể nhân bản công việc. Vui lòng thử lại.",
+  "en": "The work item could not be cloned. Please try again."
  },
  {
   "name": "ui.the_work_item_must_have_an_assignee",
