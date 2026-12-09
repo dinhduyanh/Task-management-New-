@@ -62,7 +62,6 @@ export default function SpaceTeams({
   const [leads, setLeads] = useState([]);
   const [creators, setCreators] = useState([]);
   const [memberFilter, setMemberFilter] = useState([]);
-  const [units, setUnits] = useState([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -93,8 +92,7 @@ export default function SpaceTeams({
   const options = useMemo(() => ({
     leads: uniqueSorted(list.map((team) => personName(team.lead))),
     creators: uniqueSorted(list.map((team) => personName(team.creator))),
-    members: uniqueSorted(list.flatMap((team) => team.members.map(personName))),
-    units: uniqueSorted(list.map((team) => team.unit))
+    members: uniqueSorted(list.flatMap((team) => team.members.map(personName)))
   }), [list]);
 
   const filtered = useMemo(() => {
@@ -105,15 +103,14 @@ export default function SpaceTeams({
       if (leads.length && !leads.includes(personName(team.lead))) return false;
       if (creators.length && !creators.includes(personName(team.creator))) return false;
       if (memberFilter.length && !team.members.some((member) => memberFilter.includes(personName(member)))) return false;
-      if (units.length && !units.includes(team.unit)) return false;
       return true;
     });
-  }, [list, search, statuses, leads, creators, memberFilter, units]);
+  }, [list, search, statuses, leads, creators, memberFilter]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const hasFilters = Boolean(search || statuses.length || leads.length || creators.length || memberFilter.length || units.length);
+  const hasFilters = Boolean(search || statuses.length || leads.length || creators.length || memberFilter.length);
   const selectedOnPage = pageRows.filter((team) => selectedIds.has(team.id));
   const allOnPageSelected = pageRows.length > 0 && selectedOnPage.length === pageRows.length;
   const selectedTeams = list.filter((team) => selectedIds.has(team.id));
@@ -124,7 +121,7 @@ export default function SpaceTeams({
   }
 
   function clearFilters() {
-    setSearch(''); setStatuses([]); setLeads([]); setCreators([]); setMemberFilter([]); setUnits([]); setPage(1);
+    setSearch(''); setStatuses([]); setLeads([]); setCreators([]); setMemberFilter([]); setPage(1);
   }
 
   function replaceTeam(saved) {
@@ -203,7 +200,6 @@ export default function SpaceTeams({
           <MultiFilter label={tr('Team lead')} options={options.leads} selected={leads} onChange={filterSetter(setLeads)} width={220} />
           <MultiFilter label={tr('Creator')} options={options.creators} selected={creators} onChange={filterSetter(setCreators)} width={220} />
           <MultiFilter label={tr('Member')} options={options.members} selected={memberFilter} onChange={filterSetter(setMemberFilter)} width={220} />
-          <MultiFilter label={tr('Unit')} options={options.units} selected={units} onChange={filterSetter(setUnits)} width={220} />
           {hasFilters && (
             <button type="button" className="it-clear-filters" onClick={clearFilters}><Icon name="close" size={13} />{' '}{tr('Clear filters')}</button>
           )}
@@ -258,7 +254,7 @@ export default function SpaceTeams({
                     <td>
                       <button type="button" className="tt-name" onClick={() => setForm({ team })} disabled={!mayManageTeams}>
                         <strong>{team.code ? `[${team.code}] ` : ''}{team.name}</strong>
-                        {(team.unit || team.description) && <small>{[team.unit, team.description].filter(Boolean).join(' · ')}</small>}
+                        {team.description && <small>{team.description}</small>}
                       </button>
                     </td>
                     <td><Person person={team.lead} /></td>
@@ -332,7 +328,6 @@ export default function SpaceTeams({
           team={form.team}
           users={users}
           usersError={usersError}
-          unitOptions={options.units}
           onClose={() => setForm(null)}
           onSubmit={saveTeam}
         />

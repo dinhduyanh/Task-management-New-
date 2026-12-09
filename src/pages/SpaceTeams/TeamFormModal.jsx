@@ -15,11 +15,10 @@ function initialMembers(team) {
  * Create or edit a project team on one screen: general information and members.
  * onSubmit(values) resolves to an error message, or '' when saved.
  */
-export default function TeamFormModal({ team = null, users = [], usersError = '', unitOptions = [], onClose, onSubmit }) {
+export default function TeamFormModal({ team = null, users = [], usersError = '', onClose, onSubmit }) {
   const editing = Boolean(team);
   const [code, setCode] = useState(team?.code || '');
   const [name, setName] = useState(team?.name || '');
-  const [unit, setUnit] = useState(team?.unit || '');
   const [description, setDescription] = useState(team?.description || '');
   const [members, setMembers] = useState(() => initialMembers(team)); // userId -> 'lead' | 'member'
   const [query, setQuery] = useState('');
@@ -46,7 +45,7 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
     members: !members.size ? tr('Select at least one member.') : !leadId ? tr('Choose a team lead.') : ''
   };
   const invalid = Object.values(fieldErrors).some(Boolean);
-  const dirty = code !== (team?.code || '') || name !== (team?.name || '') || unit !== (team?.unit || '') ||
+  const dirty = code !== (team?.code || '') || name !== (team?.name || '') ||
     description !== (team?.description || '') ||
     JSON.stringify([...members].sort()) !== JSON.stringify([...initialMembers(team)].sort());
 
@@ -107,7 +106,6 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
     const message = await onSubmit({
       code: code.trim().toUpperCase(),
       name: name.trim(),
-      unit: unit.trim(),
       description: description.trim(),
       members: [...members].map(([userId, role]) => ({ userId, role }))
     });
@@ -147,13 +145,6 @@ export default function TeamFormModal({ team = null, users = [], usersError = ''
                 <span>{tr('Name')}{' '}<b aria-hidden="true">*</b></span>
                 <input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} aria-invalid={touched && Boolean(fieldErrors.name)} placeholder={tr('Team name')} />
                 {touched && fieldErrors.name && <small className="tm-error-text">{fieldErrors.name}</small>}
-              </label>
-              <label className="tm-field tm-full">
-                <span>{tr('Unit')}</span>
-                <input value={unit} maxLength={100} list="tm-unit-options" onChange={(event) => setUnit(event.target.value)} placeholder={tr('Select or type a unit')} />
-                <datalist id="tm-unit-options">
-                  {unitOptions.map((option) => <option key={option} value={option} />)}
-                </datalist>
               </label>
               <label className="tm-field tm-full">
                 <span>{tr('Description')}</span>

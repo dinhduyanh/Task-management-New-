@@ -37,7 +37,7 @@ function teamRowToObject(row) {
     spaceId: row.space_id,
     name: row.name,
     code: data.code || '',
-    unit: data.unit || '',
+    unit: undefined, // Teams have no unit (older teams may still hold one).
     description: data.description || '',
     status: data.status === 'inactive' ? 'inactive' : 'active',
     creator: data.creator || null,
@@ -74,11 +74,6 @@ function readTeam(body, spaceId, current = null) {
     if (!name) return { error: 'Name is required.' };
     if (name.length > 100) return { error: 'Name must be 100 characters or fewer.' };
     values.name = name;
-  }
-  if (body.unit !== undefined) {
-    const unit = String(body.unit || '').trim();
-    if (unit.length > 100) return { error: 'Unit must be 100 characters or fewer.' };
-    values.unit = unit;
   }
   if (body.description !== undefined) {
     const description = String(body.description || '').trim();
@@ -137,7 +132,6 @@ router.post('/spaces/:spaceId/teams', requireSpaceAccess((req) => req.params.spa
     const creator = req.user ? { id: req.user.id, name: req.user.fullName || req.user.username } : null;
     const data = {
       code: values.code,
-      unit: values.unit || '',
       description: values.description || '',
       status: 'active',
       creator
