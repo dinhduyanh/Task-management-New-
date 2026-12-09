@@ -1243,11 +1243,7 @@ export default function TaskDetailDrawer({
                 disabled={cloneDraft.busy}
               />
               {cloneDraft.error && <p className="td-clone-error" role="alert">{cloneDraft.error}</p>}
-              <ul className="td-clone-notes" id="td-clone-notes">
-                <li className="is-copied"><Icon name="check" size={14} /><span>{tr('Copied: description, work type, priority, assignee, parent, dates, estimate, sprint, team, release and the other fields.')}</span></li>
-                <li className="is-skipped"><Icon name="close" size={14} /><span>{tr('Not copied: comments, history, work logs, attachments and linked work items.')}</span></li>
-                <li className="is-status"><Icon name="refresh" size={14} /><span>{tr('The new work item starts at the first status of its workflow, and you are its creator.')}</span></li>
-              </ul>
+              <p className="td-clone-note" id="td-clone-notes">{tr('The copy keeps the description, work type, priority, assignee, parent, dates, estimate, sprint, team, release and other fields, but not comments, history, work logs, attachments or linked work items. It starts at the first status of its workflow, with you as the creator.')}</p>
             </div>
             <div className="td-modal-footer"><button type="button" className="td-secondary-button" onClick={() => setCloneDraft(null)} disabled={cloneDraft.busy}>{tr('Cancel')}</button><button type="submit" className="td-primary-button" disabled={cloneDraft.busy || !cloneDraft.title.trim()}>{cloneDraft.busy ? tr('Cloning…') : tr('Clone')}</button></div>
           </form>

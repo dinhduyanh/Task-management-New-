@@ -8652,6 +8652,12 @@
   "en": "the column"
  },
  {
+  "name": "ui.the_copy_keeps_the_description_work_type_priorit",
+  "defaultValue": "The copy keeps the description, work type, priority, assignee, parent, dates, estimate, sprint, team, release and other fields, but not comments, history, work logs, attachments or linked work items. It starts at the first status of its workflow, with you as the creator.",
+  "vi": "Bản sao giữ mô tả, loại công việc, độ ưu tiên, người thực hiện, công việc cha, ngày, ước lượng, sprint, team, release và các trường khác, nhưng không gồm bình luận, lịch sử, work log, tệp đính kèm hay công việc liên kết. Bản sao bắt đầu ở trạng thái đầu tiên của workflow và bạn là người tạo.",
+  "en": "The copy keeps the description, work type, priority, assignee, parent, dates, estimate, sprint, team, release and other fields, but not comments, history, work logs, attachments or linked work items. It starts at the first status of its workflow, with you as the creator."
+ },
+ {
   "name": "ui.the_dashboard_could_not_be_loaded",
   "defaultValue": "The dashboard could not be loaded",
   "vi": "Không thể tải dashboard",

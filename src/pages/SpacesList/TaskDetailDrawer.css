@@ -495,9 +495,4 @@
 .td-clone-input:focus { border-color: var(--tf-bd-4c9aff); box-shadow: 0 0 0 3px rgba(76, 154, 255, 0.2); }
 .td-clone-input.has-error { border-color: var(--tf-bd-de350b); }
 .td-clone-error { margin: -4px 0 0; color: var(--tf-fg-ae2e24); font-size: 12px; }
-.td-clone-notes { display: grid; gap: 10px; margin: 6px 0 0; padding: 14px 0 0; border-top: 1px solid var(--tf-bd-ebecf0); list-style: none; }
-.td-clone-notes li { display: flex; align-items: flex-start; gap: 10px; color: var(--tf-fg-44546f); font-size: 12.5px; line-height: 1.5; }
-.td-clone-notes li svg { flex: 0 0 auto; margin-top: 2px; }
-.td-clone-notes .is-copied svg { color: var(--tf-fg-22a06b); }
-.td-clone-notes .is-skipped svg { color: var(--tf-fg-e34935); }
-.td-clone-notes .is-status svg { color: var(--tf-fg-e56910); }
+.td-clone-note { margin: 4px 0 0; padding: 12px 14px; border-radius: 8px; background: var(--tf-bg-f7f8f9); color: var(--tf-fg-44546f); font-size: 12.5px; line-height: 1.55; }
