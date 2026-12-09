@@ -9,7 +9,7 @@ import { api } from '../../services/api';
 import MenuButton from '../SpaceBacklog/MenuButton';
 import { ConfirmModal } from '../SpaceBacklog/SprintModals';
 import DashboardFormModal from './DashboardFormModal';
-import { accessLabel, sortWithFavoritesFirst } from '../../services/dashboards';
+import { accessLabel, shareSummary, sortWithFavoritesFirst } from '../../services/dashboards';
 import './Dashboards.css';
 import { searchText } from '../../services/searchText';
 import { tr } from '../../i18n';
@@ -182,10 +182,11 @@ export default function DashboardsList({
                     <td>
                       <span
                         className={`dbx-pill is-${dashboard.visibility}`}
-                        title={dashboard.visibility === 'shared' ? dashboard.sharedWith.map((person) => person.name).join(', ') : undefined}
+                        title={dashboard.visibility === 'shared' ? shareSummary(dashboard.sharedWith) : undefined}
                       >
                         {accessLabel(dashboard.visibility)}{dashboard.visibility === 'shared' ? ` (${dashboard.sharedWith.length})` : ''}
                       </span>
+                      {!dashboard.canEdit && <span className="dbx-pill is-view-only" title={tr('You can view this dashboard but not change it.')}>{tr('View only')}</span>}
                     </td>
                     <td><span className={`dbx-status is-${dashboard.status}`}>{dashboard.status === 'active' ? tr('Active') : tr('Inactive')}</span></td>
                     <td className="dbx-owner">{dashboard.owner?.name || '—'}</td>

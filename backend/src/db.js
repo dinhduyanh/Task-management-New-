@@ -35,6 +35,12 @@ if (dashboardColumns.length && !dashboardColumns.includes('column_layout')) {
   db.exec("ALTER TABLE dashboards ADD COLUMN column_layout TEXT NOT NULL DEFAULT 'two'");
 }
 
+// "Share to" permission per person ('edit' | 'view'). Shares made before it could all edit.
+const shareColumns = db.prepare('PRAGMA table_info(dashboard_shares)').all().map((column) => column.name);
+if (shareColumns.length && !shareColumns.includes('permission')) {
+  db.exec("ALTER TABLE dashboard_shares ADD COLUMN permission TEXT NOT NULL DEFAULT 'edit'");
+}
+
 // ---- Migrations for databases created before system roles existed ----------------
 const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
 if (!userColumns.includes('role')) {

@@ -10,7 +10,8 @@ import { tr } from '../../i18n';
  * Searchable multi-select shown as chips (like the Nexus "User" / "User in Field" pickers).
  * options: [{ value, label, sublabel?, user? }] — `user` adds an avatar.
  * The option list opens on focus, filters as you type and is rendered in a portal, so a
- * scrolling dialog never clips it.
+ * scrolling dialog never clips it. showChips={false}: the caller lists the chosen items itself
+ * (the field is then only a search box that adds to the value).
  */
 export default function ChipSelect({
   options = [],
@@ -21,6 +22,7 @@ export default function ChipSelect({
   chipLabel = (option) => option.label,
   emptyText = tr('No matches'),
   disabled = false,
+  showChips = true,
   id
 }) {
   const [query, setQuery] = useState('');
@@ -75,7 +77,7 @@ export default function ChipSelect({
     else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((index) => Math.max(index - 1, 0)); }
     else if (event.key === 'Enter') { event.preventDefault(); if (open && available[activeIndex]) pick(available[activeIndex]); }
     else if (event.key === 'Escape' && open) { event.preventDefault(); setOpen(false); }
-    else if (event.key === 'Backspace' && !query && value.length) onChange(value.slice(0, -1));
+    else if (event.key === 'Backspace' && showChips && !query && value.length) onChange(value.slice(0, -1));
   }
 
   return (
@@ -91,7 +93,7 @@ export default function ChipSelect({
         }}
       >
         <div className="cs-values">
-          {value.map((item) => {
+          {showChips && value.map((item) => {
             const option = byValue.get(item) || { value: item, label: item };
             return (
               <span className="cs-chip" key={item}>
@@ -110,7 +112,7 @@ export default function ChipSelect({
             onFocus={() => setOpen(true)}
             onBlur={() => setOpen(false)}
             onKeyDown={onKeyDown}
-            placeholder={value.length ? '' : tr(placeholder)}
+            placeholder={value.length && showChips ? '' : tr(placeholder)}
             role="combobox"
             aria-label={ariaLabel}
             aria-expanded={open}

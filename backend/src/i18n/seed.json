@@ -3096,6 +3096,12 @@
   "en": "Edit user"
  },
  {
+  "name": "ui.edit_view_and_change_the_gadgets_and_layout_view",
+  "defaultValue": "Edit: view and change the gadgets and layout. View: view only.",
+  "vi": "Edit: xem và chỉnh sửa gadget, bố cục. View: chỉ được xem.",
+  "en": "Edit: view and change the gadgets and layout. View: view only."
+ },
+ {
   "name": "ui.edit_widget_p0",
   "defaultValue": "Edit widget: $0",
   "vi": "Sửa widget: $0",
@@ -6408,6 +6414,12 @@
   "en": "People who have access to this project. Only people with the Project Setting permission can change members."
  },
  {
+  "name": "ui.people_with_access",
+  "defaultValue": "People with access",
+  "vi": "Người có quyền truy cập",
+  "en": "People with access"
+ },
+ {
   "name": "ui.per_day",
   "defaultValue": "(per day)",
   "vi": "(mỗi ngày)",
@@ -6424,6 +6436,12 @@
   "defaultValue": "Permission",
   "vi": "Quyền",
   "en": "Permission"
+ },
+ {
+  "name": "ui.permission_of_p0",
+  "defaultValue": "Permission of $0",
+  "vi": "Quyền của $0",
+  "en": "Permission of $0"
  },
  {
   "name": "ui.permissions",
@@ -7290,6 +7308,12 @@
   "en": "Search filters"
  },
  {
+  "name": "ui.search_for_people_above_then_choose_edit_or_view",
+  "defaultValue": "Search for people above, then choose Edit or View for each of them.",
+  "vi": "Tìm người dùng ở trên, sau đó chọn Edit hoặc View cho từng người.",
+  "en": "Search for people above, then choose Edit or View for each of them."
+ },
+ {
   "name": "ui.search_gadgets",
   "defaultValue": "Search gadgets",
   "vi": "Tìm gadget",
@@ -7738,6 +7762,12 @@
   "defaultValue": "Setting",
   "vi": "Cài đặt",
   "en": "Setting"
+ },
+ {
+  "name": "ui.share_permission_must_be_edit_or_view",
+  "defaultValue": "Share permission must be edit or view.",
+  "vi": "Quyền chia sẻ phải là edit hoặc view.",
+  "en": "Share permission must be edit or view."
  },
  {
   "name": "ui.share_to",
@@ -8694,6 +8724,12 @@
   "en": "This Code already exists. Please enter another Code."
  },
  {
+  "name": "ui.this_dashboard_has_no_gadgets_yet",
+  "defaultValue": "This dashboard has no gadgets yet.",
+  "vi": "Dashboard này chưa có gadget nào.",
+  "en": "This dashboard has no gadgets yet."
+ },
+ {
   "name": "ui.this_dashboard_has_no_widgets_yet",
   "defaultValue": "This dashboard has no widgets yet",
   "vi": "Dashboard này chưa có widget nào",
@@ -9528,6 +9564,12 @@
   "en": "View details"
  },
  {
+  "name": "ui.view_only",
+  "defaultValue": "View only",
+  "vi": "Chỉ xem",
+  "en": "View only"
+ },
+ {
   "name": "ui.view_p0",
   "defaultValue": "View $0",
   "vi": "Xem $0",
@@ -9942,6 +9984,12 @@
   "en": "You and the people you choose can view and edit it."
  },
  {
+  "name": "ui.you_and_the_people_you_choose_each_of_them_can_e",
+  "defaultValue": "You and the people you choose. Each of them can edit it or only view it.",
+  "vi": "Bạn và những người bạn chọn. Mỗi người có thể được chỉnh sửa hoặc chỉ được xem.",
+  "en": "You and the people you choose. Each of them can edit it or only view it."
+ },
+ {
   "name": "ui.you_are_a_project_admin",
   "defaultValue": "You are a project admin.",
   "vi": "Bạn là quản trị dự án.",
@@ -9994,6 +10042,12 @@
   "defaultValue": "You can save up to $0 projects. Unstar a saved project first.",
   "vi": "Bạn có thể lưu tối đa $0 dự án. Hãy bỏ gắn sao một dự án đã lưu trước.",
   "en": "You can save up to $0 projects. Unstar a saved project first."
+ },
+ {
+  "name": "ui.you_can_view_this_dashboard_but_not_change_it",
+  "defaultValue": "You can view this dashboard but not change it.",
+  "vi": "Bạn chỉ có thể xem dashboard này, không thể chỉnh sửa.",
+  "en": "You can view this dashboard but not change it."
  },
  {
   "name": "ui.you_cannot_change_this_dashboard",
@@ -10078,6 +10132,12 @@
   "defaultValue": "Bạn đã đọc hết thông báo",
   "vi": "Bạn đã đọc hết thông báo",
   "en": "You have read all notifications"
+ },
+ {
+  "name": "ui.you_have_view_only_access_to_this_dashboard",
+  "defaultValue": "You have view-only access to this dashboard.",
+  "vi": "Bạn chỉ có quyền xem dashboard này.",
+  "en": "You have view-only access to this dashboard."
  },
  {
   "name": "ui.you_need_the_project_setting_permission_to_chang",

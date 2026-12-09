@@ -2,9 +2,10 @@
 // Access (`visibility`):
 //   private -> only the owner can view and edit it
 //   public  -> every signed-in user can view and edit it
-//   shared  -> the owner and the users it is shared to (dashboard_shares) can view and edit it
-// Others never see an inactive dashboard. "Edit" (everyone with access) changes the widget
-// layout only; the settings (name, code, description, access, status) and deletion belong to
+//   shared  -> the owner and the users it is shared to (dashboard_shares); each share has a
+//              permission: 'edit' (view and edit) or 'view' (view only)
+// Others never see an inactive dashboard. "Edit" (everyone who may edit) changes the gadgets
+// and the column layout only; the settings (name, code, description, access, status) and deletion belong to
 // the creator and system administrators. "Change layout" (column_layout) is part of Edit. Users star dashboards (favourites) and each opening is remembered
 // (the sidebar lists the 5 most recently opened).
 import { Router } from 'express';
@@ -15,6 +16,7 @@ import { isAdmin } from '../access.js';
 const router = Router();
 const STATUSES = new Set(['active', 'inactive']);
 const VISIBILITIES = new Set(['private', 'public', 'shared']);
+const SHARE_PERMISSIONS = new Set(['edit', 'view']);
 const MAX_SHARES = 200;
 const CODE_RE = /^[A-Za-z0-9_-]{2,20}$/;
 const MAX_WIDGETS = 24;
@@ -24,29 +26,40 @@ const columnCount = (row) => COLUMN_LAYOUTS[row?.column_layout] || 2;
 
 const isOwner = (user, row) => Boolean(row) && row.owner_id === user.id;
 
-function isSharedWith(user, row) {
-  return Boolean(db.prepare('SELECT 1 FROM dashboard_shares WHERE dashboard_id = ? AND user_id = ?').get(row.id, user.id));
+/** The user's "Share to" permission ('edit' | 'view'), or null when not shared with them. */
+function sharePermission(user, row) {
+  return db.prepare('SELECT permission FROM dashboard_shares WHERE dashboard_id = ? AND user_id = ?').get(row.id, user.id)?.permission || null;
 }
 
-/** Viewing and editing go together: whoever may open a dashboard may also change it. */
 function canView(user, row) {
   if (!row) return false;
   if (isOwner(user, row)) return true;
   if (row.status !== 'active') return false;
   if (row.visibility === 'public') return true;
-  return row.visibility === 'shared' && isSharedWith(user, row);
+  return row.visibility === 'shared' && Boolean(sharePermission(user, row));
 }
-
-const canEdit = canView;
 
 /** Dashboard settings and deletion: the creator, or an administrator who can open it. */
 const canManage = (user, row) => isOwner(user, row) || (isAdmin(user) && canView(user, row));
+
+/**
+ * Editing the gadgets and the layout: the owner, everyone on a public dashboard, people a
+ * dashboard is shared with as 'edit' (not 'view'), and whoever may manage it.
+ */
+function canEdit(user, row) {
+  if (!canView(user, row)) return false;
+  if (isOwner(user, row) || row.visibility === 'public' || canManage(user, row)) return true;
+  return sharePermission(user, row) === 'edit';
+}
 const SETTING_FIELDS = ['name', 'code', 'description', 'visibility', 'sharedWith', 'status'];
 
 function sharedUsers(dashboardId) {
-  return db.prepare(`SELECT u.id, u.full_name, u.username, u.email, u.avatar_url FROM dashboard_shares s
+  return db.prepare(`SELECT u.id, u.full_name, u.username, u.email, u.avatar_url, s.permission FROM dashboard_shares s
     JOIN users u ON u.id = s.user_id WHERE s.dashboard_id = ? ORDER BY lower(u.full_name), lower(u.username)`).all(dashboardId)
-    .map((user) => ({ id: user.id, name: user.full_name || user.username, username: user.username, email: user.email, avatarUrl: user.avatar_url }));
+    .map((user) => ({
+      id: user.id, name: user.full_name || user.username, username: user.username, email: user.email, avatarUrl: user.avatar_url,
+      permission: SHARE_PERMISSIONS.has(user.permission) ? user.permission : 'edit'
+    }));
 }
 
 /**
@@ -84,6 +97,8 @@ function toObject(row, user, { withLayout = false } = {}) {
     lastVisitedAt: visit?.visited_at || null,
     canEdit: canEdit(user, row),
     canManage: canManage(user, row),
+    // The viewer's own "Share to" permission ('edit' | 'view'), when the dashboard is shared with them.
+    sharePermission: row.visibility === 'shared' && !isOwner(user, row) ? sharePermission(user, row) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -143,13 +158,22 @@ function readDashboard(body, user, current = null) {
     values.visibility = body.visibility;
   }
   if (body.sharedWith !== undefined) {
+    // [{ id, permission: 'edit' | 'view' }]; a bare user id keeps that person's current permission ('edit' when new).
     if (!Array.isArray(body.sharedWith)) return { error: 'Share to must be a list of users.' };
-    const ids = [...new Set(body.sharedWith.map((id) => String(id || '')).filter(Boolean))]
-      .filter((id) => id !== (current?.owner_id || user.id));
+    const before = new Map(current ? sharedUsers(current.id).map((person) => [person.id, person.permission]) : []);
+    const shares = new Map();
+    for (const entry of body.sharedWith) {
+      const id = String((entry && typeof entry === 'object' ? entry.id ?? entry.userId : entry) || '');
+      if (!id || id === (current?.owner_id || user.id)) continue;
+      const permission = entry && typeof entry === 'object' && entry.permission !== undefined ? entry.permission : (before.get(id) || 'edit');
+      if (!SHARE_PERMISSIONS.has(permission)) return { error: 'Share permission must be edit or view.' };
+      shares.set(id, permission);
+    }
+    const ids = [...shares.keys()];
     if (ids.length > MAX_SHARES) return { error: `A dashboard can be shared with at most ${MAX_SHARES} users.` };
     const known = new Set(ids.length ? db.prepare(`SELECT id FROM users WHERE is_active = 1 AND id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((row) => row.id) : []);
     if (ids.some((id) => !known.has(id))) return { error: 'One of the users to share with was not found.' };
-    values.sharedWith = ids;
+    values.sharedWith = [...shares].map(([id, permission]) => ({ id, permission }));
   }
   const visibility = values.visibility ?? current?.visibility ?? 'private';
   if (visibility === 'shared') {
@@ -181,16 +205,16 @@ function readDashboard(body, user, current = null) {
 }
 
 /** Stores the "Share to" list (cleared when the dashboard is no longer shared). */
-function saveShares(dashboardId, visibility, userIds) {
+function saveShares(dashboardId, visibility, shares) {
   if (visibility !== 'shared') {
     db.prepare('DELETE FROM dashboard_shares WHERE dashboard_id = ?').run(dashboardId);
     return;
   }
-  if (!userIds) return;
+  if (!shares) return;
   const now = nowIso();
   db.prepare('DELETE FROM dashboard_shares WHERE dashboard_id = ?').run(dashboardId);
-  const insert = db.prepare('INSERT INTO dashboard_shares (dashboard_id, user_id, created_at) VALUES (?, ?, ?)');
-  userIds.forEach((userId) => insert.run(dashboardId, userId, now));
+  const insert = db.prepare('INSERT INTO dashboard_shares (dashboard_id, user_id, permission, created_at) VALUES (?, ?, ?, ?)');
+  shares.forEach(({ id, permission }) => insert.run(dashboardId, id, permission, now));
 }
 
 // Every dashboard the signed-in user may open (see canView).
@@ -231,7 +255,7 @@ router.get('/:id', (req, res) => {
 router.patch('/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM dashboards WHERE id = ?').get(req.params.id);
   if (!canView(req.user, row)) return res.status(404).json({ error: 'Dashboard not found.' });
-  if (!canEdit(req.user, row)) return res.status(403).json({ error: 'You cannot change this dashboard.' });
+  if (!canEdit(req.user, row)) return res.status(403).json({ error: 'You have view-only access to this dashboard.' });
   const body = req.body || {};
   if (!canManage(req.user, row) && SETTING_FIELDS.some((field) => body[field] !== undefined)) {
     return res.status(403).json({ error: 'Only the creator of the dashboard or an administrator can change its settings.' });

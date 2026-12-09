@@ -17,7 +17,9 @@ export default function DashboardFormModal({ dashboard = null, onClose, onSubmit
   const [description, setDescription] = useState(dashboard?.description || '');
   const [access, setAccess] = useState({
     visibility: dashboard?.visibility || 'public',
-    sharedWith: (dashboard?.sharedWith || []).map((person) => person.id)
+    sharedWith: (dashboard?.sharedWith || []).map((person) => ({
+      id: person.id, permission: person.permission || 'edit', name: person.name, email: person.email, avatarUrl: person.avatarUrl
+    }))
   });
   const [status, setStatus] = useState(dashboard?.status || 'active');
   const [error, setError] = useState('');
@@ -40,7 +42,7 @@ export default function DashboardFormModal({ dashboard = null, onClose, onSubmit
         name: name.trim(),
         description: description.trim(),
         visibility: access.visibility,
-        sharedWith: access.visibility === 'shared' ? access.sharedWith : [],
+        sharedWith: access.visibility === 'shared' ? access.sharedWith.map(({ id, permission }) => ({ id, permission })) : [],
         ...(editing ? { status } : {})
       });
     } catch (submitError) {
@@ -66,7 +68,6 @@ export default function DashboardFormModal({ dashboard = null, onClose, onSubmit
             <textarea value={description} maxLength={300} rows={3} onChange={(event) => setDescription(event.target.value)} placeholder="..." aria-label={tr('Description')} />
           </label>
           <DashboardAccessField
-            variant="select"
             value={access}
             onChange={(next) => { setAccess(next); setError(''); }}
             idPrefix="dbx-drawer-access"

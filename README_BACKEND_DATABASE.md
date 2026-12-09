@@ -173,32 +173,34 @@ Frontend: `src/i18n/index.js` — `tr(text, ...params)` returns the text in the 
 
 Access (`dashboards.visibility`), chosen when a dashboard is created and changed later by its owner:
 
-| Access | Value | Who can view **and** edit |
-|---|---|---|
-| Private | `private` | only the creator (owner) |
-| Public | `public` | every signed-in user |
-| Share to | `shared` | the owner and the users in `dashboard_shares` (at least one) |
+| Access | Value | Who can view | Who can edit (gadgets, layout) |
+|---|---|---|---|
+| Private | `private` | only the creator (owner) | the owner |
+| Public | `public` | every signed-in user | every signed-in user |
+| Share to | `shared` | the owner and the users in `dashboard_shares` (at least one) | the owner and the people shared with as **Edit** |
 
-- **Edit** (everyone who can open the dashboard) changes only its gadgets (`layout`) and its column split (`columnLayout`, **Change layout**).
+**Share to permissions** (`dashboard_shares.permission`): each person gets **Edit** (`edit`: view and change the gadgets and layout) or **View** (`view`: view only — no Edit button, no Add gadget / Change layout, and the API answers `403 You have view-only access to this dashboard.` to any change). Settings and deletion stay with the creator / administrators whatever the permission. A View user may still star the dashboard (stars are personal). Shares created before permissions existed are migrated as `edit` (what they could do before).
+
+- **Edit** (everyone who may edit it, see above) changes only its gadgets (`layout`) and its column split (`columnLayout`, **Change layout**).
 - **Setting** (name, description, permission / share list, status) and deletion: only the creator, or a system administrator for a dashboard the administrator can open. Private dashboards and dashboards not shared with the administrator stay hidden from them.
 - Others never see an inactive dashboard.
 - Opening a dashboard (`GET /api/dashboards/:id`) records the visit in `dashboard_visits`. `?visit=0` reads it without counting a visit.
 - Stars are per user (`dashboard_favorites`).
 
-Tables: `dashboards` (`column_layout`: `single` | `two` | `three` | `sidebar-left` | `sidebar-right`, default `two`; `layout_json`: `[{ widgetId, column }]`, top to bottom in each column), `dashboard_shares (dashboard_id, user_id)`, `dashboard_visits`, `dashboard_favorites`.
+Tables: `dashboard_shares (dashboard_id, user_id, permission 'edit' | 'view')`, `dashboards` (`column_layout`: `single` | `two` | `three` | `sidebar-left` | `sidebar-right`, default `two`; `layout_json`: `[{ widgetId, column }]`, top to bottom in each column), `dashboard_shares (dashboard_id, user_id)`, `dashboard_visits`, `dashboard_favorites`.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/api/dashboards` | every dashboard the user may open; each has `visibility`, `sharedWith`, `starred`, `lastVisitedAt`, `canEdit`, `canManage` |
-| POST | `/api/dashboards` | `{ name, description?, visibility, sharedWith?: [userId], columnLayout?, layout?: [{ widgetId, column }] }` |
+| GET | `/api/dashboards` | every dashboard the user may open; each has `visibility`, `sharedWith: [{ id, name, email, avatarUrl, permission }]`, `sharePermission` (the viewer's own, when shared with them), `starred`, `lastVisitedAt`, `canEdit`, `canManage` |
+| POST | `/api/dashboards` | `{ name, description?, visibility, sharedWith?: [{ id, permission: 'edit' \| 'view' }], columnLayout?, layout?: [{ widgetId, column }] }` |
 | GET | `/api/dashboards/:id` | opens it (records the visit) |
-| PATCH | `/api/dashboards/:id` | `layout`, `columnLayout`: anyone who can open it; creator / admin only: `name`, `code`, `description`, `visibility`, `sharedWith`, `status` |
+| PATCH | `/api/dashboards/:id` | `layout`, `columnLayout`: anyone who may edit it (not View); creator / admin only: `name`, `code`, `description`, `visibility`, `sharedWith`, `status` |
 | DELETE | `/api/dashboards/:id` | creator / admin only |
 | PUT | `/api/dashboards/:id/star` | `{ starred }` |
 
 Interface:
 - Sidebar: the Dashboard group starts collapsed on every page load and opens only when the user clicks it. It lists the 5 dashboards opened most recently; dashboards never opened fill any empty places, newest first. A **More dashboard** link appears when the user can open more than 5.
-- **Create dashboard** (sidebar **+** or **New dashboard**): a right-side drawer with only Name, Description and Permission (Private / Public / Share to; Public is preselected; Share to adds a user picker). After **Save** the new, empty dashboard opens, showing only its name and **Edit** at the top right.
+- **Create dashboard** (sidebar **+** or **New dashboard**): a right-side drawer with only Name, Description and Permission (Private / Public / Share to; Public is preselected; Share to adds a user search; each person added appears in a list with an **Edit / View** select (new people start with View) and a remove button — Dashboard setting shows the same list with the saved permissions). A user with View sees a **View only** label instead of Edit. After **Save** the new, empty dashboard opens, showing only its name and **Edit** at the top right.
 - **Edit** (as in Jira, on the dashboard page itself): a banner *“You are currently editing your dashboard. Changes will be saved automatically.”* and, at the top right, star, **Add gadget**, **Change layout** and **Done**.
   - Each column is a dashed drop area; an empty column shows *“Drag a gadget to this column or add a new gadget”*.
   - **Add gadget** opens a panel on the right with the SQL widgets the user may add (search by name). **Add** puts the gadget at the top of the column (the first column, or the column whose “add a new gadget” link was used); gadgets can also be dragged from the panel into any column. The page leaves room for the panel.

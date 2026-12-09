@@ -9,8 +9,19 @@ export const SIDEBAR_DASHBOARD_LIMIT = 5;
 export const DASHBOARD_ACCESS = [
   { value: 'private', label: 'Private', hint: 'Only you can view and edit it.', icon: 'lock' },
   { value: 'public', label: 'Public', hint: 'Everyone in the system can view and edit it.', icon: 'users' },
-  { value: 'shared', label: 'Share to', hint: 'You and the people you choose can view and edit it.', icon: 'user' }
+  { value: 'shared', label: 'Share to', hint: 'You and the people you choose. Each of them can edit it or only view it.', icon: 'user' }
 ];
+
+/** "Share to": what each person the dashboard is shared with may do. */
+export const SHARE_PERMISSIONS = [
+  { value: 'edit', label: 'Edit' },
+  { value: 'view', label: 'View' }
+];
+
+/** "Alice (Edit), Bob (View)" — the people a dashboard is shared with and their permission. */
+export function shareSummary(people = []) {
+  return people.map((person) => `${person.name} (${tr(person.permission === 'view' ? 'View' : 'Edit')})`).join(', ');
+}
 
 export function accessLabel(visibility) {
   const option = DASHBOARD_ACCESS.find((item) => item.value === visibility) || DASHBOARD_ACCESS[0];

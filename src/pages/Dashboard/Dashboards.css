@@ -489,39 +489,6 @@
   text-align: center;
 }
 
-.dbx-field {
-  display: grid;
-  gap: 5px;
-  color: var(--tf-fg-172b4d);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.dbx-field b {
-  color: var(--tf-fg-de350b);
-}
-
-.dbx-field > input,
-.dbx-field > select {
-  height: 34px;
-  box-sizing: border-box;
-  padding: 0 10px;
-  border: 1px solid var(--tf-bd-dfe1e6);
-  border-radius: 4px;
-  background: var(--tf-bg-ffffff);
-  color: var(--tf-fg-172b4d);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.dbx-field > input:focus,
-.dbx-field > select:focus {
-  border-color: var(--tf-bd-4c9aff);
-  outline: none;
-  box-shadow: 0 0 0 2px var(--tf-bd-deebff);
-}
-
 .dbx-slot-tools {
   display: flex;
   flex: 0 0 auto;
@@ -537,92 +504,6 @@
 .dbx-pill.is-shared {
   background: var(--tf-bg-eae6ff);
   color: var(--tf-fg-403294);
-}
-
-.dbx-access {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.dbx-access legend {
-  margin-bottom: 6px;
-  padding: 0;
-  color: var(--tf-fg-42526e);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.dbx-access-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.dbx-access-option {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 10px 12px;
-  border: 1px solid var(--tf-bd-dfe1e6);
-  border-radius: 8px;
-  background: var(--tf-bg-ffffff);
-  color: var(--tf-fg-42526e);
-  cursor: pointer;
-}
-
-.dbx-access-option:hover {
-  border-color: var(--tf-bd-c1c7d0);
-}
-
-.dbx-access-option.is-selected {
-  border-color: var(--tf-bd-0052cc);
-  background: var(--tf-bg-e9f2ff);
-  color: var(--tf-fg-0052cc);
-}
-
-.dbx-access-option input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.dbx-access-option:focus-within {
-  outline: 2px solid var(--tf-bd-4c9aff);
-  outline-offset: 1px;
-}
-
-.dbx-access-option > svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-}
-
-.dbx-access-option span {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.dbx-access-option strong {
-  color: var(--tf-fg-172b4d);
-  font-size: 13px;
-}
-
-.dbx-access-option small {
-  color: var(--tf-fg-6b778c);
-  font-size: 11px;
-  line-height: 1.35;
-}
-
-.dbx-access:disabled .dbx-access-option {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-.dbx-share-field {
-  margin-top: 10px;
 }
 
 .dbx-hint {
@@ -1156,4 +1037,107 @@
   .dbx-columns { grid-template-columns: minmax(0, 1fr) !important; }
   .dbx-main.has-gadget-panel { padding-right: 16px; }
   .dbx-gadget-panel { width: 100%; top: auto; height: 60vh; border-top: 1px solid var(--tf-bd-dfe1e6); }
+}
+
+/* ---- Share to: people with Edit / View ------------------------------------------- */
+.dbx-share {
+  display: grid;
+  gap: 8px;
+}
+
+.dbx-share-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--tf-bd-dfe1e6);
+  border-radius: 6px;
+  list-style: none;
+}
+
+.dbx-share-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+.dbx-share-row + .dbx-share-row {
+  border-top: 1px solid var(--tf-bd-ebecf0);
+}
+
+.dbx-share-who {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.dbx-share-who strong {
+  overflow: hidden;
+  color: var(--tf-fg-172b4d);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dbx-share-who small {
+  overflow: hidden;
+  color: var(--tf-fg-6b778c);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dbx-share-perm {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dbx-share-perm select {
+  height: 30px;
+  padding: 0 26px 0 10px;
+  border: 1px solid var(--tf-bd-c1c7d0);
+  border-radius: 4px;
+  appearance: none;
+  background: var(--tf-bg-ffffff);
+  color: var(--tf-fg-172b4d);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dbx-share-perm select:focus {
+  border-color: var(--tf-bd-4c9aff);
+  outline: 0;
+}
+
+.dbx-share-perm svg {
+  position: absolute;
+  right: 8px;
+  color: var(--tf-fg-6b778c);
+  pointer-events: none;
+}
+
+.dbx-share-empty {
+  margin: 0;
+  padding: 10px;
+  border: 1px dashed var(--tf-bd-c1c7d0);
+  border-radius: 6px;
+  color: var(--tf-fg-6b778c);
+  font-size: 12px;
+  text-align: center;
+}
+
+.dbx-pill.is-view-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  background: var(--tf-bg-fff7d6);
+  color: var(--tf-fg-7f5f01);
+}
+
+.dbx-share .dbx-ofield-hint {
+  margin-top: 0;
 }

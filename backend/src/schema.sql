@@ -264,10 +264,12 @@ CREATE TABLE IF NOT EXISTS dashboard_favorites (
   FOREIGN KEY (dashboard_id) REFERENCES dashboards(id) ON DELETE CASCADE
 );
 
--- "Share to": users who may view and edit a dashboard whose visibility is 'shared'.
+-- "Share to": the users a dashboard whose visibility is 'shared' is shared with, each with a
+-- permission: 'edit' (view and edit gadgets / layout) or 'view' (view only).
 CREATE TABLE IF NOT EXISTS dashboard_shares (
   dashboard_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
+  permission TEXT NOT NULL DEFAULT 'edit',
   created_at TEXT NOT NULL,
   PRIMARY KEY (dashboard_id, user_id),
   FOREIGN KEY (dashboard_id) REFERENCES dashboards(id) ON DELETE CASCADE,

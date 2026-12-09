@@ -5,7 +5,7 @@ import Icon from '../../components/common/Icon';
 import Toast from '../../components/common/Toast';
 import { useAppShell } from '../../context/appShellContext';
 import { api } from '../../services/api';
-import { accessLabel, columnLayoutOf, fitColumns, fromColumns, toColumns } from '../../services/dashboards';
+import { accessLabel, columnLayoutOf, fitColumns, fromColumns, shareSummary, toColumns } from '../../services/dashboards';
 import AddGadgetPanel from './AddGadgetPanel';
 import ChangeLayoutMenu from './ChangeLayoutMenu';
 import DashboardColumns from './DashboardColumns';
@@ -306,13 +306,21 @@ export default function DashboardView({
       <Icon name="edit" size={14} />{' '}{tr('Edit')}</button>
   );
 
+  // Shared with this user as View: no Edit anywhere, and the page says so.
+  const viewOnly = !dashboard.canEdit && (
+    <span className="dbx-pill is-view-only" title={tr('You can view this dashboard but not change it.')}><Icon name="eye" size={12} />{' '}{tr('View only')}</span>
+  );
+
   // A new (empty) dashboard shows only its name and Edit.
   if (!dashboard.layout.length) {
     return shell(
-      <div className="dbx-heading is-empty-dashboard">
-        <h1>{dashboard.name}</h1>
-        <div className="dbx-head-actions">{editButton}</div>
-      </div>
+      <>
+        <div className="dbx-heading is-empty-dashboard">
+          <h1>{dashboard.name}</h1>
+          <div className="dbx-head-actions">{viewOnly}{editButton}</div>
+        </div>
+        {viewOnly && <p className="dbx-description">{tr('This dashboard has no gadgets yet.')}</p>}
+      </>
     );
   }
 
@@ -325,7 +333,8 @@ export default function DashboardView({
           <h1>{dashboard.name}</h1>
           {starButton}
           <span className="dbx-code-pill">{dashboard.code}</span>
-          <span className={`dbx-pill is-${dashboard.visibility}`} title={dashboard.visibility === 'shared' ? dashboard.sharedWith.map((person) => person.name).join(', ') : undefined}>{accessLabel(dashboard.visibility)}</span>
+          <span className={`dbx-pill is-${dashboard.visibility}`} title={dashboard.visibility === 'shared' ? shareSummary(dashboard.sharedWith) : undefined}>{accessLabel(dashboard.visibility)}</span>
+          {viewOnly}
           {dashboard.status === 'inactive' && <span className="dbx-status is-inactive">{tr('Inactive')}</span>}
         </div>
         <div className="dbx-head-actions">
